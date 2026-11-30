@@ -6,6 +6,9 @@ public class InvestmentPotentialDto
 
     public string InvestmentName { get; set; } = string.Empty;
 
+    public bool IsAvailable { get; set; }
+    public InvestmentProjectionPresentation? Presentation { get; set; }
+
     public decimal TotalLosses { get; set; }
 
     public decimal InvestableAmount { get; set; }
@@ -29,3 +32,13 @@ public class InvestmentPotentialDto
 
     public string Currency { get; set; } = "EUR";
 }
+
+public sealed record InvestmentProjectionPresentation(
+    string Budget,
+    string MinimumAmount,
+    string? InvestmentIncrement,
+    string AmountRequiredToReachMinimum,
+    string InvestedAmount,
+    string UninvestedAmount,
+    string EstimatedValue,
+    string EstimatedProfit);

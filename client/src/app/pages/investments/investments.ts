@@ -1,6 +1,6 @@
 
 import { DecimalPipe } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   Dashboard as DashboardService,
@@ -17,6 +17,9 @@ export class Investments implements OnInit {
   private readonly dashboardService = inject(DashboardService);
 
   protected readonly dashboard = signal<DashboardData | null>(null);
+  protected readonly displayedBudget = computed(() =>
+    this.dashboard()?.investmentPotential.find(item => item.presentation)?.presentation?.budget
+  );
   protected readonly loading = signal(true);
   protected readonly error = signal('');
 

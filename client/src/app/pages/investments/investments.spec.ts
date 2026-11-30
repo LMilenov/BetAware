@@ -1,14 +1,30 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { Dashboard, InvestmentPotential } from '../../services/dashboard';
+import { Dashboard, InvestmentPotential, InvestmentProjectionPresentation } from '../../services/dashboard';
 import { Investments } from './investments';
 
 describe('Investments', () => {
+  function presentation(overrides: Partial<InvestmentProjectionPresentation> = {}): InvestmentProjectionPresentation {
+    return {
+      budget: '5.00',
+      minimumAmount: '10.00',
+      investmentIncrement: null,
+      amountRequiredToReachMinimum: '5.00',
+      investedAmount: '0.00',
+      uninvestedAmount: '5.00',
+      estimatedProfit: '0.00',
+      estimatedValue: '0.00',
+      ...overrides,
+    };
+  }
+
   function scenario(overrides: Partial<InvestmentPotential> = {}): InvestmentPotential {
     return {
       investmentScenarioId: 1,
       investmentName: 'Emergency Savings',
+      isAvailable: true,
+      presentation: presentation(),
       totalLosses: 5,
       investableAmount: 5,
       minimumAmount: 10,
@@ -44,6 +60,7 @@ describe('Investments', () => {
   it('shows the minimum and exact shortfall for a positive below-minimum budget', () => {
     const card = render(scenario({
       totalLosses: 9.99, investableAmount: 9.99, uninvestedAmount: 9.99, amountRequiredToReachMinimum: 0.01,
+      presentation: presentation({ budget: '9.99', uninvestedAmount: '9.99', amountRequiredToReachMinimum: '0.01' }),
     }));
     expect(card.textContent).toContain('Minimum to start');
     expect(card.textContent).toContain('10.00 €');
@@ -56,6 +73,7 @@ describe('Investments', () => {
   it('distinguishes a zero budget and still shows the exact shortfall', () => {
     const card = render(scenario({
       totalLosses: 0, investableAmount: 0, uninvestedAmount: 0, amountRequiredToReachMinimum: 10,
+      presentation: presentation({ budget: '0.00', uninvestedAmount: '0.00', amountRequiredToReachMinimum: '10.00' }),
     }));
     expect(card.textContent).toContain('no recorded losses');
     expect(card.textContent).toContain('Shortfall: 10.00 €');
@@ -66,6 +84,11 @@ describe('Investments', () => {
       investmentName: 'Global ETF', totalLosses: 37, investableAmount: 37, minimumAmount: 25,
       investmentIncrement: 25, amountRequiredToReachMinimum: 0, possibleUnits: 1, investedAmount: 25,
       uninvestedAmount: 12, estimatedProfit: 1.5, estimatedValue: 26.5, annualReturnRate: 6,
+      presentation: presentation({
+        budget: '37.00', minimumAmount: '25.00', investmentIncrement: '25.00',
+        amountRequiredToReachMinimum: '0.00', investedAmount: '25.00', uninvestedAmount: '12.00',
+        estimatedProfit: '1.50', estimatedValue: '26.50',
+      }),
     }));
     const rows = Array.from(card.querySelectorAll('.metric-row')).map(row =>
       Array.from(row.children).map(child => child.textContent?.trim().replace(/\s+/g, ' ')).join(' '));
@@ -80,6 +103,10 @@ describe('Investments', () => {
     const card = render(scenario({
       totalLosses: 37.45, investableAmount: 37.45, amountRequiredToReachMinimum: 0,
       investedAmount: 37.45, uninvestedAmount: 0, estimatedValue: 37.45,
+      presentation: presentation({
+        budget: '37.45', amountRequiredToReachMinimum: '0.00', investedAmount: '37.45',
+        uninvestedAmount: '0.00', estimatedValue: '37.45',
+      }),
     }));
     const rows = Array.from(card.querySelectorAll('.metric-row')).map(row =>
       Array.from(row.children).map(child => child.textContent?.trim().replace(/\s+/g, ' ')).join(' '));
@@ -88,5 +115,35 @@ describe('Investments', () => {
     expect(card.textContent).toContain('assumes 0% annual return');
     expect(card.textContent).not.toContain('Shortfall');
     expect(card.textContent).not.toContain('Illustrative investment increment');
+  });
+
+  it('displays the exact server presentation of principal, future value and a negative profit', () => {
+    const card = render(scenario({
+      investmentName: 'Declining scenario', totalLosses: 53, investableAmount: 53,
+      investedAmount: 53, uninvestedAmount: 0, amountRequiredToReachMinimum: 0,
+      annualReturnRate: -1.5, estimatedProfit: -0.795, estimatedValue: 52.205,
+      presentation: presentation({
+        budget: '53.00', investedAmount: '53.00', estimatedValue: '52.21', estimatedProfit: '-0.79',
+        uninvestedAmount: '0.00', amountRequiredToReachMinimum: '0.00',
+      }),
+    }));
+
+    expect(card.querySelector('.primary-metric strong')?.textContent?.trim().replace(/\s+/g, ' '))
+      .toBe('52.21 €');
+    const amounts = Array.from(card.querySelectorAll('.metric-row strong')).map(row =>
+      row.textContent?.trim().replace(/\s+/g, ' '));
+    expect(amounts).toContain('53.00 €');
+    expect(amounts).toContain('-0.79 €');
+    expect(card.querySelector('.metric-row .positive')).toBeNull();
+  });
+
+  it('distinguishes an unavailable projection from an available zero budget', () => {
+    const card = render(scenario({
+      isAvailable: false, presentation: null, totalLosses: 0, investableAmount: 0, uninvestedAmount: 0,
+    }));
+
+    expect(card.textContent).toContain('This illustrative projection is currently unavailable.');
+    expect(card.textContent).not.toContain('no recorded losses');
+    expect(card.querySelector('.primary-metric')).toBeNull();
   });
 });

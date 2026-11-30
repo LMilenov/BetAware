@@ -22,6 +22,8 @@ export interface DashboardData {
 export interface InvestmentPotential {
   investmentScenarioId: number;
   investmentName: string;
+  isAvailable: boolean;
+  presentation: InvestmentProjectionPresentation | null;
   totalLosses: number;
   investableAmount: number;
   minimumAmount: number;
@@ -35,6 +37,17 @@ export interface InvestmentPotential {
   years: number;
   annualReturnRate: number;
   currency: string;
+}
+
+export interface InvestmentProjectionPresentation {
+  budget: string;
+  minimumAmount: string;
+  investmentIncrement: string | null;
+  amountRequiredToReachMinimum: string;
+  investedAmount: string;
+  uninvestedAmount: string;
+  estimatedValue: string;
+  estimatedProfit: string;
 }
 
 export interface MonthlyStatistics {

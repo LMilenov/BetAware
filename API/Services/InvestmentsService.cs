@@ -1,12 +1,14 @@
+using System.Globalization;
 using API.Data;
 using API.DTOs.Investments;
+using API.Entities.Investments;
 using API.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using API.Enums;
 
 namespace API.Services;
 
-public class InvestmentsService(AppDbContext context) : IInvestmentsService
+public class InvestmentsService(AppDbContext context, ILogger<InvestmentsService> logger) : IInvestmentsService
 {
     public async Task<List<InvestmentScenarioDto>>GetInvestmentScenariosAsync()
     {
@@ -56,53 +58,111 @@ public class InvestmentsService(AppDbContext context) : IInvestmentsService
             .Where(x => x.IsActive)
             .ToListAsync();
 
-        return scenarios.Select(x =>
-        {
-            if (x.MinimumAmount <= 0 || x.InvestmentIncrement is <= 0)
-            {
-                throw new InvalidOperationException("Investment scenario thresholds and configured increments must be positive.");
-            }
+        return scenarios.Select(scenario => CalculateProjection(scenario, totalLosses, years)).ToList();
+    }
 
-            var shortfall = Math.Max(0m, x.MinimumAmount - totalLosses);
+    private InvestmentPotentialDto CalculateProjection(InvestmentScenario scenario, decimal budget, int years)
+    {
+        var projection = new InvestmentPotentialDto
+        {
+            InvestmentScenarioId = scenario.Id,
+            InvestmentName = scenario.Name,
+            TotalLosses = budget,
+            InvestableAmount = budget,
+            MinimumAmount = scenario.MinimumAmount,
+            InvestmentIncrement = scenario.InvestmentIncrement,
+            UninvestedAmount = budget,
+            AnnualReturnRate = scenario.AnnualReturnRate,
+            Currency = scenario.Currency,
+            Years = years
+        };
+
+        if (scenario.MinimumAmount <= 0 || scenario.InvestmentIncrement is <= 0)
+        {
+            return Unavailable(projection, "minimum or increment is not positive");
+        }
+
+        if (scenario.AnnualReturnRate is < -100m or > 100m)
+        {
+            return Unavailable(projection, "annual return is outside the illustrative range");
+        }
+
+        try
+        {
+            var shortfall = Math.Max(0m, scenario.MinimumAmount - budget);
             var possibleUnits = 0;
-            var investedAmount = 0m;
+            var principal = 0m;
             if (shortfall == 0)
             {
-                if (x.InvestmentIncrement is decimal increment)
+                if (scenario.InvestmentIncrement is decimal increment)
                 {
-                    possibleUnits = (int)decimal.Floor(totalLosses / increment);
-                    investedAmount = possibleUnits * increment;
+                    var units = decimal.Floor(budget / increment);
+                    if (units > int.MaxValue)
+                    {
+                        return Unavailable(projection, "unit count exceeds the supported range");
+                    }
+
+                    possibleUnits = (int)units;
+                    principal = possibleUnits * increment;
                 }
                 else
                 {
-                    investedAmount = totalLosses;
+                    principal = budget;
                 }
             }
 
-            var estimatedValue = investedAmount * (decimal)Math.Pow(
-                1 + (double)(x.AnnualReturnRate / 100),
-                years);
-
-            var estimatedProfit = estimatedValue - investedAmount;
-
-            return new InvestmentPotentialDto
+            var futureValue = principal;
+            if (principal != 0m && scenario.AnnualReturnRate != 0m)
             {
-                InvestmentScenarioId = x.Id,
-                InvestmentName = x.Name,
-                TotalLosses = totalLosses,
-                InvestableAmount = totalLosses,
-                MinimumAmount = x.MinimumAmount,
-                InvestmentIncrement = x.InvestmentIncrement,
-                AmountRequiredToReachMinimum = shortfall,
-                PossibleUnits = possibleUnits,
-                InvestedAmount = investedAmount,
-                UninvestedAmount = totalLosses - investedAmount,
-                EstimatedProfit = estimatedProfit,
-                EstimatedValue = estimatedValue,
-                AnnualReturnRate = x.AnnualReturnRate,
-                Currency = x.Currency,
-                Years = years
-            };
-        }).ToList();
+                var annualFactor = 1m + scenario.AnnualReturnRate / 100m;
+                for (var year = 0; year < years; year++)
+                {
+                    futureValue *= annualFactor;
+                }
+            }
+
+            var presentation = CreatePresentation(projection, shortfall, principal, futureValue);
+            projection.AmountRequiredToReachMinimum = shortfall;
+            projection.PossibleUnits = possibleUnits;
+            projection.InvestedAmount = principal;
+            projection.UninvestedAmount = budget - principal;
+            projection.EstimatedValue = futureValue;
+            projection.EstimatedProfit = futureValue - principal;
+            projection.Presentation = presentation;
+            projection.IsAvailable = true;
+            return projection;
+        }
+        catch (OverflowException)
+        {
+            return Unavailable(projection, "allocation or projection exceeds the supported numeric range");
+        }
     }
+
+    private InvestmentPotentialDto Unavailable(InvestmentPotentialDto projection, string reason)
+    {
+        logger.LogWarning("Investment projection for scenario {ScenarioId} is unavailable: {Reason}.",
+            projection.InvestmentScenarioId, reason);
+        return projection;
+    }
+
+    private static InvestmentProjectionPresentation CreatePresentation(
+        InvestmentPotentialDto projection, decimal shortfall, decimal principal, decimal futureValue)
+    {
+        var displayedBudget = RoundToCent(projection.InvestableAmount);
+        var displayedPrincipal = RoundToCent(principal);
+        var displayedValue = RoundToCent(futureValue);
+        return new InvestmentProjectionPresentation(
+            FormatMoney(displayedBudget),
+            FormatMoney(RoundToCent(projection.MinimumAmount)),
+            projection.InvestmentIncrement is decimal increment ? FormatMoney(RoundToCent(increment)) : null,
+            FormatMoney(RoundToCent(shortfall)),
+            FormatMoney(displayedPrincipal),
+            FormatMoney(displayedBudget - displayedPrincipal),
+            FormatMoney(displayedValue),
+            FormatMoney(displayedValue - displayedPrincipal));
+    }
+
+    private static decimal RoundToCent(decimal amount) => decimal.Round(amount, 2, MidpointRounding.AwayFromZero);
+
+    private static string FormatMoney(decimal amount) => amount.ToString("N2", CultureInfo.InvariantCulture);
 }

@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace API.Tests;
@@ -103,7 +104,7 @@ public class InvestmentAllocationTests
     {
         await using var services = CreateServices(NewConnection());
         await using var scope = services.CreateAsyncScope();
-        var database = await MigrateAndSeedAsync(scope.ServiceProvider);
+        var database = await CreateSchemaAndSeedAsync(scope.ServiceProvider);
         var user = new AppUser { UserName = "allocation-user" };
         var other = new AppUser { UserName = "other-user" };
         var loss = Transaction(user, 0m, TransactionType.Loss);
@@ -111,7 +112,7 @@ public class InvestmentAllocationTests
         database.InvestmentScenarios.Add(new InvestmentScenario { Name = "Inactive", IsActive = false });
         await database.SaveChangesAsync();
 
-        var service = new InvestmentsService(database);
+        var service = new InvestmentsService(database, NullLogger<InvestmentsService>.Instance);
         (decimal Budget, decimal[] Allocated)[] matrix =
         [
             (0m, [0m, 0m, 0m, 0m]),
@@ -160,13 +161,13 @@ public class InvestmentAllocationTests
     }
 
     [PostgresFact]
-    public async Task InvalidActiveThresholdOrIncrementFailsBeforeAllocation()
+    public async Task InvalidActiveThresholdOrIncrementLeavesOtherProjectionsAvailable()
     {
         await using var services = CreateServices(NewConnection());
         await using var scope = services.CreateAsyncScope();
-        var database = await MigrateAndSeedAsync(scope.ServiceProvider);
+        var database = await CreateSchemaAndSeedAsync(scope.ServiceProvider);
         var scenario = await database.InvestmentScenarios.SingleAsync(row => row.Name == "Emergency Savings");
-        var service = new InvestmentsService(database);
+        var service = new InvestmentsService(database, NullLogger<InvestmentsService>.Instance);
 
         (decimal Minimum, decimal? Increment)[] invalidCases = [(0m, null), (-1m, null), (10m, 0m), (10m, -1m)];
         foreach (var (minimum, increment) in invalidCases)
@@ -174,7 +175,11 @@ public class InvestmentAllocationTests
             scenario.MinimumAmount = minimum;
             scenario.InvestmentIncrement = increment;
             await database.SaveChangesAsync();
-            await Assert.ThrowsAsync<InvalidOperationException>(() => service.GetInvestmentPotentialAsync("unused", 1));
+            var projections = await service.GetInvestmentPotentialAsync("unused", 1);
+            var unavailable = Assert.Single(projections, item => !item.IsAvailable);
+            Assert.Equal(scenario.Id, unavailable.InvestmentScenarioId);
+            Assert.Null(unavailable.Presentation);
+            Assert.Equal(3, projections.Count(item => item.IsAvailable));
         }
     }
 
@@ -187,8 +192,12 @@ public class InvestmentAllocationTests
         var user = await AccountLockoutTests.CreateUserAsync(app, "investments@example.test");
         await using (var scope = app.Services.CreateAsyncScope())
         {
-            var database = await MigrateAndSeedAsync(scope.ServiceProvider);
+            var database = await CreateSchemaAndSeedAsync(scope.ServiceProvider);
             database.GamblingTransactions.Add(Transaction(user, 123.45m, TransactionType.Loss));
+            database.InvestmentScenarios.Add(new InvestmentScenario
+            {
+                Name = "Invalid rate", MinimumAmount = 1m, AnnualReturnRate = 101m
+            });
             await database.SaveChangesAsync();
         }
 
@@ -203,7 +212,10 @@ public class InvestmentAllocationTests
 
         Assert.NotNull(dashboard);
         Assert.NotNull(investments);
-        Assert.Equal(4, investments.Count);
+        Assert.Equal(5, investments.Count);
+        Assert.Equal(123.45m, dashboard.TotalLost);
+        Assert.Equal(1, dashboard.TotalTransactions);
+        Assert.Equal("Invalid rate", Assert.Single(investments, item => !item.IsAvailable).InvestmentName);
         foreach (var investment in investments)
         {
             var match = Assert.Single(dashboard.InvestmentPotential, item => item.InvestmentScenarioId == investment.InvestmentScenarioId);
@@ -218,9 +230,136 @@ public class InvestmentAllocationTests
         Assert.Equal(100m, detail.InvestmentIncrement);
     }
 
+    [PostgresFact]
+    public async Task CompoundProjectionsMatchIndependentReferencesAtSupportedHorizons()
+    {
+        await using var services = CreateServices(NewConnection());
+        await using var scope = services.CreateAsyncScope();
+        var database = await CreateSchemaAndSeedAsync(scope.ServiceProvider);
+        var user = new AppUser { UserName = "projection-user" };
+        database.GamblingTransactions.Add(Transaction(user, 123.45m, TransactionType.Loss));
+        await database.SaveChangesAsync();
+        var service = new InvestmentsService(database, NullLogger<InvestmentsService>.Instance);
+
+        // Independent rational-power reference values, rounded only for these cent assertions.
+        (int Years, string[] Values, string[] Profits)[] references =
+        [
+            (1, ["123.45", "125.30", "102.50", "106.00"], ["0.00", "1.85", "2.50", "6.00"]),
+            (5, ["123.45", "132.99", "113.14", "133.82"], ["0.00", "9.54", "13.14", "33.82"]),
+            (10, ["123.45", "143.27", "128.01", "179.08"], ["0.00", "19.82", "28.01", "79.08"]),
+            (50, ["123.45", "259.89", "343.71", "1,842.02"], ["0.00", "136.44", "243.71", "1,742.02"])
+        ];
+        string[] names = ["Emergency Savings", "Savings Account", "Government Bonds", "Global ETF"];
+        foreach (var (years, values, profits) in references)
+        {
+            var results = await service.GetInvestmentPotentialAsync(user.Id, years);
+            for (var index = 0; index < names.Length; index++)
+            {
+                var item = Assert.Single(results, row => row.InvestmentName == names[index]);
+                Assert.True(item.IsAvailable);
+                var presentation = Assert.IsType<InvestmentProjectionPresentation>(item.Presentation);
+                Assert.Equal(values[index], presentation.EstimatedValue);
+                Assert.Equal(profits[index], presentation.EstimatedProfit);
+                Assert.Equal(index < 2 ? 123.45m : 100m, item.InvestedAmount);
+                Assert.Equal(item.EstimatedValue - item.InvestedAmount, item.EstimatedProfit);
+                Assert.Equal(123.45m, item.InvestedAmount + item.UninvestedAmount);
+                if (years == 1 && index == 1)
+                {
+                    Assert.Equal(125.30175m, item.EstimatedValue);
+                    Assert.Equal(1.85175m, item.EstimatedProfit);
+                }
+            }
+        }
+    }
+
+    [PostgresFact]
+    public async Task MonetaryPresentationUsesOneExplicitRoundingStepForFractionalCents()
+    {
+        await using var services = CreateServices(NewConnection());
+        await using var scope = services.CreateAsyncScope();
+        var database = await CreateSchemaAndSeedAsync(scope.ServiceProvider);
+        var user = new AppUser { UserName = "rounding-user" };
+        var loss = Transaction(user, 51m, TransactionType.Loss);
+        database.GamblingTransactions.Add(loss);
+        var savings = await database.InvestmentScenarios.SingleAsync(row => row.Name == "Savings Account");
+        await database.SaveChangesAsync();
+        var service = new InvestmentsService(database, NullLogger<InvestmentsService>.Instance);
+
+        (decimal Principal, decimal Rate, decimal RawValue, string PrincipalText, string Value, string Profit)[] cases =
+        [
+            (51m, 1.5m, 51.765m, "51.00", "51.77", "0.77"),
+            (53m, -1.5m, 52.205m, "53.00", "52.21", "-0.79"),
+            (50.074m, 1.5m, 50.825110m, "50.07", "50.83", "0.76"),
+            (50.005m, 0m, 50.005m, "50.01", "50.01", "0.00")
+        ];
+        foreach (var (principal, rate, rawValue, principalText, value, profit) in cases)
+        {
+            loss.Amount = principal;
+            savings.AnnualReturnRate = rate;
+            await database.SaveChangesAsync();
+            var results = await service.GetInvestmentPotentialAsync(user.Id, 1);
+            var item = Assert.Single(results, row => row.InvestmentScenarioId == savings.Id);
+            Assert.Equal(rawValue, item.EstimatedValue);
+            Assert.Equal(rawValue - principal, item.EstimatedProfit);
+            var presentation = Assert.IsType<InvestmentProjectionPresentation>(item.Presentation);
+            Assert.Equal(principalText, presentation.InvestedAmount);
+            Assert.Equal(value, presentation.EstimatedValue);
+            Assert.Equal(profit, presentation.EstimatedProfit);
+        }
+    }
+
+    [PostgresFact]
+    public async Task RateBoundariesAndOverflowsOnlyAffectTheRelevantScenario()
+    {
+        await using var services = CreateServices(NewConnection());
+        await using var scope = services.CreateAsyncScope();
+        var database = await CreateSchemaAndSeedAsync(scope.ServiceProvider);
+        var user = new AppUser { UserName = "boundary-user" };
+        var loss = Transaction(user, 100m, TransactionType.Loss);
+        var totalLoss = new InvestmentScenario { Name = "Total loss", MinimumAmount = 1m, AnnualReturnRate = -100m };
+        var doubling = new InvestmentScenario { Name = "Doubling", MinimumAmount = 1m, AnnualReturnRate = 100m };
+        var units = new InvestmentScenario { Name = "Tiny increment", MinimumAmount = 1m, InvestmentIncrement = 0.000000001m };
+        var invalidLow = new InvestmentScenario { Name = "Invalid low rate", MinimumAmount = 1m, AnnualReturnRate = -100.01m };
+        var invalidHigh = new InvestmentScenario { Name = "Invalid high rate", MinimumAmount = 1m, AnnualReturnRate = 100.01m };
+        database.AddRange(loss, totalLoss, doubling, units, invalidLow, invalidHigh);
+        await database.SaveChangesAsync();
+        var service = new InvestmentsService(database, NullLogger<InvestmentsService>.Instance);
+
+        var results = await service.GetInvestmentPotentialAsync(user.Id, 50);
+        InvestmentPotentialDto Get(InvestmentScenario scenario) =>
+            Assert.Single(results, result => result.InvestmentScenarioId == scenario.Id);
+        Assert.True(Get(totalLoss).IsAvailable);
+        Assert.Equal(0m, Get(totalLoss).EstimatedValue);
+        Assert.Equal(-100m, Get(totalLoss).EstimatedProfit);
+        Assert.Equal(112589990684262400m, Get(doubling).EstimatedValue);
+        Assert.All(new[] { units, invalidLow, invalidHigh }, scenario =>
+        {
+            Assert.False(Get(scenario).IsAvailable);
+            Assert.Null(Get(scenario).Presentation);
+        });
+
+        loss.Amount = 10_000_000_000_000_000m;
+        await database.SaveChangesAsync();
+        results = await service.GetInvestmentPotentialAsync(user.Id, 50);
+        Assert.False(Get(doubling).IsAvailable);
+        Assert.Null(Get(doubling).Presentation);
+        Assert.True(Get(totalLoss).IsAvailable);
+        Assert.Equal(0m, Get(totalLoss).EstimatedValue);
+
+        loss.Amount = 0m;
+        await database.SaveChangesAsync();
+        results = await service.GetInvestmentPotentialAsync(user.Id, 50);
+        Assert.True(Get(doubling).IsAvailable);
+        Assert.Equal(0m, Get(doubling).EstimatedValue);
+        Assert.Equal(0m, Get(doubling).EstimatedProfit);
+        Assert.False(Get(invalidLow).IsAvailable);
+    }
+
     private static void AssertAllocation(InvestmentPotentialDto result, decimal budget, decimal allocated,
         decimal minimum, decimal? increment)
     {
+        Assert.True(result.IsAvailable);
+        Assert.NotNull(result.Presentation);
         Assert.Equal(budget, result.InvestableAmount);
         Assert.Equal(minimum, result.MinimumAmount);
         Assert.Equal(increment, result.InvestmentIncrement);
@@ -242,10 +381,11 @@ public class InvestmentAllocationTests
     private static GamblingTransaction Transaction(AppUser user, decimal amount, TransactionType type) =>
         new() { User = user, Amount = amount, Type = type, TransactionDate = DateTime.UtcNow, CreatedAt = DateTime.UtcNow };
 
-    private static async Task<AppDbContext> MigrateAndSeedAsync(IServiceProvider services)
+    private static async Task<AppDbContext> CreateSchemaAndSeedAsync(IServiceProvider services)
     {
         var database = services.GetRequiredService<AppDbContext>();
-        await database.Database.MigrateAsync();
+        Assert.False(database.Database.HasPendingModelChanges());
+        await database.Database.EnsureCreatedAsync();
         await InvestmentScenarioSeeder.SeedAsync(services);
         return database;
     }

@@ -105,7 +105,7 @@ The final read-only review compared the five Stage 2 implementation commits with
 ### Stage 3 — Business Logic & Bug Fixes
 
 - 3.1 Minimum investment amounts — local implementation and regression testing completed.
-- Investment calculation correctness
+- 3.2 Investment calculation correctness — local implementation and regression testing completed.
 - Dashboard filter consistency
 - Transaction validation
 - Dates and time zones
@@ -155,7 +155,8 @@ The final read-only review compared the five Stage 2 implementation commits with
 - Task 2.3 Admin Bootstrap Security: local implementation and regression testing completed.
 - Task 2.4 JWT Expiration: local implementation and regression testing completed.
 - Task 2.5 Centralized HTTP 401 Handling: local implementation and regression testing completed.
-- Task 3.1 Minimum Investment Amounts: local implementation and regression testing completed. Task 3.2 has not started.
+- Task 3.1 Minimum Investment Amounts: local implementation and regression testing completed.
+- Task 3.2 Investment Calculation Correctness: local implementation and regression testing completed. Task 3.3 has not started.
 
 ### Task 2.1 — completed local implementation and regression testing
 
@@ -197,7 +198,7 @@ The final read-only review compared the five Stage 2 implementation commits with
 ### Task 3.1 — completed local implementation and regression testing
 
 - Below the minimum, the full budget remains unallocated and the API returns the shortfall. At or above it, savings allocate the full budget and increment-based scenarios allocate whole illustrative units. `PossibleUnits` remains an integer and is zero for scenarios without an increment. Both projection endpoints share the same allocation service. The compound formula, rounding, date filters, and currency handling were preserved.
-- Limitation: an active scenario with a non-positive minimum or a non-positive configured increment causes the shared investment projection to fail before allocation. Since Dashboard uses the same service, invalid catalog data can also prevent the Dashboard response.
+- Task 3.1 originally failed the shared projection on an invalid active scenario. Task 3.2 now isolates that scenario and preserves the remaining projections and Dashboard statistics.
 - Migration `20261130215148_SeparateInvestmentIncrement` adds a nullable PostgreSQL `numeric` column. It backfills the existing EUR Government Bonds and Global ETF rows by name. Minimums, rates, savings, and unrelated rows are preserved. Rollback removes the increment column and its values.
 - Backend and Angular production builds succeeded. All 57 backend tests and 46 targeted Angular tests passed. Disposable PostgreSQL 17 verified migration on a fresh and existing schema, rollback, reapplication, and seeder idempotency. The full Angular suite is still blocked by the known Transactions import. With that file excluded, 48 tests passed and the three known failures remained.
 
@@ -209,6 +210,14 @@ The final read-only review compared the five Stage 2 implementation commits with
 4. If rolling back the schema, first restore a compatible API build. The Down migration drops the increment column and its values.
 
 The migration was applied only to disposable local databases. Production resources were not accessed.
+
+### Task 3.2 — completed local implementation and regression testing
+
+- The shared investment service compounds the allocated principal annually with decimal arithmetic for the existing 1–50 year horizon. It preserves unrounded API amounts and excludes the unallocated budget from growth. It validates annual rates in the inclusive −100% to +100% range.
+- An invalid minimum, increment, rate, excessive unit count or numeric overflow marks only the affected scenario as unavailable. The API retains the scenario identity and existing numeric fields and adds `isAvailable` and nullable `presentation`. The client uses the availability flag before displaying any amounts. A safe warning records the scenario ID and reason. Database and unexpected infrastructure failures continue to propagate.
+- The API formats presentation amounts to cents with midpoint rounding away from zero. Displayed profit is displayed future value minus displayed principal. Displayed unallocated amount is displayed budget minus displayed principal. Angular renders these values without doing floating-point monetary calculations. The existing scenario assumptions, allocation rules, filters, and currency handling are preserved.
+- The .NET and Angular production builds succeeded. The executed regression tests passed: 58/58 backend and 48/48 targeted Angular. Two existing migration tests were excluded per the no-migrations instruction. Rerun both tests against an isolated, disposable PostgreSQL database during the final Stage 3 review: `ExistingDatabaseBackfillsDefaultsPreservesOtherRowsAndSupportsRollback` and `FreshDatabaseSeedsApprovedDefaultsIdempotently`. Regression tests used a disposable PostgreSQL instance and EnsureCreated for the current model. The known Transactions import still blocks the full Angular suite. With that file excluded, 50 tests passed and the three known failures remained.
+- The EF model has no pending changes. No additional migration is required. The Task 3.1 production migration sequence above still applies. No migrations were executed and production resources were not accessed.
 
 ## Documentation rules
 
