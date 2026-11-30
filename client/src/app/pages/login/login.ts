@@ -47,6 +47,12 @@ export class Login {
       },
       error: (err) => {
         this.loading.set(false);
+
+        if (err.status === 429) {
+          this.error.set('Too many sign-in requests. Please wait before trying again.');
+          return;
+        }
+
         this.error.set(
           err.status === 401
             ? 'Invalid email or password.'

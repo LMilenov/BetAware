@@ -64,6 +64,11 @@ export class Register {
       error: (err) => {
         this.loading.set(false);
 
+        if (err.status === 429) {
+          this.error.set('Too many registration requests. Please wait before trying again.');
+          return;
+        }
+
         if (Array.isArray(err.error)) {
           const identityErrors = err.error as {
             code?: string;

@@ -64,7 +64,7 @@ The table distinguishes code findings from their potential effects. The local re
 
 | Area | Repository finding and potential impact |
 |---|---|
-| Login protection | Login calls `CheckPasswordAsync` directly and does not use the Identity lockout flow. No application-level rate limiting is configured for login or registration. External protections remain unverified. |
+| Login protection | Login calls `CheckPasswordAsync` directly and does not use the Identity lockout flow. Application-level login and registration rate limiting passed local regression tests. Production proxy behavior and external protections remain unverified. |
 | Admin bootstrap | The seeder can assign `Admin` to an existing account matching the configured email without verifying the bootstrap password. Role creation and assignment results are ignored. Risk depends on production provisioning. |
 | JWT session | JWTs are stored in `localStorage` and last seven days. The guard checks token presence, and Angular has no centralized expiry or HTTP 401 handling. Logout clears local state, and an issued token remains valid until expiry under the current API configuration. |
 | Dashboard filters | Summary statistics honor the requested filters. Investment projections use all recorded losses, so filtered totals and projected investment budgets can differ. The monthly API also has a fixed default year of 2026. |
@@ -73,25 +73,65 @@ The table distinguishes code findings from their potential effects. The local re
 | Dates and time zones | Angular sends a calendar date as noon UTC. The API uses `DateTime.SpecifyKind` to label values as UTC without converting them. Date-only semantics, timezone offsets, and period boundaries need regression coverage. |
 | Currency | Users, alternatives, and investment scenarios have currency fields. Transactions carry no currency, and projections perform no conversion. Mixed-currency inputs could yield misleading totals. |
 | Seeders and startup | Startup seeders require a reachable database with the schema already in place. Scenario seeding uses a check-then-insert sequence without a unique name index, so concurrent starts could create duplicates. |
-| Automated testing | Angular specs mostly check component and service creation. The root spec expects an obsolete scaffold heading, and some service specs lack HTTP test providers. No backend test project or GitHub Actions workflow was found. Runtime test outcomes remain unverified. |
+| Automated testing | The API rate-limiting suite and targeted Angular authentication specs pass locally. The full Angular suite is blocked by an invalid Transactions service import. With that spec excluded, the root heading assertion and missing ActivatedRoute providers in Dashboard and Transactions specs fail. No GitHub Actions workflow was found. |
 | Query performance | Dashboard queries load transaction rows and aggregate in memory. Transaction listing is unpaginated. The schema snapshot has a user ID index and lacks a combined user ID and transaction date index. Measure query plans before adding indexes. |
 | Docker build context | The Dockerfile uses `COPY . .` after applying Docker ignore rules. Those rules do not exclude general `.env` variants, so such files could enter the build context if present. |
 | macOS artifacts | Three `.DS_Store` files are tracked, in the root, `API/`, and `API/DTOs/`. |
 | Health checks and logging | The API registers no health endpoint. Logging configuration exists, while Render health check settings, log retention, and alerting remain unverified. |
 | Data Protection | No explicit application-level Data Protection key persistence configuration was identified. Verify the hosting setup and whether any enabled or planned feature uses Data Protection across container restarts or instances. JWT signing uses a separately configured key. |
 
-## Proposed development roadmap
+## Approved development roadmap
 
-This roadmap is a proposal awaiting approval as a final development plan.
+Development of unrelated new features is frozen until these stages are completed. Do not add, remove, reorder, or shorten roadmap tasks without explicit user approval. Add regression tests alongside individual fixes whenever appropriate, subject to approval. Obtain explicit approval before starting implementation of any roadmap item.
 
-1. Codex setup and project documentation.
-2. Security and authentication improvements.
-3. Business logic and investment scenario improvements.
-4. Alternatives API integration.
-5. Testing and performance.
-6. Production hardening.
+### Stage 1 — Codex Setup & Project Documentation
 
-Obtain explicit approval before starting implementation of any roadmap item.
+Status: Completed.
+
+### Stage 2 — Security & Authentication
+
+- 2.1 Rate Limiting — local implementation and regression testing completed.
+- 2.2 Identity Lockout
+- 2.3 Admin Bootstrap Security
+- 2.4 JWT Expiration
+- 2.5 Centralized HTTP 401 Handling
+
+### Stage 3 — Business Logic & Bug Fixes
+
+- Minimum investment amounts
+- Investment calculation correctness
+- Dashboard filter consistency
+- Transaction validation
+- Dates and time zones
+- Currency consistency
+
+### Stage 4 — Alternatives Integration
+
+- Replace static Angular catalog data
+- Integrate the existing backend API
+- Synchronize DTO models
+
+### Stage 5 — Testing & Performance
+
+- Backend unit tests
+- Integration tests
+- Angular tests
+- Database query optimization
+- Pagination
+- Database index evaluation
+
+### Stage 6 — Production Hardening
+
+- Health checks
+- Logging
+- Data Protection
+- Docker security
+- Seeder reliability
+- GitHub Actions CI/CD
+- Repository cleanup
+- Render reverse proxy configuration and production verification for authentication rate limiting (deferred from Task 2.1, pending).
+  - Forwarded headers are disabled by default in the account configuration. Before rollout, confirm the trusted Render ingress proxy IPs or CIDRs, forwarding chain length, and handling of caller-supplied X-Forwarded-For. Configure only verified values through `TrustedProxyHeaders:KnownProxies`, `TrustedProxyHeaders:KnownNetworks`, and `TrustedProxyHeaders:ForwardLimit` (defaults to one hop). Keep the blanket ASPNETCORE_FORWARDEDHEADERS_ENABLED switch off.
+  - In an approved deployment, verify separate quotas from different external client IPs, rejection of spoofed forwarding headers, and Angular access to cross-origin HTTP 429 responses. No production proxy configuration has been applied.
 
 ## Current development status
 
@@ -99,7 +139,16 @@ Obtain explicit approval before starting implementation of any roadmap item.
 - Codex connected to the local project.
 - Initial read-only technical analysis completed.
 - `AGENTS.md` and `PROJECT_CONTEXT.md` established locally.
-- Application changes remain pending approval.
+- Task 2.1 Rate Limiting: local implementation and regression testing completed. Render reverse proxy configuration and production verification are deferred to Stage 6 with user approval. Task 2.2 has not started.
+
+### Task 2.1 — completed local implementation and regression testing
+
+- Login uses a sliding window with 10 permits in one minute and 6 segments. Registration uses 5 permits in ten minutes and 10 segments. Both policies use zero queue capacity and independent partitions by normalized client IP. Rejections return HTTP 429 ProblemDetails and include Retry-After when supplied by the limiter. CORS exposes Retry-After and runs before the limiter.
+- Both forms display a wait message on HTTP 429, reset loading, and allow a manual retry.
+- Trusted proxy configuration is validated before application composition and database seeders. When the transport IP is absent, forwarded headers are ignored and the request uses the fallback IP partition.
+- The .NET solution build, Angular production build, and local Docker image build succeeded. All 15 backend test cases and 4 targeted Angular authentication tests passed. Docker verification covered image construction and API publishing. The container was not started.
+- The isolated TestServer uses the actual application middleware and route metadata, in-memory configuration without a database connection string, and a stub MVC response. It does not execute startup seeders. Tests cover invalid proxy settings, trusted CIDRs and multiple hops, an empty allowlist, missing client IP, and Retry-After with a test-only limiter that supplies metadata. Manual segment advancement verifies both policies' recovery without waiting for production windows.
+- The Angular tests submit both forms again after HTTP 429. The full Angular run remains blocked by existing unrelated spec issues.
 
 ## Documentation rules
 

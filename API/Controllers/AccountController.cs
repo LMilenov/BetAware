@@ -1,6 +1,8 @@
 using API.DTOs.Account;
 using API.Entities;
 using API.Interfaces;
+using API.Security;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
@@ -11,6 +13,7 @@ namespace API.Controllers;
 public class AccountController(UserManager<AppUser> userManager, ITokenService tokenService) : ControllerBase
 {
     [HttpPost("register")]
+    [EnableRateLimiting(AccountRateLimiting.RegisterPolicy)]
     public async Task<IActionResult> Register(RegisterDto registerDto)
     {
         var user = new AppUser
@@ -34,6 +37,7 @@ public class AccountController(UserManager<AppUser> userManager, ITokenService t
     }
 
     [HttpPost("login")]
+    [EnableRateLimiting(AccountRateLimiting.LoginPolicy)]
     public async Task<IActionResult> Login(LoginDto loginDto)
     {
         var user = await userManager.FindByEmailAsync(loginDto.Email);
