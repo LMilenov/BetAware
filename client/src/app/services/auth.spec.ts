@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -7,6 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
 import { environment } from '../../environments/environment';
 import { authGuard } from '../auth.guard';
+import { authInterceptor } from '../interceptors/auth-interceptor';
 import { AppLayout } from '../layout/app-layout';
 import { Auth } from './auth';
 
@@ -170,7 +171,7 @@ describe('Auth routing', () => {
     vi.setSystemTime(now);
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(),
+        provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
         provideRouter([
           { path: 'login', component: TestPage },
@@ -186,6 +187,7 @@ describe('Auth routing', () => {
 
   afterEach(() => {
     TestBed.resetTestingModule();
+    vi.restoreAllMocks();
     vi.useRealTimers();
     localStorage.clear();
   });
@@ -209,4 +211,45 @@ describe('Auth routing', () => {
     await harness.fixture.whenStable();
     expect(router.url).toBe('/login');
   });
+
+  it.each([false, true])('redirects only once for concurrent 401 responses (expired first: %s)',
+    async expiresFirst => {
+      localStorage.setItem(key, expiresAfter(1));
+      const harness = await RouterTestingHarness.create('/account/details');
+      const router = TestBed.inject(Router);
+      const navigate = vi.spyOn(router, 'navigateByUrl');
+      const auth = TestBed.inject(Auth);
+      const removeToken = vi.spyOn(Storage.prototype, 'removeItem');
+      const http = TestBed.inject(HttpTestingController);
+      const client = TestBed.inject(HttpClient);
+      const apiUrl = `${environment.apiUrl}/Transactions`;
+      const firstError = vi.fn();
+      const secondError = vi.fn();
+      client.get(apiUrl).subscribe({ error: firstError });
+      client.get(apiUrl).subscribe({ error: secondError });
+      const requests = http.match(apiUrl);
+      expect(requests).toHaveLength(2);
+
+      if (expiresFirst) {
+        vi.advanceTimersByTime(1000);
+        harness.detectChanges();
+        await harness.fixture.whenStable();
+        expect(router.url).toBe('/login');
+      }
+
+      for (const request of requests) {
+        request.flush(null, { status: 401, statusText: 'Unauthorized' });
+      }
+      harness.detectChanges();
+      await harness.fixture.whenStable();
+
+      expect(router.url).toBe('/login');
+      expect(navigate).toHaveBeenCalledExactlyOnceWith('/login', { replaceUrl: true });
+      expect(auth.isLoggedIn()).toBe(false);
+      expect(removeToken).toHaveBeenCalledExactlyOnceWith(key);
+      expect(localStorage.getItem(key)).toBeNull();
+      expect(firstError).toHaveBeenCalledOnce();
+      expect(secondError).toHaveBeenCalledOnce();
+      http.verify();
+    });
 });

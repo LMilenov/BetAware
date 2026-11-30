@@ -1,8 +1,9 @@
 import { DOCUMENT } from '@angular/common';
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { tap } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { Auth } from '../services/auth';
+import { Auth, SKIP_SESSION_INVALIDATION } from '../services/auth';
 
 const api = new URL(environment.apiUrl);
 const apiPath = api.pathname.replace(/\/$/, '');
@@ -23,8 +24,22 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
 
-  const token = inject(Auth).getToken();
-  return token
-    ? next(req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }))
-    : next(req);
+  const auth = inject(Auth);
+  const session = auth.getRequestSession();
+  if (!session) {
+    return next(req);
+  }
+
+  const response = next(req.clone({ setHeaders: { Authorization: `Bearer ${session.token}` } }));
+  if (req.context.get(SKIP_SESSION_INVALIDATION)) {
+    return response;
+  }
+
+  return response.pipe(tap({
+    error: (error: unknown) => {
+      if (error instanceof HttpErrorResponse && error.status === 401) {
+        auth.invalidateSession(session);
+      }
+    },
+  }));
 };

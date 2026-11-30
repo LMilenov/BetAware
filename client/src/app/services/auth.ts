@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpContextToken } from '@angular/common/http';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
@@ -20,9 +20,11 @@ interface AuthResponse {
 }
 
 interface Session {
-  token: string;
-  expiresAt: number;
+  readonly token: string;
+  readonly expiresAt: number;
 }
+
+export const SKIP_SESSION_INVALIDATION = new HttpContextToken(() => false);
 
 const storageKey = 'betaware_token';
 const maxTimerDelay = 2_147_483_647;
@@ -88,7 +90,9 @@ export class Auth {
   }
 
   login(credentials: LoginRequest): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.apiUrl}/login`, credentials).pipe(
+    return this.http.post<AuthResponse>(`${this.apiUrl}/login`, credentials, {
+      context: new HttpContext().set(SKIP_SESSION_INVALIDATION, true),
+    }).pipe(
       tap(response => {
         const session = readSession(response?.token);
         if (!session) {
@@ -107,7 +111,9 @@ export class Auth {
   }
 
   register(data: RegisterRequest): Observable<{ message: string }> {
-    return this.http.post<{ message: string }>(`${this.apiUrl}/register`, data);
+    return this.http.post<{ message: string }>(`${this.apiUrl}/register`, data, {
+      context: new HttpContext().set(SKIP_SESSION_INVALIDATION, true),
+    });
   }
 
   logout(): void {
@@ -116,13 +122,25 @@ export class Auth {
   }
 
   getToken(): string | null {
-    if (this.session && Date.now() >= this.session.expiresAt) {
-      const expiredToken = this.session.token;
-      this.clearSession();
-      this.clearStoredToken(expiredToken);
+    return this.getRequestSession()?.token ?? null;
+  }
+
+  getRequestSession(): Session | null {
+    const session = this.session;
+    if (session && Date.now() >= session.expiresAt) {
+      this.invalidateSession(session);
     }
 
-    return this.session?.token ?? null;
+    return this.session;
+  }
+
+  invalidateSession(session: Session): void {
+    if (this.session !== session) {
+      return;
+    }
+
+    this.clearSession();
+    this.clearStoredToken(session.token);
   }
 
   private readonly onVisibilityChange = (): void => {

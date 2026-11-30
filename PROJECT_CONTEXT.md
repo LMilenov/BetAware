@@ -66,7 +66,7 @@ The table distinguishes code findings from their potential effects. The local re
 |---|---|
 | Login protection | Login uses the Identity lockout flow with five failed attempts and a five-minute lockout for eligible accounts. Lockout and application-level rate limiting passed local regression tests. Production proxy behavior and external protections remain unverified. |
 | Admin bootstrap | Bootstrap is disabled by default. When explicitly enabled it can create the first administrator as a new account within one Serializable transaction. Existing accounts are not promoted. Production membership and configuration have not been verified. |
-| JWT session | New JWTs last 60 minutes by default. Angular validates expiration and clears the local session. Tokens remain readable by JavaScript in localStorage, and logout does not revoke a copied bearer token. Centralized HTTP 401 handling is pending under Task 2.5. |
+| JWT session | New JWTs last 60 minutes by default. Angular validates expiration and clears the local session. Tokens remain readable by JavaScript in localStorage, and logout does not revoke a copied bearer token. A 401 for a request using the current API session clears that local session. |
 | Dashboard filters | Summary statistics honor the requested filters. Investment projections use all recorded losses, so filtered totals and projected investment budgets can differ. The monthly API also has a fixed default year of 2026. |
 | Alternatives integration | The UI's static entries are disconnected from the backend catalog. The API response omits fields including ID, currency, image URL, and description that would support integration. |
 | Transaction validation | DTOs enforce a minimum amount. Explicit checks for a supplied date, defined enum values, and note length are missing. Omitted enum values can fall back to their defaults. |
@@ -90,11 +90,13 @@ Status: Completed.
 
 ### Stage 2 — Security & Authentication
 
+Status: All five implementation tasks and their regression testing are complete locally. Production verification remains under Stage 6.
+
 - 2.1 Rate Limiting — local implementation and regression testing completed.
 - 2.2 Identity Lockout — local implementation and regression testing completed.
 - 2.3 Admin Bootstrap Security — local implementation and regression testing completed.
 - 2.4 JWT Expiration — local implementation and regression testing completed.
-- 2.5 Centralized HTTP 401 Handling
+- 2.5 Centralized HTTP 401 Handling — local implementation and regression testing completed.
 
 ### Stage 3 — Business Logic & Bug Fixes
 
@@ -116,6 +118,7 @@ Status: Completed.
 - Backend unit tests
 - Integration tests
 - Angular tests
+  - Known unrelated failures: the Transactions service spec has an invalid import that blocks the full suite. With that spec excluded, the root app heading assertion fails and the Dashboard and Transactions page specs lack an ActivatedRoute provider.
 - Database query optimization
 - Pagination
 - Database index evaluation
@@ -144,7 +147,8 @@ Status: Completed.
 - Task 2.1 Rate Limiting: local implementation and regression testing completed. Render reverse proxy configuration and production verification are deferred to Stage 6 with user approval.
 - Task 2.2 Identity Lockout: local implementation and regression testing completed. PostgreSQL persistence and lockout verification for existing production accounts are deferred to Stage 6.
 - Task 2.3 Admin Bootstrap Security: local implementation and regression testing completed.
-- Task 2.4 JWT Expiration: local implementation and regression testing completed. Task 2.5 has not started.
+- Task 2.4 JWT Expiration: local implementation and regression testing completed.
+- Task 2.5 Centralized HTTP 401 Handling: local implementation and regression testing completed. Stage 3 has not started.
 
 ### Task 2.1 — completed local implementation and regression testing
 
@@ -175,6 +179,13 @@ Status: Completed.
 - Angular Auth checks the JWT structure and expiration when restoring or replacing a session, before API requests, and when returning to a visible tab. An expiration timer clears the local session, and the protected layout redirects to login. The interceptor attaches bearer tokens only to the configured API origin and path. Manual logout is synchronized across tabs through storage events.
 - The backend build and Angular production build succeeded. All 52 backend cases passed, including the PostgreSQL bootstrap regressions in a disposable local container, and all 29 targeted Angular authentication cases passed. The full Angular suite remains blocked by the existing Transactions service import. With that file excluded, 31 cases passed and the three existing failures remained.
 - No database schema changes are required. Frontend expiration inspection only manages the local session. The API remains responsible for authorization. XSS can still disclose a token from localStorage, and a copied token remains valid until its own expiration. Production resources were not accessed.
+
+### Task 2.5 — completed local implementation and regression testing
+
+- The Angular interceptor observes HTTP 401 only for requests to the configured API origin and path where it attached a bearer token. Login and registration opt out through HttpContextToken, and the original errors reach their callers. Other errors and tokenless requests do not invalidate a session. Requests are never automatically retried.
+- Auth compares the captured session by object identity, cancels its expiration timer, and removes only the matching stored token. Stale and concurrent responses cannot invalidate a replacement session, even when the token strings are identical. A different token already stored by another tab is preserved and can be restored by the existing storage-event handler. AppLayout handles the redirect from protected pages.
+- The backend and Angular production builds succeeded. All 52 backend cases and 42 targeted Angular authentication cases passed. The full Angular suite remains blocked by the existing Transactions service import. With that file excluded, 44 cases passed and the three existing failures remained.
+- The change is limited to the local Angular session. It does not revoke JWTs on the server. Production resources were not accessed.
 
 ## Documentation rules
 
