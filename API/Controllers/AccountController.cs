@@ -10,7 +10,10 @@ namespace API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class AccountController(UserManager<AppUser> userManager, ITokenService tokenService) : ControllerBase
+public class AccountController(
+    UserManager<AppUser> userManager,
+    SignInManager<AppUser> signInManager,
+    ITokenService tokenService) : ControllerBase
 {
     [HttpPost("register")]
     [EnableRateLimiting(AccountRateLimiting.RegisterPolicy)]
@@ -47,12 +50,10 @@ public class AccountController(UserManager<AppUser> userManager, ITokenService t
             return Unauthorized("Invalid email or password");
         }
 
-        var result = await userManager.CheckPasswordAsync(
-            user,
-            loginDto.Password
-        );
+        var result = await signInManager.CheckPasswordSignInAsync(
+            user, loginDto.Password, lockoutOnFailure: true);
 
-        if (!result)
+        if (!result.Succeeded)
         {
             return Unauthorized("Invalid email or password");
         }

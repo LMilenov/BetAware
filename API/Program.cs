@@ -62,9 +62,15 @@ internal partial class Program
             )
         );
 
-        builder.Services.AddIdentityCore<AppUser>()
+        builder.Services.AddIdentityCore<AppUser>(options =>
+        {
+            options.Lockout.AllowedForNewUsers = true;
+            options.Lockout.MaxFailedAccessAttempts = 5;
+            options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+        })
             .AddRoles<IdentityRole>()
-            .AddEntityFrameworkStores<AppDbContext>();
+            .AddEntityFrameworkStores<AppDbContext>()
+            .AddSignInManager();
 
         builder.Services.AddScoped<ITokenService, TokenService>();
         builder.Services.AddScoped<IDashboardService, DashboardService>();
