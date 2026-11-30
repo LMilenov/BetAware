@@ -21,6 +21,10 @@ BetAware is an existing portfolio web application that helps users understand th
 - Backend directory: `API/`.
 - Frontend directory: `client/`.
 
+## Approved stage delivery workflow
+
+BetAware is a portfolio and feedback application with limited usage. Push completed stages to `main` after the user approves the push. Verify the deployed application after each stage and record the deployment and smoke-test results. Track any explicitly deferred production verification under its approved stage.
+
 ## Production deployment
 
 The following settings come from previous development sessions. The local review confirmed the API Dockerfile and the Angular production API URL. Current Render and Neon settings, service health, and production migration state have not been independently rechecked.
@@ -92,6 +96,8 @@ Status: Completed.
 
 Status: All five implementation tasks and their regression testing are complete locally. Production verification remains under Stage 6.
 
+The final read-only review compared the five Stage 2 implementation commits with base `1ceaed7`. It identified no Critical, High, or Medium findings and no new privilege escalation path. The review used the verified backend and Angular production builds, 52 successful backend tests, and 42 successful targeted Angular authentication tests. The two Low findings are tracked under Stage 5. The user approved pushing Stage 2 to `main`.
+
 - 2.1 Rate Limiting — local implementation and regression testing completed.
 - 2.2 Identity Lockout — local implementation and regression testing completed.
 - 2.3 Admin Bootstrap Security — local implementation and regression testing completed.
@@ -117,7 +123,9 @@ Status: All five implementation tasks and their regression testing are complete 
 
 - Backend unit tests
 - Integration tests
+  - Low, Stage 2 review: add a bearer-pipeline integration test that compares Admin and regular-user access to an administrative operation.
 - Angular tests
+  - Low, Stage 2 review: a delayed 401 can briefly redirect a tab to Login before its pending storage event restores a newer token written by another tab. The newer stored token is preserved. Add a routing regression test for that event order.
   - Known unrelated failures: the Transactions service spec has an invalid import that blocks the full suite. With that spec excluded, the root app heading assertion fails and the Dashboard and Transactions page specs lack an ActivatedRoute provider.
 - Database query optimization
 - Pagination
