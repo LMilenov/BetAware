@@ -18,6 +18,7 @@ export const routes: Routes = [
     path: '',
     component: AppLayout,
     canActivate: [authGuard],
+    canActivateChild: [authGuard],
     children: [
       {
         path: '',

@@ -18,7 +18,7 @@ public class AccountLockoutTests
     private const string Email = "user@example.test";
     private const string OtherEmail = "other@example.test";
     private const string UnknownEmail = "unknown@example.test";
-    private const string Password = "Example-password-1!";
+    internal const string Password = "Example-password-1!";
     private const string WrongPassword = "Incorrect-password-2!";
     private const string LoginPath = "/api/account/login";
     private const string RegisterPath = "/api/account/register";
@@ -176,7 +176,7 @@ public class AccountLockoutTests
         Assert.Contains(token.Claims, claim => claim.Value == user.Id);
     }
 
-    private static async Task<AppUser> CreateUserAsync(WebApplication app, string email)
+    internal static async Task<AppUser> CreateUserAsync(WebApplication app, string email)
     {
         using var scope = app.Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
@@ -186,7 +186,8 @@ public class AccountLockoutTests
         return user;
     }
 
-    private static async Task<WebApplication> StartAsync()
+    internal static async Task<WebApplication> StartAsync(Action<WebApplicationBuilder>? configure = null,
+        Action<WebApplication>? mapEndpoints = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -202,7 +203,9 @@ public class AccountLockoutTests
 
         // The pre-registered store is used instead of the EF store. BuildApplication does not run seeders.
         builder.Services.AddSingleton<IUserStore<AppUser>, TestUserStore>();
+        configure?.Invoke(builder);
         var app = Program.BuildApplication(builder);
+        mapEndpoints?.Invoke(app);
         await app.StartAsync();
         return app;
     }

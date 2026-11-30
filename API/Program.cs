@@ -29,6 +29,7 @@ internal partial class Program
 {
     internal static WebApplication BuildApplication(WebApplicationBuilder builder)
     {
+        var jwtLifetime = TokenService.ReadLifetime(builder.Configuration);
         var proxyOptions = AccountRateLimiting.ReadTrustedProxyOptions(builder.Configuration);
 
         // Add services to the container
@@ -72,7 +73,8 @@ internal partial class Program
             .AddEntityFrameworkStores<AppDbContext>()
             .AddSignInManager();
 
-        builder.Services.AddScoped<ITokenService, TokenService>();
+        builder.Services.AddScoped<ITokenService>(services => new TokenService(
+            builder.Configuration, services.GetRequiredService<UserManager<AppUser>>(), jwtLifetime));
         builder.Services.AddScoped<IDashboardService, DashboardService>();
         builder.Services.AddScoped<IAlternativesService, AlternativesService>();
         builder.Services.AddScoped<IInvestmentsService, InvestmentsService>();

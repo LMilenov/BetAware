@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -8,8 +9,28 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace API.Services;
 
-public class TokenService(IConfiguration configuration,UserManager<AppUser> userManager) : ITokenService
+public class TokenService(IConfiguration configuration, UserManager<AppUser> userManager, TimeSpan lifetime)
+    : ITokenService
 {
+    internal static TimeSpan ReadLifetime(IConfiguration configuration)
+    {
+        const int defaultMinutes = 60;
+        const int maximumMinutes = 24 * 60;
+        var configuredValue = configuration["Jwt:LifetimeMinutes"];
+        if (configuredValue is null)
+        {
+            return TimeSpan.FromMinutes(defaultMinutes);
+        }
+
+        if (!int.TryParse(configuredValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out var minutes) ||
+            minutes is < 1 or > maximumMinutes)
+        {
+            throw new InvalidOperationException($"Jwt:LifetimeMinutes must be an integer between 1 and {maximumMinutes}.");
+        }
+
+        return TimeSpan.FromMinutes(minutes);
+    }
+
     public async Task<string> CreateToken(AppUser user)
     {
         var claims = new List<Claim>
@@ -43,7 +64,7 @@ public class TokenService(IConfiguration configuration,UserManager<AppUser> user
         var tokenDescriptor = new SecurityTokenDescriptor
         {
             Subject = new ClaimsIdentity(claims),
-            Expires = DateTime.UtcNow.AddDays(7),
+            Expires = DateTime.UtcNow.Add(lifetime),
             Issuer = configuration["Jwt:Issuer"],
             Audience = configuration["Jwt:Audience"],
             SigningCredentials = credentials

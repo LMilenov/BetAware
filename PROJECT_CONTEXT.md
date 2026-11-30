@@ -66,7 +66,7 @@ The table distinguishes code findings from their potential effects. The local re
 |---|---|
 | Login protection | Login uses the Identity lockout flow with five failed attempts and a five-minute lockout for eligible accounts. Lockout and application-level rate limiting passed local regression tests. Production proxy behavior and external protections remain unverified. |
 | Admin bootstrap | Bootstrap is disabled by default. When explicitly enabled it can create the first administrator as a new account within one Serializable transaction. Existing accounts are not promoted. Production membership and configuration have not been verified. |
-| JWT session | JWTs are stored in `localStorage` and last seven days. The guard checks token presence, and Angular has no centralized expiry or HTTP 401 handling. Logout clears local state, and an issued token remains valid until expiry under the current API configuration. |
+| JWT session | New JWTs last 60 minutes by default. Angular validates expiration and clears the local session. Tokens remain readable by JavaScript in localStorage, and logout does not revoke a copied bearer token. Centralized HTTP 401 handling is pending under Task 2.5. |
 | Dashboard filters | Summary statistics honor the requested filters. Investment projections use all recorded losses, so filtered totals and projected investment budgets can differ. The monthly API also has a fixed default year of 2026. |
 | Alternatives integration | The UI's static entries are disconnected from the backend catalog. The API response omits fields including ID, currency, image URL, and description that would support integration. |
 | Transaction validation | DTOs enforce a minimum amount. Explicit checks for a supplied date, defined enum values, and note length are missing. Omitted enum values can fall back to their defaults. |
@@ -93,7 +93,7 @@ Status: Completed.
 - 2.1 Rate Limiting — local implementation and regression testing completed.
 - 2.2 Identity Lockout — local implementation and regression testing completed.
 - 2.3 Admin Bootstrap Security — local implementation and regression testing completed.
-- 2.4 JWT Expiration
+- 2.4 JWT Expiration — local implementation and regression testing completed.
 - 2.5 Centralized HTTP 401 Handling
 
 ### Stage 3 — Business Logic & Bug Fixes
@@ -143,7 +143,8 @@ Status: Completed.
 - `AGENTS.md` and `PROJECT_CONTEXT.md` established locally.
 - Task 2.1 Rate Limiting: local implementation and regression testing completed. Render reverse proxy configuration and production verification are deferred to Stage 6 with user approval.
 - Task 2.2 Identity Lockout: local implementation and regression testing completed. PostgreSQL persistence and lockout verification for existing production accounts are deferred to Stage 6.
-- Task 2.3 Admin Bootstrap Security: local implementation and regression testing completed. Task 2.4 has not started.
+- Task 2.3 Admin Bootstrap Security: local implementation and regression testing completed.
+- Task 2.4 JWT Expiration: local implementation and regression testing completed. Task 2.5 has not started.
 
 ### Task 2.1 — completed local implementation and regression testing
 
@@ -167,6 +168,13 @@ Status: Completed.
 - Role creation, new user creation, and membership assignment occur in one Serializable transaction. Failed Identity operations and database conflicts stop bootstrap with a sanitized error. Restarting after a concurrent success rechecks administrator membership.
 - The .NET solution built with zero warnings and errors. All 36 backend test cases passed, including 15 new bootstrap cases and all 21 cases from Tasks 2.1 and 2.2. The PostgreSQL cases used disposable local PostgreSQL 17 with fresh databases created through EnsureCreated. To repeat them, set `BETAWARE_TEST_POSTGRES_PORT` to the published loopback port of a disposable PostgreSQL instance. The PostgreSQL cases are skipped when the port is absent.
 - No schema migration is required. Before any approved rollout, confirm the existing production administrator's membership. Production settings, data, and access were not verified or changed.
+
+### Task 2.4 — completed local implementation and regression testing
+
+- `Jwt:LifetimeMinutes` defaults to 60 and accepts integer values from 1 through 1440. Invalid configuration stops application composition before database seeders. The setting affects newly issued tokens. Existing JWTs retain their original expiration. The login contract, signing configuration, and server-side validation with zero clock skew are preserved.
+- Angular Auth checks the JWT structure and expiration when restoring or replacing a session, before API requests, and when returning to a visible tab. An expiration timer clears the local session, and the protected layout redirects to login. The interceptor attaches bearer tokens only to the configured API origin and path. Manual logout is synchronized across tabs through storage events.
+- The backend build and Angular production build succeeded. All 52 backend cases passed, including the PostgreSQL bootstrap regressions in a disposable local container, and all 29 targeted Angular authentication cases passed. The full Angular suite remains blocked by the existing Transactions service import. With that file excluded, 31 cases passed and the three existing failures remained.
+- No database schema changes are required. Frontend expiration inspection only manages the local session. The API remains responsible for authorization. XSS can still disclose a token from localStorage, and a copied token remains valid until its own expiration. Production resources were not accessed.
 
 ## Documentation rules
 

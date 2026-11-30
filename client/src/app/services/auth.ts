@@ -1,6 +1,6 @@
-
-import { Injectable, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 
@@ -19,42 +19,177 @@ interface AuthResponse {
   token: string;
 }
 
-@Injectable({
-  providedIn: 'root'
-})
-export class Auth {
-  private readonly http = inject(HttpClient);
-  private readonly apiUrl = `${environment.apiUrl}/Account`;
+interface Session {
+  token: string;
+  expiresAt: number;
+}
 
-  readonly isLoggedIn = signal(
-    typeof localStorage !== 'undefined' &&
-    !!localStorage.getItem('betaware_token')
-  );
+const storageKey = 'betaware_token';
+const maxTimerDelay = 2_147_483_647;
 
-  login(credentials: LoginRequest): Observable<AuthResponse> {
-    return this.http
-      .post<AuthResponse>(`${this.apiUrl}/login`, credentials)
-      .pipe(
-        tap(response => {
-          localStorage.setItem('betaware_token', response.token);
-          this.isLoggedIn.set(true);
-        })
-      );
+function decodeJwtObject(segment: string): Record<string, unknown> | null {
+  const base64 = segment.replace(/-/g, '+').replace(/_/g, '/');
+  const bytes = Uint8Array.from(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')),
+    character => character.charCodeAt(0));
+  const decoded: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+  return typeof decoded === 'object' && decoded !== null && !Array.isArray(decoded)
+    ? decoded as Record<string, unknown>
+    : null;
+}
+
+function readSession(token: unknown): Session | null {
+  if (typeof token !== 'string') {
+    return null;
   }
 
-  register(data: RegisterRequest): Observable<{ message: string }> {
-    return this.http.post<{ message: string }>(
-      `${this.apiUrl}/register`,
-      data
+  const segments = token.split('.');
+  if (segments.length !== 3 ||
+      segments.some(segment => !/^[A-Za-z0-9_-]+$/.test(segment) || segment.length % 4 === 1)) {
+    return null;
+  }
+
+  try {
+    const header = decodeJwtObject(segments[0]);
+    const payload = decodeJwtObject(segments[1]);
+    const expiration = payload?.['exp'];
+    if (!header || typeof header['alg'] !== 'string' || !header['alg'] ||
+        typeof expiration !== 'number' || !Number.isFinite(expiration)) {
+      return null;
+    }
+
+    const expiresAt = expiration * 1000;
+    return Number.isFinite(expiresAt) && expiresAt > Date.now() ? { token, expiresAt } : null;
+  } catch {
+    return null;
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class Auth {
+  private readonly http = inject(HttpClient);
+  private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly apiUrl = `${environment.apiUrl}/Account`;
+  private readonly loggedIn = signal(false);
+  private session: Session | null = null;
+  private expirationTimer?: ReturnType<typeof setTimeout>;
+
+  readonly isLoggedIn = this.loggedIn.asReadonly();
+
+  constructor() {
+    this.restoreSession();
+    this.document.addEventListener('visibilitychange', this.onVisibilityChange);
+    this.document.defaultView?.addEventListener('storage', this.onStorageChange);
+    this.destroyRef.onDestroy(() => {
+      this.cancelExpirationTimer();
+      this.document.removeEventListener('visibilitychange', this.onVisibilityChange);
+      this.document.defaultView?.removeEventListener('storage', this.onStorageChange);
+    });
+  }
+
+  login(credentials: LoginRequest): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.apiUrl}/login`, credentials).pipe(
+      tap(response => {
+        const session = readSession(response?.token);
+        if (!session) {
+          this.logout();
+          throw new Error('The server returned an unusable session token.');
+        }
+
+        try {
+          this.document.defaultView?.localStorage.setItem(storageKey, session.token);
+        } catch {
+          // A valid session can remain active in memory when storage is unavailable.
+        }
+        this.setSession(session);
+      })
     );
   }
 
+  register(data: RegisterRequest): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.apiUrl}/register`, data);
+  }
+
   logout(): void {
-    localStorage.removeItem('betaware_token');
-    this.isLoggedIn.set(false);
+    this.clearSession();
+    this.clearStoredToken();
   }
 
   getToken(): string | null {
-    return localStorage.getItem('betaware_token');
+    if (this.session && Date.now() >= this.session.expiresAt) {
+      const expiredToken = this.session.token;
+      this.clearSession();
+      this.clearStoredToken(expiredToken);
+    }
+
+    return this.session?.token ?? null;
+  }
+
+  private readonly onVisibilityChange = (): void => {
+    if (this.document.visibilityState === 'visible') {
+      this.getToken();
+    }
+  };
+
+  private readonly onStorageChange = (event: StorageEvent): void => {
+    if (event.storageArea === this.document.defaultView?.localStorage &&
+        (event.key === storageKey || event.key === null)) {
+      this.restoreSession();
+    }
+  };
+
+  private restoreSession(): void {
+    try {
+      const token = this.document.defaultView?.localStorage.getItem(storageKey);
+      const session = readSession(token);
+      if (!session) {
+        this.clearSession();
+        if (typeof token === 'string') {
+          this.clearStoredToken(token);
+        }
+      } else if (session.token !== this.session?.token) {
+        this.setSession(session);
+      }
+    } catch {
+      // Storage can be unavailable in the browser. Keep the current in-memory state.
+    }
+  }
+
+  private clearSession(): void {
+    this.cancelExpirationTimer();
+    this.session = null;
+    this.loggedIn.set(false);
+  }
+
+  private clearStoredToken(expectedToken?: string): void {
+    try {
+      const storage = this.document.defaultView?.localStorage;
+      if (storage && (expectedToken === undefined || storage.getItem(storageKey) === expectedToken)) {
+        storage.removeItem(storageKey);
+      }
+    } catch {
+      // Local authentication state is still cleared when browser storage is unavailable.
+    }
+  }
+
+  private setSession(session: Session): void {
+    this.cancelExpirationTimer();
+    this.session = session;
+    this.loggedIn.set(true);
+    this.scheduleExpiration(session);
+  }
+
+  private scheduleExpiration(session: Session): void {
+    const delay = Math.min(maxTimerDelay, Math.max(0, Math.ceil(session.expiresAt - Date.now())));
+    this.expirationTimer = setTimeout(() => {
+      if (this.session === session && this.getToken()) {
+        this.scheduleExpiration(session);
+      }
+    }, delay);
+  }
+
+  private cancelExpirationTimer(): void {
+    clearTimeout(this.expirationTimer);
+    this.expirationTimer = undefined;
   }
 }
