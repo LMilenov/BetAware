@@ -51,7 +51,7 @@
     <div class="section-heading">
       <div>
         <h2>Investment scenarios</h2>
-        <p>Illustrative projections based on the configured scenarios.</p>
+        <p>Each illustrative scenario uses the same recorded loss amount independently.</p>
       </div>
     </div>
 
@@ -91,6 +91,17 @@
 
         <div class="metrics-list">
           <div class="metric-row">
+            <span>Minimum to start</span>
+            <strong>{{ scenario.minimumAmount | number:'1.2-2' }} €</strong>
+          </div>
+
+          @if (scenario.investmentIncrement; as increment) {
+          <div class="metric-row">
+            <span>Illustrative investment increment</span>
+            <strong>{{ increment | number:'1.2-2' }} €</strong>
+          </div>
+          }
+          <div class="metric-row">
             <span>Potential investment</span>
             <strong>
               {{ scenario.investedAmount | number:'1.2-2' }}
@@ -123,6 +134,20 @@
         </div>
 
         <div class="scenario-note">
+          @if (scenario.investableAmount === 0) {
+          <p>There are no recorded losses to allocate in this illustration.</p>
+          }
+          @if (scenario.amountRequiredToReachMinimum > 0) {
+          <p>
+            This illustrative budget is below the minimum.
+            Shortfall: {{ scenario.amountRequiredToReachMinimum | number:'1.2-2' }} €.
+          </p>
+          } @else if (scenario.investmentIncrement && scenario.uninvestedAmount > 0) {
+          <p>The remainder is unallocated because this illustration uses whole units.</p>
+          }
+          @if (scenario.investedAmount > 0 && scenario.annualReturnRate === 0) {
+          <p>This scenario assumes 0% annual return, so there is no estimated profit.</p>
+          }
           Illustrative estimate, not a guaranteed return.
         </div>
       </article>

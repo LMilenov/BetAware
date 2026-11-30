@@ -10,6 +10,11 @@ public class InvestmentPotentialDto
 
     public decimal InvestableAmount { get; set; }
 
+    public decimal MinimumAmount { get; set; }
+    public decimal? InvestmentIncrement { get; set; }
+    public decimal AmountRequiredToReachMinimum { get; set; }
+
+    /// <summary>Whole illustrative units, or zero when the scenario has no increment.</summary>
     public int PossibleUnits { get; set; }
 
     public decimal InvestedAmount { get; set; }

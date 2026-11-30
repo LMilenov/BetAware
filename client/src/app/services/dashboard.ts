@@ -24,6 +24,9 @@ export interface InvestmentPotential {
   investmentName: string;
   totalLosses: number;
   investableAmount: number;
+  minimumAmount: number;
+  investmentIncrement: number | null;
+  amountRequiredToReachMinimum: number;
   possibleUnits: number;
   investedAmount: number;
   uninvestedAmount: number;

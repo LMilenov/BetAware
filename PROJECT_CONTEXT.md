@@ -47,20 +47,18 @@ Previous manual production testing reportedly confirmed registration, login, tra
 
 ## Investment scenarios
 
-| Scenario | Minimum amount | Illustrative annual return |
-|---|---:|---:|
-| Emergency Savings | 10 EUR | 0% |
-| Savings Account | 50 EUR | 1.5% |
-| Government Bonds | 100 EUR | 2.5% |
-| Global ETF | 25 EUR | 6% |
+| Scenario | Minimum amount | Illustrative investment increment | Illustrative annual return |
+|---|---:|---:|---:|
+| Emergency Savings | 10 EUR | None | 0% |
+| Savings Account | 50 EUR | None | 1.5% |
+| Government Bonds | 100 EUR | 100 EUR | 2.5% |
+| Global ETF | 25 EUR | 25 EUR | 6% |
 
 All returns are illustrative and carry no guarantee. The startup seeder checks for existing scenario names before inserting records.
 
 ## Last development discussion
 
-The user observed that with 5 EUR in total gambling losses, investment cards showed zero invested, zero estimated profit, and 5 EUR uninvested. The current formula buys whole units at each scenario's minimum amount. Since the lowest configured minimum is 10 EUR, the formula produces zero units for 5 EUR. The reported UI behavior has not been reproduced during the local review.
-
-Proposed improvements include displaying the minimum required amount, explaining the zero projection, showing the amount needed to reach the minimum, and reviewing the minimum investment rules. Implementation awaits explicit approval.
+The user reported that with 5 EUR of recorded losses, the cards showed zero investment and estimated profit without explaining the minimum. Task 3.1 now separates the minimum entry threshold from optional illustrative increments and displays the reason, including the shortfall. Each scenario independently models the same budget.
 
 ## Known technical issues
 
@@ -94,7 +92,7 @@ Status: Completed.
 
 ### Stage 2 — Security & Authentication
 
-Status: All five implementation tasks and their regression testing are complete locally. Production verification remains under Stage 6.
+Status: All five implementation tasks and their regression testing are complete locally. The user confirmed that commit `85a0a21` deployed successfully to Render and that all 10 manual production smoke tests passed. The outstanding production verification items remain under Stage 6.
 
 The final read-only review compared the five Stage 2 implementation commits with base `1ceaed7`. It identified no Critical, High, or Medium findings and no new privilege escalation path. The review used the verified backend and Angular production builds, 52 successful backend tests, and 42 successful targeted Angular authentication tests. The two Low findings are tracked under Stage 5. The user approved pushing Stage 2 to `main`.
 
@@ -106,7 +104,7 @@ The final read-only review compared the five Stage 2 implementation commits with
 
 ### Stage 3 — Business Logic & Bug Fixes
 
-- Minimum investment amounts
+- 3.1 Minimum investment amounts — local implementation and regression testing completed.
 - Investment calculation correctness
 - Dashboard filter consistency
 - Transaction validation
@@ -156,7 +154,8 @@ The final read-only review compared the five Stage 2 implementation commits with
 - Task 2.2 Identity Lockout: local implementation and regression testing completed. PostgreSQL persistence and lockout verification for existing production accounts are deferred to Stage 6.
 - Task 2.3 Admin Bootstrap Security: local implementation and regression testing completed.
 - Task 2.4 JWT Expiration: local implementation and regression testing completed.
-- Task 2.5 Centralized HTTP 401 Handling: local implementation and regression testing completed. Stage 3 has not started.
+- Task 2.5 Centralized HTTP 401 Handling: local implementation and regression testing completed.
+- Task 3.1 Minimum Investment Amounts: local implementation and regression testing completed. Task 3.2 has not started.
 
 ### Task 2.1 — completed local implementation and regression testing
 
@@ -194,6 +193,22 @@ The final read-only review compared the five Stage 2 implementation commits with
 - Auth compares the captured session by object identity, cancels its expiration timer, and removes only the matching stored token. Stale and concurrent responses cannot invalidate a replacement session, even when the token strings are identical. A different token already stored by another tab is preserved and can be restored by the existing storage-event handler. AppLayout handles the redirect from protected pages.
 - The backend and Angular production builds succeeded. All 52 backend cases and 42 targeted Angular authentication cases passed. The full Angular suite remains blocked by the existing Transactions service import. With that file excluded, 44 cases passed and the three existing failures remained.
 - The change is limited to the local Angular session. It does not revoke JWTs on the server. Production resources were not accessed.
+
+### Task 3.1 — completed local implementation and regression testing
+
+- Below the minimum, the full budget remains unallocated and the API returns the shortfall. At or above it, savings allocate the full budget and increment-based scenarios allocate whole illustrative units. `PossibleUnits` remains an integer and is zero for scenarios without an increment. Both projection endpoints share the same allocation service. The compound formula, rounding, date filters, and currency handling were preserved.
+- Limitation: an active scenario with a non-positive minimum or a non-positive configured increment causes the shared investment projection to fail before allocation. Since Dashboard uses the same service, invalid catalog data can also prevent the Dashboard response.
+- Migration `20261130215148_SeparateInvestmentIncrement` adds a nullable PostgreSQL `numeric` column. It backfills the existing EUR Government Bonds and Global ETF rows by name. Minimums, rates, savings, and unrelated rows are preserved. Rollback removes the increment column and its values.
+- Backend and Angular production builds succeeded. All 57 backend tests and 46 targeted Angular tests passed. Disposable PostgreSQL 17 verified migration on a fresh and existing schema, rollback, reapplication, and seeder idempotency. The full Angular suite is still blocked by the known Transactions import. With that file excluded, 48 tests passed and the three known failures remained.
+
+#### Production sequence before Stage 3 deployment
+
+1. Obtain explicit approval for the production migration. Confirm the target database and applied migration history, prepare a backup or recovery point, and review the SQL and the EUR rows eligible for backfill.
+2. Apply the approved migration before deploying an API build that reads `InvestmentIncrement`. If pushing to main triggers an automatic API deployment, coordinate the schema step before that push or otherwise prevent the new API from starting before the schema is ready.
+3. Verify the migration history, the Bonds and ETF increments, the null savings increments, and the unchanged thresholds and returns. Deploy API before the Angular build that renders the new fields, then smoke-test Investments and Dashboard.
+4. If rolling back the schema, first restore a compatible API build. The Down migration drops the increment column and its values.
+
+The migration was applied only to disposable local databases. Production resources were not accessed.
 
 ## Documentation rules
 

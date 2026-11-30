@@ -10,6 +10,8 @@ public class InvestmentScenario
 
     public decimal MinimumAmount { get; set; }
 
+    public decimal? InvestmentIncrement { get; set; }
+
     public decimal AnnualReturnRate { get; set; }
 
     public string Currency { get; set; } = "EUR";

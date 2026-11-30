@@ -34,6 +34,7 @@ public static class InvestmentScenarioSeeder
                 Name = "Government Bonds",
                 Description = "Illustrative government bonds scenario. The assumed return is not guaranteed.",
                 MinimumAmount = 100m,
+                InvestmentIncrement = 100m,
                 AnnualReturnRate = 2.5m,
                 Currency = "EUR",
                 IsActive = true
@@ -43,6 +44,7 @@ public static class InvestmentScenarioSeeder
                 Name = "Global ETF",
                 Description = "Illustrative diversified ETF scenario. The assumed return is not guaranteed.",
                 MinimumAmount = 25m,
+                InvestmentIncrement = 25m,
                 AnnualReturnRate = 6m,
                 Currency = "EUR",
                 IsActive = true
