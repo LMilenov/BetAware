@@ -65,7 +65,7 @@ The table distinguishes code findings from their potential effects. The local re
 | Area | Repository finding and potential impact |
 |---|---|
 | Login protection | Login uses the Identity lockout flow with five failed attempts and a five-minute lockout for eligible accounts. Lockout and application-level rate limiting passed local regression tests. Production proxy behavior and external protections remain unverified. |
-| Admin bootstrap | The seeder can assign `Admin` to an existing account matching the configured email without verifying the bootstrap password. Role creation and assignment results are ignored. Risk depends on production provisioning. |
+| Admin bootstrap | Bootstrap is disabled by default. When explicitly enabled it can create the first administrator as a new account within one Serializable transaction. Existing accounts are not promoted. Production membership and configuration have not been verified. |
 | JWT session | JWTs are stored in `localStorage` and last seven days. The guard checks token presence, and Angular has no centralized expiry or HTTP 401 handling. Logout clears local state, and an issued token remains valid until expiry under the current API configuration. |
 | Dashboard filters | Summary statistics honor the requested filters. Investment projections use all recorded losses, so filtered totals and projected investment budgets can differ. The monthly API also has a fixed default year of 2026. |
 | Alternatives integration | The UI's static entries are disconnected from the backend catalog. The API response omits fields including ID, currency, image URL, and description that would support integration. |
@@ -92,7 +92,7 @@ Status: Completed.
 
 - 2.1 Rate Limiting — local implementation and regression testing completed.
 - 2.2 Identity Lockout — local implementation and regression testing completed.
-- 2.3 Admin Bootstrap Security
+- 2.3 Admin Bootstrap Security — local implementation and regression testing completed.
 - 2.4 JWT Expiration
 - 2.5 Centralized HTTP 401 Handling
 
@@ -133,6 +133,7 @@ Status: Completed.
   - Forwarded headers are disabled by default in the account configuration. Before rollout, confirm the trusted Render ingress proxy IPs or CIDRs, forwarding chain length, and handling of caller-supplied X-Forwarded-For. Configure only verified values through `TrustedProxyHeaders:KnownProxies`, `TrustedProxyHeaders:KnownNetworks`, and `TrustedProxyHeaders:ForwardLimit` (defaults to one hop). Keep the blanket ASPNETCORE_FORWARDEDHEADERS_ENABLED switch off.
   - In an approved deployment, verify separate quotas from different external client IPs, rejection of spoofed forwarding headers, and Angular access to cross-origin HTTP 429 responses. No production proxy configuration has been applied.
 - PostgreSQL persistence and lockout verification for existing production accounts (deferred from Task 2.2, pending).
+- Verify existing production administrator membership and clean up bootstrap configuration (deferred from Task 2.3, pending). After confirming administrator access, keep bootstrap disabled and remove obsolete bootstrap credentials from production configuration.
 
 ## Current development status
 
@@ -141,7 +142,8 @@ Status: Completed.
 - Initial read-only technical analysis completed.
 - `AGENTS.md` and `PROJECT_CONTEXT.md` established locally.
 - Task 2.1 Rate Limiting: local implementation and regression testing completed. Render reverse proxy configuration and production verification are deferred to Stage 6 with user approval.
-- Task 2.2 Identity Lockout: local implementation and regression testing completed. PostgreSQL persistence and lockout verification for existing production accounts are deferred to Stage 6. Task 2.3 has not started.
+- Task 2.2 Identity Lockout: local implementation and regression testing completed. PostgreSQL persistence and lockout verification for existing production accounts are deferred to Stage 6.
+- Task 2.3 Admin Bootstrap Security: local implementation and regression testing completed. Task 2.4 has not started.
 
 ### Task 2.1 — completed local implementation and regression testing
 
@@ -158,6 +160,13 @@ Status: Completed.
 - Unknown email, incorrect password, and active lockout return the same HTTP 401 body. The Angular authentication contract and Task 2.1 rate limiting policies are preserved. No existing account's LockoutEnabled flag is automatically enabled.
 - The initial migration and current EF snapshot already contain AccessFailedCount, LockoutEnabled, and LockoutEnd. No schema migration is required.
 - The .NET solution built with zero warnings and errors. All 21 backend test cases passed, including six new account lockout tests and all 15 rate limiting cases. The new tests use the real API, Identity managers, and JWT service with an isolated in-memory user store. The host uses no production connection or startup seeders. EF database persistence and the production account state were not exercised.
+
+### Task 2.3 — completed local implementation and regression testing
+
+- `Admin:BootstrapEnabled` defaults to false. Disabled bootstrap does not resolve the database service or write data. Enabled bootstrap validates its settings and leaves existing administrators and ordinary accounts untouched.
+- Role creation, new user creation, and membership assignment occur in one Serializable transaction. Failed Identity operations and database conflicts stop bootstrap with a sanitized error. Restarting after a concurrent success rechecks administrator membership.
+- The .NET solution built with zero warnings and errors. All 36 backend test cases passed, including 15 new bootstrap cases and all 21 cases from Tasks 2.1 and 2.2. The PostgreSQL cases used disposable local PostgreSQL 17 with fresh databases created through EnsureCreated. To repeat them, set `BETAWARE_TEST_POSTGRES_PORT` to the published loopback port of a disposable PostgreSQL instance. The PostgreSQL cases are skipped when the port is absent.
+- No schema migration is required. Before any approved rollout, confirm the existing production administrator's membership. Production settings, data, and access were not verified or changed.
 
 ## Documentation rules
 

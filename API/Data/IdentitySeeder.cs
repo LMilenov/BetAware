@@ -1,67 +1,95 @@
+using System.ComponentModel.DataAnnotations;
+using System.Data;
+using API.Entities;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace API.Data;
 
 public static class IdentitySeeder
 {
+    private const string AdminRole = "Admin";
+
     public static async Task SeedAsync(IServiceProvider services, IConfiguration configuration)
     {
-        var roleManager =
-            services.GetRequiredService<RoleManager<IdentityRole>>();
-
-        var userManager =
-            services.GetRequiredService<UserManager<API.Entities.AppUser>>();
-
-        if (!await roleManager.RoleExistsAsync("Admin"))
-        {
-            await roleManager.CreateAsync(
-                new IdentityRole("Admin")
-            );
-        }
-
-        var adminEmail = configuration["Admin:Email"];
-        var adminPassword = configuration["Admin:Password"];
-
-        if (string.IsNullOrEmpty(adminEmail) ||
-            string.IsNullOrEmpty(adminPassword))
+        var enabled = configuration["Admin:BootstrapEnabled"];
+        if (enabled is null)
         {
             return;
         }
 
-        var adminUser =
-            await userManager.FindByEmailAsync(adminEmail);
-
-        if (adminUser == null)
+        if (!bool.TryParse(enabled, out var bootstrapEnabled))
         {
-            adminUser = new API.Entities.AppUser
-            {
-                UserName = adminEmail,
-                Email = adminEmail,
-                DisplayName = "BetAware Admin"
-            };
-
-            var result = await userManager.CreateAsync(
-                adminUser,
-                adminPassword
-            );
-
-            if (!result.Succeeded)
-            {
-                throw new Exception(
-                    string.Join(
-                        ", ",
-                        result.Errors.Select(x => x.Description)
-                    )
-                );
-            }
+            throw new InvalidOperationException("Admin bootstrap must be enabled or disabled with a boolean value.");
         }
 
-        if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
+        if (!bootstrapEnabled)
         {
-            await userManager.AddToRoleAsync(
-                adminUser,
-                "Admin"
-            );
+            return;
+        }
+
+        var email = configuration["Admin:Email"]?.Trim();
+        var password = configuration["Admin:Password"];
+        if (string.IsNullOrEmpty(email) || email.Length > 256 || !new EmailAddressAttribute().IsValid(email) ||
+            string.IsNullOrWhiteSpace(password))
+        {
+            throw new InvalidOperationException("Admin bootstrap requires a valid email address and a password.");
+        }
+
+        var operation = "opening the bootstrap transaction";
+        try
+        {
+            var database = services.GetRequiredService<AppDbContext>();
+            var roles = services.GetRequiredService<RoleManager<IdentityRole>>();
+            var users = services.GetRequiredService<UserManager<AppUser>>();
+            await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+            operation = "checking administrator membership";
+            var roleExists = await roles.RoleExistsAsync(AdminRole);
+            if (roleExists && (await users.GetUsersInRoleAsync(AdminRole)).Count > 0)
+            {
+                return;
+            }
+
+            operation = "checking for an existing account";
+            if (await users.FindByEmailAsync(email) is not null || await users.FindByNameAsync(email) is not null)
+            {
+                throw new BootstrapException("Admin bootstrap requires a new account. The configured identity is already in use.");
+            }
+
+            if (!roleExists)
+            {
+                operation = "creating the Admin role";
+                EnsureSucceeded(await roles.CreateAsync(new IdentityRole(AdminRole)), operation);
+            }
+
+            var admin = new AppUser { UserName = email, Email = email, DisplayName = "BetAware Admin" };
+            operation = "creating the administrator account";
+            EnsureSucceeded(await users.CreateAsync(admin, password), operation);
+            operation = "assigning the Admin role";
+            EnsureSucceeded(await users.AddToRoleAsync(admin, AdminRole), operation);
+
+            operation = "committing administrator provisioning";
+            await transaction.CommitAsync();
+        }
+        catch (BootstrapException)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            // Provider failures can carry configuration or database values. Report only the operation.
+            throw new BootstrapException($"Admin bootstrap failed while {operation}.");
         }
     }
+
+    private static void EnsureSucceeded(IdentityResult result, string operation)
+    {
+        if (!result.Succeeded)
+        {
+            throw new BootstrapException($"Admin bootstrap failed while {operation}.");
+        }
+    }
+
+    private sealed class BootstrapException(string message) : InvalidOperationException(message);
 }
