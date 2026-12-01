@@ -1,23 +1,28 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
 
+@Component({template: '<h1>Example routed page</h1>'})
+class RoutedPage {}
+
 describe('App', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
+  beforeEach(() => {
+    TestBed.configureTestingModule({
       imports: [App],
-    }).compileComponents();
+      providers: [provideRouter([{path: 'example', component: RoutedPage}])],
+    });
   });
 
-  it('should create the app', () => {
+  it('hosts notifications and renders routed content in the shell', async () => {
     const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/example');
+    fixture.detectChanges();
 
-  it('should render title', async () => {
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, client');
+    const shell: HTMLElement = fixture.nativeElement;
+    expect(shell.querySelector('app-toast-container')).not.toBeNull();
+    expect(shell.querySelector('router-outlet')).not.toBeNull();
+    expect(shell.querySelector('h1')?.textContent).toBe('Example routed page');
   });
 });

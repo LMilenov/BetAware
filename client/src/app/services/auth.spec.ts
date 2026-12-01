@@ -200,6 +200,24 @@ describe('Auth routing', () => {
     expect(router.url).toBe('/register');
   });
 
+  it('keeps the protected route when another tab stored a newer token before a delayed 401', async () => {
+    localStorage.setItem(key, expiresAfter(10));
+    const harness = await RouterTestingHarness.create('/account/details');
+    const auth = TestBed.inject(Auth);
+    const http = TestBed.inject(HttpTestingController);
+    const newer = expiresAfter(60);
+    TestBed.inject(HttpClient).get(`${environment.apiUrl}/account/details`).subscribe({ error: vi.fn() });
+    const request = http.expectOne(`${environment.apiUrl}/account/details`);
+    localStorage.setItem(key, newer);
+    request.flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/account/details');
+    expect(auth.getToken()).toBe(newer);
+    http.verify();
+  });
+
   it('redirects an open protected layout to login on expiration', async () => {
     localStorage.setItem(key, expiresAfter(1));
     const harness = await RouterTestingHarness.create('/account/details');

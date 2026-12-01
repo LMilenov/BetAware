@@ -139,6 +139,16 @@ export class Auth {
       return;
     }
 
+    try {
+      const replacement = readSession(this.document.defaultView?.localStorage.getItem(storageKey));
+      if (replacement && replacement.token !== session.token) {
+        this.setSession(replacement);
+        return;
+      }
+    } catch {
+      // Storage can be unavailable. Continue invalidating the in-memory session.
+    }
+
     this.clearSession();
     this.clearStoredToken(session.token);
   }
