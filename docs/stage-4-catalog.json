@@ -1,0 +1,56 @@
+[
+  {
+    "name": "Gym membership",
+    "category": "Fitness",
+    "price": 35,
+    "currency": "EUR",
+    "description": "Invest in your fitness and wellbeing.",
+    "imageUrl": null,
+    "isActive": true
+  },
+  {
+    "name": "Books and learning",
+    "category": "Education",
+    "price": 20,
+    "currency": "EUR",
+    "description": "Build new skills and knowledge.",
+    "imageUrl": null,
+    "isActive": true
+  },
+  {
+    "name": "Dinner with friends",
+    "category": "Dining",
+    "price": 50,
+    "currency": "EUR",
+    "description": "Create memories with people you care about.",
+    "imageUrl": null,
+    "isActive": true
+  },
+  {
+    "name": "Quality headphones",
+    "category": "Technology",
+    "price": 120,
+    "currency": "EUR",
+    "description": "Upgrade your everyday listening experience.",
+    "imageUrl": null,
+    "isActive": true
+  },
+  {
+    "name": "Weekend getaway",
+    "category": "Travel",
+    "price": 250,
+    "currency": "EUR",
+    "description": "Spend time exploring somewhere new.",
+    "imageUrl": null,
+    "isActive": true
+  },
+  {
+    "name": "Technology fund",
+    "category": "Technology",
+    "price": 800,
+    "currency": "EUR",
+    "description": "Put money aside for your next computer.",
+    "imageUrl": null,
+    "isActive": true
+  }
+]

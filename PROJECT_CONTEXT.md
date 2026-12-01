@@ -58,7 +58,7 @@ All returns are illustrative and carry no guarantee. The startup seeder checks f
 
 ## Last development discussion
 
-Stage 3 remains production-verified at `6bc7414` with 19/19 manual smoke tests and Auto-Deploy set to On Commit. The user approved Task 4.3. All three Stage 4 tasks are implemented and verified locally. Final Stage 4 review, approval of the exact production catalog records, and joint deployment with production verification remain pending.
+Stage 3 remains production-verified at `6bc7414` with 19/19 manual smoke tests and Auto-Deploy set to On Commit. The user approved Task 4.3. All three Stage 4 tasks are implemented and verified locally. The final local review is recorded below. Approval of the exact production catalog records and joint deployment with production verification remain pending.
 
 ## Known technical issues
 
@@ -165,7 +165,7 @@ Status: All six tasks and the final local regression review are complete. The us
 - Task 3.5 Dates and Time Zones: local implementation and regression testing completed.
 - Task 3.6 Currency Consistency: local implementation and regression testing completed.
 - Stage 3 deployment and production verification within the tested scope are complete for Tasks 3.1 through 3.6.
-- Tasks 4.1, 4.2, and 4.3 are complete and verified locally. Stage 4 final review, joint deployment, and production verification remain pending.
+- Tasks 4.1, 4.2, and 4.3 are complete and verified locally. The final local review is complete. Joint deployment and production verification remain pending.
 
 ### Task 2.1 — completed local implementation and regression testing
 
@@ -323,6 +323,16 @@ The original Angular catalog did not specify categories. The entries below retai
 - The Task 4.2 safeguards still exclude invalid or unrepresentable items without modifying historical data, refuse unrepresentable or non-finite cumulative losses with HTTP 422, and preserve zero-loss and EUR behavior. A catalog with no eligible records is shown as empty. Extremely large API decimal figures are received as JavaScript numbers for display. Monetary comparisons and quantities are calculated exclusively on the server.
 - Verification: .NET build succeeded with zero warnings and errors. Backend passed 78/78 versus 76/76, including both existing migration tests in disposable local PostgreSQL. Alternatives Angular passed 9/9 versus 8/8. Full Angular passed 89/90 versus 88/89 with only the existing `App > should render title` failure. The Angular production build and `git diff --check` passed. The EF Core design-time pending-model check found no changes since the last migration.
 - Stage 4 is locally complete. Final review and a separately approved joint release are pending. Coordinate deployment so the new API is live and the catalog endpoint is verified before Angular starts calling it. The six original examples above are preserved for review. The exact production records, including required categories and any metadata representation, and any one-time population through the existing Admin API require separate approval. Production verification remains pending.
+
+### Final Stage 4 local engineering review
+
+The local engineering review is complete. Release is conditional on approval of the six exact records, successful production preflight, deployment coordination and smoke tests. Stage 4 production verification is pending. The deployment and data operation require separate authorization.
+
+Two Angular regressions failed before the fixes: destroying the page did not cancel its request, and HTTP 422 gave a generic retry message. Both now pass. Alternatives passed 11/11, full Angular passed 91/92 with the existing App title failure, and backend passed 79/79 including both disposable PostgreSQL migration cases and the new 100-price deterministic oracle. Both builds succeeded, .NET reported zero warnings or errors, and EF reported no pending model changes.
+
+The local HTTP and headless Chrome rehearsal used a fresh schema, disposable identities and a real Admin login. It verified ordinary-user write denial, creation, an empty catalog, zero losses, inactive exclusion, a recorded 100 EUR loss, both GET contracts, update from 35 EUR to 20 EUR, five units after loading the Angular route, and deletion. One catalog GET was observed independently of its CORS preflight. No manual visual inspection was performed. Test processes and isolated databases were stopped and cleaned up.
+
+The engineering review and preliminary Stage 5/6 proposals are in [the review report](docs/stage-4-engineering-review.md). The EUR display precision limit for extreme JSON numbers and omission of ineligible records remain documented. The [release guide](docs/stage-4-release.md) contains preflight SQL, deployment and rollback steps. The [six proposed Admin API bodies](docs/stage-4-catalog.json) preserve the original names, descriptions and prices. Categories await approval.
 
 ## Documentation rules
 
