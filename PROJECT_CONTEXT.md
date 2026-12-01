@@ -75,7 +75,7 @@ The table distinguishes code findings from their potential effects. The local re
 | Dates and time zones | New writes require a supported calendar date. Existing finite timestamps use their UTC day for compatibility. Their original user-selected day cannot be reconstructed if it differed. Existing PostgreSQL infinity values remain undated until corrected through a user edit. |
 | Currency | Transactions and Dashboard totals are denominated in EUR. Legacy incompatible investment scenarios remain unavailable, and incompatible Alternatives products are excluded from consumer reads and calculations. Case-sensitive Task 3.1 backfill and name-only seeding can leave legacy default scenarios with different configurations. |
 | Seeders and startup | Startup seeders require a reachable database with the schema already in place. Scenario seeding uses a check-then-insert sequence without a unique name index, so concurrent starts could create duplicates. |
-| Automated testing | The full Angular suite compiles after the Task 3.4 Transactions test setup changes. Only the known root app heading assertion still fails. Dashboard passes with its Task 3.3 test setup. No GitHub Actions workflow was found. |
+| Automated testing | The full Angular suite compiles after the Task 3.4 Transactions test setup changes. The Stage 5 branch replaces the obsolete root app heading assertion with shell and routing coverage. Dashboard passes with its Task 3.3 test setup. No GitHub Actions workflow was found. |
 | Query performance | Dashboard queries load transaction rows and aggregate in memory. Transaction listing is unpaginated. The schema snapshot has a user ID index and lacks a combined user ID and transaction date index. Measure query plans before adding indexes. |
 | Docker build context | The Dockerfile uses `COPY . .` after applying Docker ignore rules. Those rules do not exclude general `.env` variants, so such files could enter the build context if present. |
 | macOS artifacts | Three `.DS_Store` files are tracked, in the root, `API/`, and `API/DTOs/`. |
@@ -333,6 +333,14 @@ Two Angular regressions failed before the fixes: destroying the page did not can
 The local HTTP and headless Chrome rehearsal used a fresh schema, disposable identities and a real Admin login. It verified ordinary-user write denial, creation, an empty catalog, zero losses, inactive exclusion, a recorded 100 EUR loss, both GET contracts, update from 35 EUR to 20 EUR, five units after loading the Angular route, and deletion. One catalog GET was observed independently of its CORS preflight. No manual visual inspection was performed. Test processes and isolated databases were stopped and cleaned up.
 
 The engineering review and preliminary Stage 5/6 proposals are in [the review report](docs/stage-4-engineering-review.md). The EUR display precision limit for extreme JSON numbers and omission of ineligible records remain documented. The [release guide](docs/stage-4-release.md) contains preflight SQL, deployment and rollback steps. The [six proposed Admin API bodies](docs/stage-4-catalog.json) preserve the original names, descriptions and prices. Categories await approval.
+
+## Stage 5 local implementation
+
+The user approved Stage 5 work on the separate unpublished stage-5-testing-performance branch. Main remains at the independently deployable Stage 4 revision e3ad062. Stage 4 production verification is pending.
+
+Calendar, PostgreSQL Admin authorization, legacy transaction list and empty Dashboard coverage were added. The old Angular starter assertion was replaced with shell and routing coverage. The protected layout now keeps a newer cross-tab session when a delayed 401 arrives before the storage event. Dashboard reporting projects four necessary fields instead of tracking full transaction entities. Calculations and existing request contracts continue to use their existing semantics.
+
+Verified 89/89 backend tests including 2/2 disposable migration tests, 92/92 Angular tests and 11/11 Alternatives tests. Both builds, local Chrome smoke and the EF pending-model check passed. The [Stage 5 engineering report](docs/stage-5-engineering.md) contains before-and-after timings, local index plans, open pagination design choices and the two outstanding Dashboard range and exact EUR contract decisions. Stage 5 integration and publication require separate approval.
 
 ## Documentation rules
 
