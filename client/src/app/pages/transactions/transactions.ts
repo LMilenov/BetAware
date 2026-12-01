@@ -15,6 +15,32 @@ import {
   CreateTransactionRequest
 } from '../../services/transactions';
 
+type TransactionField = 'amount' | 'type' | 'category' | 'transactionDate' | 'note';
+type TransactionFieldErrors = Partial<Record<TransactionField, string>>;
+const transactionFields: TransactionField[] = ['amount', 'type', 'category', 'transactionDate', 'note'];
+
+function parseTransactionAmount(value: string): number | null {
+  const match = /^([+-]?)([0-9]*)(?:\.([0-9]*))?(?:[eE]([+-]?[0-9]+))?$/.exec(value);
+  if (!match || match[0] !== value || match[1] === '-') {
+    return null;
+  }
+
+  const fraction = match[3] ?? '';
+  const digits = (match[2] + fraction).replace(/^0+/, '');
+  let significantLength = digits.length;
+  while (digits[significantLength - 1] === '0') {
+    significantLength--;
+  }
+  const exponent = Number(match[4] ?? '0');
+  const shift = exponent + 2 - fraction.length + digits.length - significantLength;
+  if (!significantLength || !Number.isSafeInteger(exponent) || shift < 0 || significantLength + shift > 8) {
+    return null;
+  }
+
+  const cents = Number(digits.slice(0, significantLength)) * 10 ** shift;
+  return cents >= 1 && cents <= 10_000_000 ? cents / 100 : null;
+}
+
 @Component({
   selector: 'app-transactions',
   imports: [DatePipe, DecimalPipe, RouterLink, FormsModule],
@@ -109,10 +135,11 @@ export class Transactions implements OnInit {
   protected readonly editingId = signal<number | null>(null);
   protected readonly saving = signal(false);
   protected readonly formError = signal('');
+  protected readonly fieldErrors = signal<TransactionFieldErrors>({});
 
-  protected amount: number | null = null;
-  protected type = 'Win';
-  protected category = 'SportsBetting';
+  protected amount = '';
+  protected type = '';
+  protected category = '';
   protected transactionDate = new Date().toISOString().slice(0, 10);
   protected note = '';
 
@@ -163,12 +190,12 @@ export class Transactions implements OnInit {
 
 
   protected openForm(): void {
-    this.formError.set('');
+    this.clearFormErrors();
     this.editingId.set(null);
 
-    this.amount = null;
-    this.type = 'Win';
-    this.category = 'SportsBetting';
+    this.amount = '';
+    this.type = '';
+    this.category = '';
     this.transactionDate = new Date().toISOString().slice(0, 10);
     this.note = '';
 
@@ -193,10 +220,10 @@ export class Transactions implements OnInit {
 
 
   protected editTransaction(transaction: Transaction): void {
-    this.formError.set('');
+    this.clearFormErrors();
     this.editingId.set(transaction.id);
 
-    this.amount = transaction.amount;
+    this.amount = String(transaction.amount);
     this.type = transaction.type;
     this.category = transaction.category;
     this.transactionDate = transaction.transactionDate.slice(0, 10);
@@ -250,29 +277,52 @@ export class Transactions implements OnInit {
 
   protected cancelForm(): void {
     this.showForm.set(false);
+    this.clearFormErrors();
+  }
+
+  protected clearFieldError(field: TransactionField): void {
+    if (this.fieldErrors()[field]) {
+      this.fieldErrors.update(errors => ({ ...errors, [field]: undefined }));
+    }
     this.formError.set('');
   }
 
-
   protected saveTransaction(): void {
-    this.formError.set('');
-
-    if (this.amount === null || !Number.isFinite(this.amount) || this.amount <= 0) {
-      this.formError.set('Please enter an amount greater than zero.');
+    if (this.saving()) {
       return;
     }
 
+    this.clearFormErrors();
+    const errors: TransactionFieldErrors = {};
+    const amount = parseTransactionAmount(this.amount);
+    if (amount === null) {
+      errors.amount = this.amount
+        ? 'Enter an amount from 0.01 to 100000.00 in whole cents.'
+        : 'Enter a transaction amount.';
+    }
+    if (this.type.toLowerCase() !== 'win' && this.type.toLowerCase() !== 'loss') {
+      errors.type = 'Select a transaction type.';
+    }
+    if (!this.categories.some(item => item.value.toLowerCase() === this.category.toLowerCase())) {
+      errors.category = 'Select a category.';
+    }
     if (!this.transactionDate) {
-      this.formError.set('Please select a transaction date.');
+      errors.transactionDate = 'Please select a transaction date.';
+    }
+    if (this.note.length > 500) {
+      errors.note = 'Enter a note of 500 characters or fewer.';
+    }
+    if (amount === null || Object.keys(errors).length > 0) {
+      this.fieldErrors.set(errors);
       return;
     }
 
     const request: CreateTransactionRequest = {
-      amount: this.amount,
+      amount,
       type: this.type,
       category: this.category,
       transactionDate: new Date(`${this.transactionDate}T12:00:00Z`).toISOString(),
-      note: this.note.trim() || null
+      note: this.note || null
     };
 
     this.saving.set(true);
@@ -290,9 +340,9 @@ export class Transactions implements OnInit {
         this.showForm.set(false);
         this.editingId.set(null);
 
-        this.amount = null;
-        this.type = 'Win';
-        this.category = 'SportsBetting';
+        this.amount = '';
+        this.type = '';
+        this.category = '';
         this.transactionDate = new Date().toISOString().slice(0, 10);
         this.note = '';
 
@@ -311,6 +361,10 @@ export class Transactions implements OnInit {
         console.error('Failed to save transaction:', err);
         this.saving.set(false);
 
+        if (err.status === 400 && this.showValidationErrors(err.error?.errors)) {
+          return;
+        }
+
         this.toastService.error(
           err.error?.message ??
           'Unable to save the transaction. Please try again.',
@@ -321,4 +375,31 @@ export class Transactions implements OnInit {
 
   }
 
+  private clearFormErrors(): void {
+    this.formError.set('');
+    this.fieldErrors.set({});
+  }
+
+  private showValidationErrors(responseErrors: unknown): boolean {
+    if (!responseErrors || typeof responseErrors !== 'object') {
+      return false;
+    }
+
+    const errors: TransactionFieldErrors = {};
+    for (const [key, messages] of Object.entries(responseErrors)) {
+      const field = transactionFields.find(name => name.toLowerCase() === key.replace(/^\$\./, '').toLowerCase());
+      if (field && Array.isArray(messages)) {
+        const message = messages.find(item => typeof item === 'string' && item.trim());
+        if (message) {
+          errors[field] = message;
+        }
+      }
+    }
+
+    if (!Object.keys(errors).length) {
+      this.formError.set('Check the transaction details and try again.');
+    }
+    this.fieldErrors.set(errors);
+    return true;
+  }
 }

@@ -25,14 +25,14 @@ public class TransactionsController(AppDbContext context) : ControllerBase
 
         var transaction = new GamblingTransaction
         {
-            Amount = transactionDto.Amount,
-            Type = transactionDto.Type,
-            Category = transactionDto.Category,
+            Amount = transactionDto.Amount!.Value,
+            Type = transactionDto.Type!.Value,
+            Category = transactionDto.Category!.Value,
             TransactionDate = DateTime.SpecifyKind(
                 transactionDto.TransactionDate,
                 DateTimeKind.Utc
             ),
-            Note = transactionDto.Note,
+            Note = transactionDto.GetNormalizedNote(),
 
             UserId = userId,
             CreatedAt = DateTime.UtcNow
@@ -152,14 +152,14 @@ public class TransactionsController(AppDbContext context) : ControllerBase
             return NotFound();
         }
 
-        transaction.Amount = transactionDto.Amount;
-        transaction.Type = transactionDto.Type;
-        transaction.Category = transactionDto.Category;
+        transaction.Amount = transactionDto.Amount!.Value;
+        transaction.Type = transactionDto.Type!.Value;
+        transaction.Category = transactionDto.Category!.Value;
         transaction.TransactionDate = DateTime.SpecifyKind(
             transactionDto.TransactionDate,
             DateTimeKind.Utc
         );
-        transaction.Note = transactionDto.Note;
+        transaction.Note = transactionDto.GetNormalizedNote();
         transaction.UpdatedAt = DateTime.UtcNow;
 
         await context.SaveChangesAsync();

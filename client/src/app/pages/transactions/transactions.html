@@ -98,41 +98,65 @@
                     </button>
                 </div>
 
-                <form class="transaction-form" (ngSubmit)="saveTransaction()" #transactionForm="ngForm">
+                <form class="transaction-form" (ngSubmit)="saveTransaction()">
                     <div class="form-grid">
                         <div class="form-group">
                             <label for="type">Transaction type</label>
-                            <select id="type" name="type" [(ngModel)]="type" required>
+                            <select id="type" name="type" [(ngModel)]="type" (ngModelChange)="clearFieldError('type')"
+                                [attr.aria-invalid]="!!fieldErrors().type" aria-describedby="type-error" required>
+                                <option value="" disabled>Select a transaction type</option>
                                 <option value="Win">Win</option>
                                 <option value="Loss">Loss</option>
                             </select>
+                            @if (fieldErrors().type; as error) {
+                            <p id="type-error" class="message error" role="alert">{{ error }}</p>
+                            }
                         </div>
 
                         <div class="form-group">
                             <label for="category">Category</label>
-                            <select id="category" name="category" [(ngModel)]="category" required>
+                            <select id="category" name="category" [(ngModel)]="category"
+                                (ngModelChange)="clearFieldError('category')" [attr.aria-invalid]="!!fieldErrors().category"
+                                aria-describedby="category-error" required>
+                                <option value="" disabled>Select a category</option>
                                 @for (item of categories; track item.value) {
                                 <option [value]="item.value">{{ item.label }}</option>
                                 }
                             </select>
+                            @if (fieldErrors().category; as error) {
+                            <p id="category-error" class="message error" role="alert">{{ error }}</p>
+                            }
                         </div>
 
                         <div class="form-group">
                             <label for="amount">Amount (EUR)</label>
-                            <input id="amount" name="amount" type="number" [(ngModel)]="amount" min="0.01" step="0.01"
-                                placeholder="e.g. 25.00" required />
+                            <input id="amount" name="amount" type="text" inputmode="decimal" [(ngModel)]="amount"
+                                (ngModelChange)="clearFieldError('amount')" [attr.aria-invalid]="!!fieldErrors().amount"
+                                aria-describedby="amount-error" placeholder="e.g. 25.00" required />
+                            @if (fieldErrors().amount; as error) {
+                            <p id="amount-error" class="message error" role="alert">{{ error }}</p>
+                            }
                         </div>
 
                         <div class="form-group">
                             <label for="transactionDate">Transaction date</label>
                             <input id="transactionDate" name="transactionDate" type="date" [(ngModel)]="transactionDate"
-                                required />
+                                (ngModelChange)="clearFieldError('transactionDate')"
+                                [attr.aria-invalid]="!!fieldErrors().transactionDate"
+                                aria-describedby="transactionDate-error" required />
+                            @if (fieldErrors().transactionDate; as error) {
+                            <p id="transactionDate-error" class="message error" role="alert">{{ error }}</p>
+                            }
                         </div>
 
                         <div class="form-group full-width">
                             <label for="note">Note (optional)</label>
-                            <textarea id="note" name="note" [(ngModel)]="note" rows="3" maxlength="500"
+                            <textarea id="note" name="note" [(ngModel)]="note" (ngModelChange)="clearFieldError('note')"
+                                [attr.aria-invalid]="!!fieldErrors().note" aria-describedby="note-error" rows="3" maxlength="500"
                                 placeholder="Add a short note..."></textarea>
+                            @if (fieldErrors().note; as error) {
+                            <p id="note-error" class="message error" role="alert">{{ error }}</p>
+                            }
                         </div>
                     </div>
 
@@ -144,11 +168,11 @@
                         <button type="button" class="refresh-button" (click)="cancelForm()">
                             Cancel
                         </button>
-                        <button type="submit" class="add-button" [disabled]="saving() || !transactionForm.valid">
+                        <button type="submit" class="add-button" [disabled]="saving()">
                             @if (saving()) {
                             Saving...
                             } @else {
-                            {{ saving() ? 'Saving...' : (editingId() !== null ? 'Save changes' : 'Save transaction') }}
+                            {{ editingId() !== null ? 'Save changes' : 'Save transaction' }}
                             }
                         </button>
                     </div>

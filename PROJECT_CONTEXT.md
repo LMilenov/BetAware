@@ -58,7 +58,7 @@ All returns are illustrative and carry no guarantee. The startup seeder checks f
 
 ## Last development discussion
 
-The user approved one filtered transaction scope for all Dashboard statistics and projections, and an explicitly all-time scope for the Investments page. Task 3.3 is implemented and verified locally, and the user approved the local commit.
+The user approved identical validation for transaction creation and update, including exact whole-cent amounts, explicit named type and category values, and normalized optional notes. Task 3.4 is implemented and verified locally, and the user approved the local commit.
 
 ## Known technical issues
 
@@ -71,11 +71,11 @@ The table distinguishes code findings from their potential effects. The local re
 | JWT session | New JWTs last 60 minutes by default. Angular validates expiration and clears the local session. Tokens remain readable by JavaScript in localStorage, and logout does not revoke a copied bearer token. A 401 for a request using the current API session clears that local session. |
 | Dashboard filters | The combined response uses the same filtered transactions for summary, month, category, and projection data. The separate Investments page retains an explicitly all-time scope. Date and timezone corrections remain scheduled for Task 3.5. |
 | Alternatives integration | The UI's static entries are disconnected from the backend catalog. The API response omits fields including ID, currency, image URL, and description that would support integration. |
-| Transaction validation | DTOs enforce a minimum amount. Explicit checks for a supplied date, defined enum values, and note length are missing. Omitted enum values can fall back to their defaults. |
-| Dates and time zones | Angular sends a calendar date as noon UTC. The API uses `DateTime.SpecifyKind` to label values as UTC without converting them. Date-only semantics, timezone offsets, and period boundaries need regression coverage. |
+| Transaction validation | Task 3.4 validates new writes. Legacy invalid values can still affect reports. Accumulated loss totals can exceed downstream numeric limits even when individual writes are valid. |
+| Dates and time zones | Task 3.5 must cover a missing transaction date, which currently leaves a default `DateTime.MinValue` in transaction write requests. Angular sends a calendar date as noon UTC. The API uses `DateTime.SpecifyKind` to label values as UTC without converting them. Date-only semantics, timezone offsets, and period boundaries need regression coverage. |
 | Currency | Users, alternatives, and investment scenarios have currency fields. Transactions carry no currency, and projections perform no conversion. Mixed-currency inputs could yield misleading totals. |
 | Seeders and startup | Startup seeders require a reachable database with the schema already in place. Scenario seeding uses a check-then-insert sequence without a unique name index, so concurrent starts could create duplicates. |
-| Automated testing | The API rate-limiting suite and targeted Angular authentication specs pass locally. The full Angular suite is blocked by an invalid Transactions service import. With that spec excluded, the root heading assertion and missing ActivatedRoute provider in the Transactions page spec fail. Dashboard now passes with its Task 3.3 test setup. No GitHub Actions workflow was found. |
+| Automated testing | The full Angular suite compiles after the Task 3.4 Transactions test setup changes. Only the known root app heading assertion still fails. Dashboard passes with its Task 3.3 test setup. No GitHub Actions workflow was found. |
 | Query performance | Dashboard queries load transaction rows and aggregate in memory. Transaction listing is unpaginated. The schema snapshot has a user ID index and lacks a combined user ID and transaction date index. Measure query plans before adding indexes. |
 | Docker build context | The Dockerfile uses `COPY . .` after applying Docker ignore rules. Those rules do not exclude general `.env` variants, so such files could enter the build context if present. |
 | macOS artifacts | Three `.DS_Store` files are tracked, in the root, `API/`, and `API/DTOs/`. |
@@ -124,7 +124,7 @@ The final read-only review compared the five Stage 2 implementation commits with
   - Low, Stage 2 review: add a bearer-pipeline integration test that compares Admin and regular-user access to an administrative operation.
 - Angular tests
   - Low, Stage 2 review: a delayed 401 can briefly redirect a tab to Login before its pending storage event restores a newer token written by another tab. The newer stored token is preserved. Add a routing regression test for that event order.
-  - Known unrelated failures: the Transactions service spec has an invalid import that blocks the full suite. With that spec excluded, the root app heading assertion fails and the Transactions page spec lacks an ActivatedRoute provider. The previously failing Dashboard spec was replaced by passing Task 3.3 regression coverage with router providers.
+  - Known unrelated failure: the root app heading assertion (`App > should render title`). Task 3.4 corrected the Transactions service test import and the Transactions page route provider. Task 3.3 replaced the previously failing Dashboard spec with passing regression coverage.
 - Database query optimization
 - Pagination
 - Database index evaluation
@@ -157,7 +157,8 @@ The final read-only review compared the five Stage 2 implementation commits with
 - Task 2.5 Centralized HTTP 401 Handling: local implementation and regression testing completed.
 - Task 3.1 Minimum Investment Amounts: local implementation and regression testing completed.
 - Task 3.2 Investment Calculation Correctness: local implementation and regression testing completed.
-- Task 3.3 Dashboard Filter Consistency: local implementation and executed regression testing completed. Task 3.4 has not started.
+- Task 3.3 Dashboard Filter Consistency: local implementation and executed regression testing completed.
+- Task 3.4 Transaction Validation: local implementation and regression testing completed. Task 3.5 has not started.
 
 ### Task 2.1 — completed local implementation and regression testing
 
@@ -227,6 +228,14 @@ The migration was applied only to disposable local databases. Production resourc
 - Angular loads one response for each 3-, 6-, or 12-month selection, with 12 months as the default. Changing the selection cancels the previous request and clears its state. The charts share the latest response, the category chart distinguishes empty periods from periods without losses, and its counts indicate total transactions. Investments retains its all-time budget on direct and Dashboard navigation, with both entry points labeled.
 - The backend and Angular production builds succeeded. The executed regression tests passed: 59/59 backend and 54/54 targeted Angular. Backend tests used isolated test infrastructure, including disposable local PostgreSQL 17 with schema creation through EnsureCreated. The previously failing Dashboard test was resolved by the Task 3.3 regression setup. A broader run excluding the malformed Transactions service spec passed 55 tests and reproduced the two remaining unrelated failures listed under Stage 5.
 - The EF model has no pending changes. No additional migration is required. Preserve the Task 3.1 production migration and API-before-Angular deployment sequence. No migrations were executed for Task 3.3 and production resources were not accessed. During the final Stage 3 review, rerun `ExistingDatabaseBackfillsDefaultsPreservesOtherRowsAndSupportsRollback` and `FreshDatabaseSeedsApprovedDefaultsIdempotently` against isolated disposable PostgreSQL. Both were explicitly excluded from this run.
+
+### Task 3.4 — completed local implementation and regression testing
+
+- `POST /api/transactions` and `PUT /api/transactions/{id}` share the write validation rules. They require a positive amount from 0.01 to 100000.00 EUR in whole cents. JSON numbers and supported numeric strings are checked before decimal conversion. Trailing zeroes are accepted and fractional cents are rejected. The request DTOs require individual enum names, matched case-insensitively. Missing, null, combined, unknown and numeric enum representations are rejected. Response serialization and the global JSON settings are unchanged.
+- The optional note accepts at most 500 UTF-16 code units before trimming. The server trims the ends and stores null for whitespace-only notes. Validation returns HTTP 400 with field-level `ValidationProblemDetails`. Success responses, ownership checks and controlled fields retain their existing behavior. Angular checks the original monetary input, displays errors by field, preserves submitted values after rejection and allows correction and resubmission.
+- The backend and Angular production builds succeeded. Results were 61/61 backend, 6/6 targeted Angular, and 61/62 full Angular tests. Both previous Transactions test issues were resolved. The known root app heading assertion remains the only failure. Backend integration tests used the actual HTTP endpoints and isolated disposable PostgreSQL 17 with `EnsureCreated`.
+- The EF model has no pending changes and no additional migration is required. No migrations or changes to existing application records were executed. Preserve the Task 3.1 production migration sequence. Rerun the excluded `ExistingDatabaseBackfillsDefaultsPreservesOtherRowsAndSupportsRollback` and `FreshDatabaseSeedsApprovedDefaultsIdempotently` tests against isolated PostgreSQL during the final Stage 3 review.
+- Legacy invalid transactions can still distort totals, grouping and investment budgets. The per-transaction limit does not cap cumulative totals, which can still exceed decimal aggregate or Alternatives quantity limits. Transaction dates, currency handling, Alternatives calculations and the completed investment, Dashboard and security rules are unchanged. The missing transaction date case remains under Task 3.5.
 
 ## Documentation rules
 
