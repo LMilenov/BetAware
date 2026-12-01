@@ -25,6 +25,13 @@ public class AlternativesController(IAlternativesService alternativesService) : 
 
         var alternatives = await alternativesService.GetAlternativesAsync(userId, category, search, maxPrice);
 
+        if (alternatives is null)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status422UnprocessableEntity,
+                title: "Recorded losses exceed the supported calculation range.");
+        }
+
         return Ok(alternatives);
     }
 

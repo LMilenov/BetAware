@@ -57,7 +57,7 @@
     <div class="panel empty-message">No alternatives are currently available.</div>
     } @else {
     <section class="alternatives-grid">
-      @for (item of catalog.items; track item.id) {
+      @for (item of catalog.items; track item.id ?? item) {
       @let unit = item.unit?.trim() || 'item';
       <article class="alternative-card">
         <div class="card-top">

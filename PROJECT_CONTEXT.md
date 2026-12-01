@@ -58,7 +58,7 @@ All returns are illustrative and carry no guarantee. The startup seeder checks f
 
 ## Last development discussion
 
-Stage 3 remains production-verified at `6bc7414` with 19/19 manual smoke tests and Auto-Deploy set to On Commit. The user approved the Stage 4 integration approach and the local Angular presentation refactor for Task 4.1. Tasks 4.2 and 4.3 remain pending.
+Stage 3 remains production-verified at `6bc7414` with 19/19 manual smoke tests and Auto-Deploy set to On Commit. The user approved the Stage 4 integration approach. Tasks 4.1 and 4.2 are implemented and verified locally. Task 4.3 awaits explicit approval.
 
 ## Known technical issues
 
@@ -70,7 +70,7 @@ The table distinguishes code findings from their potential effects. The local re
 | Admin bootstrap | Bootstrap is disabled by default. When explicitly enabled it can create the first administrator as a new account within one Serializable transaction. Existing accounts are not promoted. Production membership and configuration have not been verified. |
 | JWT session | New JWTs last 60 minutes by default. Angular validates expiration and clears the local session. Tokens remain readable by JavaScript in localStorage, and logout does not revoke a copied bearer token. A 401 for a request using the current API session clears that local session. |
 | Dashboard filters | The combined response uses the same filtered transactions for summary, month, category, and projection data. Date filters exclude transactions without a date. The separate Investments page retains an explicitly all-time scope. |
-| Alternatives integration | Task 4.1 isolates the static entries behind a temporary Angular adapter. The API returns EUR currency but still omits ID, image URL, and description. API integration and the final DTO contract remain pending. |
+| Alternatives integration | Angular reads the existing Alternatives API, which omits ID, image URL, and description. Dashboard supplies the heading in a separate request until Task 4.3 aligns the final contract. |
 | Transaction validation | Task 3.4 validates new writes. Legacy invalid values can still affect reports. Accumulated loss totals can exceed downstream numeric limits even when individual writes are valid. |
 | Dates and time zones | New writes require a supported calendar date. Existing finite timestamps use their UTC day for compatibility. Their original user-selected day cannot be reconstructed if it differed. Existing PostgreSQL infinity values remain undated until corrected through a user edit. |
 | Currency | Transactions and Dashboard totals are denominated in EUR. Legacy incompatible investment scenarios remain unavailable, and incompatible Alternatives products are excluded from consumer reads and calculations. Case-sensitive Task 3.1 backfill and name-only seeding can leave legacy default scenarios with different configurations. |
@@ -165,7 +165,7 @@ Status: All six tasks and the final local regression review are complete. The us
 - Task 3.5 Dates and Time Zones: local implementation and regression testing completed.
 - Task 3.6 Currency Consistency: local implementation and regression testing completed.
 - Stage 3 deployment and production verification within the tested scope are complete for Tasks 3.1 through 3.6.
-- Task 4.1 Angular presentation refactor is complete and verified locally. Full removal of static runtime data remains pending Task 4.2.
+- Tasks 4.1 and 4.2 are complete and verified locally. The Alternatives API has replaced the static runtime catalog. Task 4.3 and the joint Stage 4 deployment remain pending.
 
 ### Task 2.1 — completed local implementation and regression testing
 
@@ -288,8 +288,8 @@ Task 3.1 verification used disposable local databases. The subsequent user-confi
 
 - Approved Stage 4 decisions: preserve the 4.1 → 4.2 → 4.3 order and deploy the three tasks together after the final review. Add `GET /api/alternatives/catalog` in Task 4.3. Preserve the six examples and populate the production catalog once through the existing Admin API only after explicit review and approval of the exact records. Investigate and resolve integer overflow and invalid quantities in Task 4.2. No EF Core migration is expected under this approach.
 - `Alternatives` renders the typed `AlternativesCatalog` and `AlternativeCard` presentation models. Cards receive their quantities. The existing responsive grid, EUR formatting, illustrative pricing disclaimer, loading state, and authentication and error behavior are preserved. Missing descriptions are omitted, missing icons get a decorative neutral marker, and missing units use “item” or “items”. An empty catalog and zero recorded losses have separate messages.
-- `LocalAlternativesCatalog` keeps Task 4.1 functional by loading all-time losses through `Dashboard.getDashboard(1)` and applying the existing quantity calculation to the six unchanged local entries. Remove this adapter, its local entries, and its client-side quantity calculation in Task 4.2 when the Alternatives API replaces them. It is the temporary runtime source and should never become a fallback for API errors or an empty catalog. The final API DTO contract and combined catalog endpoint are reserved for Task 4.3.
-- Acceptance criteria met: source-independent card rendering, supplied quantities, optional field handling, distinct empty and zero-loss states, and preservation of the intermediate examples. Still dependent on later tasks: complete removal of static runtime data, API-backed quantities, final DTO alignment, and joint deployment. No catalog data was written to a database.
+- `LocalAlternativesCatalog` keeps Task 4.1 functional by loading all-time losses through `Dashboard.getDashboard(1)` and applying the existing quantity calculation to the six unchanged local entries. Task 4.2 removed the adapter, its local entries, and the client-side quantity calculation when the Alternatives API replaced them. The final API DTO contract and combined catalog endpoint are reserved for Task 4.3.
+- Acceptance criteria met: source-independent card rendering, supplied quantities, optional field handling, distinct empty and zero-loss states, and preservation of the intermediate examples. At the Task 4.1 checkpoint the remaining dependencies were removal of static runtime data, API-backed quantities, final DTO alignment, and joint deployment. No catalog data was written to a database.
 - Verification: 8/8 Alternatives tests, 88/89 full Angular tests, and a successful Angular production build. Seven net passing tests were added compared with the Stage 3 baseline of 81/82. The existing `App > should render title` assertion is the only full-suite failure and remains tracked under Stage 5. `git diff --check` passed.
 
 #### Preserved catalog entries for later review
@@ -304,6 +304,16 @@ The original Angular catalog did not specify categories. The entries below retai
 | Quality headphones | Unspecified | 120 EUR | Upgrade your everyday listening experience. | 🎧 | pair |
 | Weekend getaway | Unspecified | 250 EUR | Spend time exploring somewhere new. | 🧳 | trip |
 | Technology fund | Unspecified | 800 EUR | Put money aside for your next computer. | 💻 | fund |
+
+### Task 4.2 — Alternatives API integration completed locally
+
+- Angular calls the existing authenticated `GET /api/alternatives` through the typed `AlternativesService` and the existing authentication interceptor. It renders server quantities and the existing EUR, loading, empty, zero-loss, and error states. The temporary `LocalAlternativesCatalog`, its six runtime entries, and the JavaScript quantity calculation were removed. The six entries recorded above remain the reference for a separately approved one-time production population through the Admin API.
+- List responses keep the existing JSON array and its eight fields. Detail and administrative operations retain their contracts for valid data, and existing EUR rules, query filters, and role checks remain in effect. The consumer detail returns HTTP 404 for an invalid historical price.
+- The API sums only positive loss records for the authenticated user. Historical zero or negative loss values are excluded because they cannot contribute to a positive spending comparison. With no positive losses, valid cards show zero quantity, cost, remaining amount, and percentage.
+- PostgreSQL `numeric` can exceed .NET `decimal` range or precision. The service validates the database aggregate and price values for exact decimal representation. It excludes consumer records with invalid prices and omits only the affected item if the exact cost or whole-unit quantity is unrepresentable. Decimal remainder determines the whole-unit boundary without rounding up. A quantity above `Int32.MaxValue` is never clamped. If the total loss itself is unrepresentable or non-finite, the list returns HTTP 422 ProblemDetails because no reliable budget can be used. No historical records are written or removed.
+- The page still requests `Dashboard.getDashboard(1)` solely for the all-time loss heading. This and the catalog call are independent. Concurrent writes or legacy loss data can make the heading differ from the budget used by the catalog, and failure of either request currently produces the page error state. Missing metadata uses the Stage 4.1 presentation, and cards without IDs are tracked by object identity until the final contract provides real IDs.
+- Task 4.3 still needs the combined `GET /api/alternatives/catalog` endpoint, final DTO metadata, and the removal of the temporary Dashboard dependency. Deploy Tasks 4.1–4.3 together after final review, with the API available before Angular uses the combined endpoint. Exact production catalog records and population require separate approval. No schema change is needed for Task 4.2.
+- Verification: .NET build succeeded with zero warnings and errors. Backend passed 76/76 versus the Stage 3 baseline of 69/69. All seven new backend cases and both existing migration tests passed in disposable local PostgreSQL. Alternatives Angular tests passed 8/8. Full Angular passed 88/89, matching the Task 4.1 baseline, with only the documented `App > should render title` failure. The Angular production build and `git diff --check` passed.
 
 ## Documentation rules
 

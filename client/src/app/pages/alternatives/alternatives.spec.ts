@@ -1,139 +1,144 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Observable, of, Subject, throwError } from 'rxjs';
 import { afterEach, vi } from 'vitest';
-import { Dashboard } from '../../services/dashboard';
+import { environment } from '../../../environments/environment';
+import { authInterceptor } from '../../interceptors/auth-interceptor';
+import { AlternativeResponse } from '../../services/alternatives';
+import { Auth } from '../../services/auth';
 import { Alternatives } from './alternatives';
-import { AlternativesCatalog } from './alternatives-catalog.model';
-import { LocalAlternativesCatalog } from './local-alternatives-catalog';
 
 describe('Alternatives', () => {
-  afterEach(() => vi.restoreAllMocks());
+  const catalogUrl = `${environment.apiUrl}/alternatives`;
+  const dashboardUrl = `${environment.apiUrl}/Dashboard?years=1`;
+  const item: AlternativeResponse = {
+    name: 'API example', category: 'Test', price: 99.95, currency: 'EUR',
+    quantity: 1, totalCost: 99.95, remainingAmount: 1134.55, percentageOfLoss: 8.1
+  };
 
-  function render(catalog: Observable<AlternativesCatalog>) {
-    const load = vi.fn(() => catalog);
+  function render() {
+    const session = { token: 'test-token' };
+    const invalidateSession = vi.fn();
     TestBed.configureTestingModule({
       imports: [Alternatives],
-      providers: [provideRouter([]), { provide: LocalAlternativesCatalog, useValue: { load } }]
+      providers: [
+        provideRouter([]), provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting(),
+        { provide: Auth, useValue: { getRequestSession: () => session, invalidateSession } }
+      ]
     });
+    const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(Alternatives);
     fixture.detectChanges();
-    return { fixture, load, page: fixture.nativeElement as HTMLElement };
+    const catalog = http.expectOne({ method: 'GET', url: catalogUrl });
+    const dashboard = http.expectOne({ method: 'GET', url: dashboardUrl });
+    return { fixture, http, page: fixture.nativeElement as HTMLElement, catalog, dashboard, session, invalidateSession };
   }
 
-  it('renders supplied catalog data and quantities as provided', () => {
-    const { load, page } = render(of({
-      totalLost: 1234.5,
-      items: [{
-        id: 8, title: 'Photography course', price: 99.95, quantity: 1,
-        description: 'Learn photography.', icon: '📷', unit: 'course'
-      }]
-    }));
+  afterEach(() => vi.restoreAllMocks());
 
-    expect(load).toHaveBeenCalledTimes(1);
+  it('uses the authenticated API response as supplied and Dashboard only for the heading', () => {
+    const { fixture, http, page, catalog, dashboard } = render();
+    expect(catalog.request.headers.get('Authorization')).toBe('Bearer test-token');
+    catalog.flush([item, { ...item, quantity: 3 }]);
+    dashboard.flush({ totalLost: 1234.5 });
+    fixture.detectChanges();
+
     expect(page.querySelector('.summary-copy h2')?.textContent?.trim()).toBe('1,234.50 EUR');
-    expect(page.querySelector('.alternative-card h3')?.textContent?.trim()).toBe('Photography course');
+    expect(page.querySelector('.alternative-card h3')?.textContent?.trim()).toBe('API example');
     expect(page.querySelector('.alternative-card .price')?.textContent?.trim()).toBe('99.95 EUR');
-    expect(page.querySelector('.equivalent-number')?.textContent?.trim()).toBe('1');
-    expect(page.querySelector('.equivalent-text')?.textContent?.trim()).toBe(
-      'course could be covered by your recorded losses'
-    );
+    expect(Array.from(page.querySelectorAll('.equivalent-number'), node => node.textContent?.trim()))
+      .toEqual(['1', '3']);
     expect(page.querySelector('.disclaimer')?.textContent).toContain('illustrative examples');
+    http.verify();
   });
 
-  it('omits empty descriptions and supplies a neutral icon and a generic unit', () => {
-    const { page } = render(of({
-      totalLost: 10,
-      items: [
-        { id: 1, title: 'Example one', price: 3, quantity: 2 },
-        { id: 2, title: 'Example two', price: 6, quantity: 1, description: '  ', icon: null, unit: '' }
-      ]
-    }));
+  it('omits unavailable descriptions and uses the presentation defaults for icons and units', () => {
+    const { fixture, http, page, catalog, dashboard } = render();
+    catalog.flush([item, { ...item, name: 'Another example', quantity: 2 }]);
+    dashboard.flush({ totalLost: 10 });
+    fixture.detectChanges();
 
     expect(page.querySelector('.description')).toBeNull();
-    expect(Array.from(page.querySelectorAll('.alternative-icon'), icon => icon.textContent?.trim()))
+    expect(Array.from(page.querySelectorAll('.alternative-icon'), node => node.textContent?.trim()))
       .toEqual(['◇', '◇']);
-    expect(Array.from(page.querySelectorAll('.equivalent-text'), text => text.textContent?.trim()))
-      .toEqual(['items could be covered by your recorded losses', 'item could be covered by your recorded losses']);
+    expect(Array.from(page.querySelectorAll('.equivalent-text'), node => node.textContent?.trim()))
+      .toEqual(['item could be covered by your recorded losses', 'items could be covered by your recorded losses']);
+    http.verify();
   });
 
-  it('shows an empty catalog while still displaying recorded losses', () => {
-    const { page } = render(of({ totalLost: 52.75, items: [] }));
+  it('shows an empty API catalog without static fallback and keeps the losses heading', () => {
+    const { fixture, http, page, catalog, dashboard } = render();
+    catalog.flush([]);
+    dashboard.flush({ totalLost: 52.75 });
+    fixture.detectChanges();
 
     expect(page.querySelector('.summary-copy h2')?.textContent?.trim()).toBe('52.75 EUR');
     expect(page.querySelector('.empty-message')?.textContent).toContain('No alternatives');
     expect(page.querySelector('.alternative-card')).toBeNull();
     expect(page.textContent).not.toContain('You have no recorded losses.');
+    http.verify();
   });
 
   it('shows zero recorded losses while keeping available catalog cards visible', () => {
-    const { page } = render(of({
-      totalLost: 0,
-      items: [{ id: 1, title: 'Example', price: 20, quantity: 0 }]
-    }));
+    const { fixture, http, page, catalog, dashboard } = render();
+    catalog.flush([{ ...item, quantity: 0 }]);
+    dashboard.flush({ totalLost: 0 });
+    fixture.detectChanges();
 
     expect(page.querySelector('.summary-copy h2')?.textContent?.trim()).toBe('0.00 EUR');
     expect(page.textContent).toContain('You have no recorded losses.');
     expect(page.querySelector('.equivalent-number')?.textContent?.trim()).toBe('0');
     expect(page.querySelector('.empty-message')).toBeNull();
+    http.verify();
   });
 
-  it('shows loading until the catalog arrives', () => {
-    const catalog = new Subject<AlternativesCatalog>();
-    const { fixture, page } = render(catalog);
+  it('shows loading until both responses arrive', () => {
+    const { fixture, http, page, catalog, dashboard } = render();
 
     expect(page.querySelector('.loading')?.textContent).toContain('Loading your financial overview');
     expect(page.querySelector('.summary-panel')).toBeNull();
-
-    catalog.next({ totalLost: 10, items: [] });
-    catalog.complete();
+    catalog.flush([item]);
     fixture.detectChanges();
+    expect(page.querySelector('.loading')).not.toBeNull();
 
+    dashboard.flush({ totalLost: 99.95 });
+    fixture.detectChanges();
     expect(page.querySelector('.loading')).toBeNull();
     expect(page.querySelector('.summary-panel')).not.toBeNull();
+    http.verify();
   });
 
-  it.each([
-    [401, 'Please log in to view your alternatives.'],
-    [500, 'Unable to load your financial data. Please try again.']
-  ])('preserves the error state for HTTP %s', (status, message) => {
+  it('lets the existing interceptor invalidate the current session on HTTP 401', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { page } = render(throwError(() => new HttpErrorResponse({ status })));
-
-    expect(page.querySelector('[role="alert"]')?.textContent?.trim()).toBe(message);
-    expect(page.querySelector('.loading')).toBeNull();
-    expect(page.querySelector('.summary-panel')).toBeNull();
-  });
-
-  it('preserves all six examples and their quantities through the temporary Dashboard adapter', () => {
-    const getDashboard = vi.fn(() => of({ totalLost: 1234.5, currency: 'EUR' }));
-    TestBed.configureTestingModule({
-      imports: [Alternatives],
-      providers: [provideRouter([]), { provide: Dashboard, useValue: { getDashboard } }]
-    });
-    const fixture = TestBed.createComponent(Alternatives);
+    const { fixture, http, page, catalog, dashboard, session, invalidateSession } = render();
+    catalog.flush({}, { status: 401, statusText: 'Unauthorized' });
     fixture.detectChanges();
 
-    const page = fixture.nativeElement as HTMLElement;
-    const columns = ['h3', '.price', '.description', '.alternative-icon', '.equivalent-number', '.equivalent-text'];
-    const examples = Array.from(page.querySelectorAll('.alternative-card'), card =>
-      columns.map(selector => card.querySelector(selector)?.textContent?.trim())
+    expect(invalidateSession).toHaveBeenCalledExactlyOnceWith(session);
+    expect(page.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Please log in to view your alternatives.');
+    expect(page.querySelector('.loading')).toBeNull();
+    expect(dashboard.cancelled).toBe(true);
+    http.verify();
+  });
+
+  it.each(['network', 'server'] as const)('shows a %s error without fallback cards', (failure) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { fixture, http, page, catalog, dashboard, invalidateSession } = render();
+    dashboard.flush({ totalLost: 100 });
+    if (failure === 'network') {
+      catalog.error(new ProgressEvent('error'));
+    } else {
+      catalog.flush({}, { status: 500, statusText: 'Server Error' });
+    }
+    fixture.detectChanges();
+
+    expect(page.querySelector('[role="alert"]')?.textContent?.trim()).toBe(
+      'Unable to load your financial data. Please try again.'
     );
-    expect(getDashboard).toHaveBeenCalledExactlyOnceWith(1);
-    expect(examples).toEqual([
-      ['Gym membership', '35.00 EUR', 'Invest in your fitness and wellbeing.', '🏋️', '35',
-        'months could be covered by your recorded losses'],
-      ['Books and learning', '20.00 EUR', 'Build new skills and knowledge.', '📚', '61',
-        'books could be covered by your recorded losses'],
-      ['Dinner with friends', '50.00 EUR', 'Create memories with people you care about.', '🍽️', '24',
-        'dinners could be covered by your recorded losses'],
-      ['Quality headphones', '120.00 EUR', 'Upgrade your everyday listening experience.', '🎧', '10',
-        'pairs could be covered by your recorded losses'],
-      ['Weekend getaway', '250.00 EUR', 'Spend time exploring somewhere new.', '🧳', '4',
-        'trips could be covered by your recorded losses'],
-      ['Technology fund', '800.00 EUR', 'Put money aside for your next computer.', '💻', '1',
-        'fund could be covered by your recorded losses']
-    ]);
+    expect(page.querySelector('.loading')).toBeNull();
+    expect(page.querySelector('.alternative-card')).toBeNull();
+    expect(invalidateSession).not.toHaveBeenCalled();
+    http.verify();
   });
 });
