@@ -12,7 +12,18 @@ namespace API.Controllers;
 public class AlternativesController(IAlternativesService alternativesService) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> GetAlternatives(string? category, string? search, decimal? maxPrice)
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public Task<IActionResult> GetAlternatives(string? category, string? search, decimal? maxPrice) =>
+        GetCatalogResponse(category, search, maxPrice, catalog => catalog.Items);
+
+    [HttpGet("catalog")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType<AlternativesCatalogDto>(StatusCodes.Status200OK)]
+    public Task<IActionResult> GetCatalog(string? category, string? search, decimal? maxPrice) =>
+        GetCatalogResponse(category, search, maxPrice, catalog => catalog);
+
+    private async Task<IActionResult> GetCatalogResponse(
+        string? category, string? search, decimal? maxPrice, Func<AlternativesCatalogDto, object> selectResponse)
     {
         var userId = User.FindFirstValue(
             ClaimTypes.NameIdentifier
@@ -23,16 +34,16 @@ public class AlternativesController(IAlternativesService alternativesService) : 
             return Unauthorized();
         }
 
-        var alternatives = await alternativesService.GetAlternativesAsync(userId, category, search, maxPrice);
+        var catalog = await alternativesService.GetCatalogAsync(userId, category, search, maxPrice);
 
-        if (alternatives is null)
+        if (catalog is null)
         {
             return Problem(
                 statusCode: StatusCodes.Status422UnprocessableEntity,
                 title: "Recorded losses exceed the supported calculation range.");
         }
 
-        return Ok(alternatives);
+        return Ok(selectResponse(catalog));
     }
 
     [HttpGet("{id:int}")]

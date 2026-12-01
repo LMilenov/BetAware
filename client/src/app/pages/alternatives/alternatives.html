@@ -57,15 +57,14 @@
     <div class="panel empty-message">No alternatives are currently available.</div>
     } @else {
     <section class="alternatives-grid">
-      @for (item of catalog.items; track item.id ?? item) {
-      @let unit = item.unit?.trim() || 'item';
+      @for (item of catalog.items; track item.id) {
       <article class="alternative-card">
         <div class="card-top">
-          <div class="alternative-icon" aria-hidden="true">{{ item.icon?.trim() || '◇' }}</div>
+          <div class="alternative-icon" aria-hidden="true">◇</div>
           <span class="price">{{ item.price | eurAmount }}</span>
         </div>
 
-        <h3>{{ item.title }}</h3>
+        <h3>{{ item.name }}</h3>
         @if (item.description?.trim()) {
         <p class="description">{{ item.description }}</p>
         }
@@ -75,7 +74,7 @@
             {{ item.quantity }}
           </span>
           <span class="equivalent-text">
-            {{ unit }}{{ item.quantity === 1 ? '' : 's' }}
+            {{ item.quantity === 1 ? 'item' : 'items' }}
             could be covered by your recorded losses
           </span>
         </div>

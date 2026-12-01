@@ -214,8 +214,18 @@ public class CurrencyConsistencyTests
             using var put = await admin.PutAsJsonAsync(compatibleUrl, Product(currency));
             Assert.Equal(HttpStatusCode.OK, post.StatusCode);
             Assert.Equal(HttpStatusCode.OK, put.StatusCode);
-            Assert.Equal("EUR", (await post.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("currency").GetString());
-            Assert.Equal("EUR", (await put.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("currency").GetString());
+            var created = await post.Content.ReadFromJsonAsync<JsonElement>();
+            var updated = await put.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("EUR", created.GetProperty("currency").GetString());
+            Assert.Equal("EUR", updated.GetProperty("currency").GetString());
+            var createdId = created.GetProperty("id").GetInt32();
+            Assert.True(createdId > 0);
+            Assert.NotEqual(compatible.Id, createdId);
+            Assert.Equal(compatible.Id, updated.GetProperty("id").GetInt32());
+            Assert.Equal("Illustrative example.", created.GetProperty("description").GetString());
+            Assert.Equal("Illustrative example.", updated.GetProperty("description").GetString());
+            Assert.Equal("https://example.test/product.png", created.GetProperty("imageUrl").GetString());
+            Assert.Equal("https://example.test/product.png", updated.GetProperty("imageUrl").GetString());
         }
 
         await using (var scope = app.Services.CreateAsyncScope())
@@ -242,7 +252,11 @@ public class CurrencyConsistencyTests
         }, currency);
 
     private static JsonObject Product(string? currency) =>
-        WithCurrency(new JsonObject { ["name"] = "Updated product", ["category"] = "Test", ["price"] = 20m }, currency);
+        WithCurrency(new JsonObject
+        {
+            ["name"] = "Updated product", ["category"] = "Test", ["price"] = 20m,
+            ["description"] = "Illustrative example.", ["imageUrl"] = "https://example.test/product.png"
+        }, currency);
 
     private static JsonObject WithCurrency(JsonObject payload, string? currency)
     {

@@ -41,7 +41,7 @@ Keep credentials, passwords, JWT secrets, and connection string values out of th
 
 The repository contains user registration and login, JWT authentication, protected Angular routes, and gambling transaction CRUD. API queries scope transactions to the authenticated user. The Dashboard provides summary, monthly, and category statistics. The responsive, dark-themed interface includes Alternatives and Investments pages.
 
-The Alternatives API has a database-backed catalog and Admin write endpoints. The Angular Alternatives page uses a static catalog and obtains the user's total losses from the Dashboard API. Admin catalog changes therefore do not appear on the Angular page.
+The Alternatives API has a database-backed catalog and Admin write endpoints. The local Stage 4 implementation loads the catalog and the user's recorded losses in a single authenticated Alternatives API request. Active, valid EUR catalog records are reflected on the page.
 
 Previous manual production testing reportedly confirmed registration, login, transaction creation, editing and deletion, Dashboard updates, Alternatives, and Investment Scenarios. These historical results do not replace future regression testing.
 
@@ -58,7 +58,7 @@ All returns are illustrative and carry no guarantee. The startup seeder checks f
 
 ## Last development discussion
 
-Stage 3 remains production-verified at `6bc7414` with 19/19 manual smoke tests and Auto-Deploy set to On Commit. The user approved the Stage 4 integration approach. Tasks 4.1 and 4.2 are implemented and verified locally. Task 4.3 awaits explicit approval.
+Stage 3 remains production-verified at `6bc7414` with 19/19 manual smoke tests and Auto-Deploy set to On Commit. The user approved Task 4.3. All three Stage 4 tasks are implemented and verified locally. Final Stage 4 review, approval of the exact production catalog records, and joint deployment with production verification remain pending.
 
 ## Known technical issues
 
@@ -70,7 +70,7 @@ The table distinguishes code findings from their potential effects. The local re
 | Admin bootstrap | Bootstrap is disabled by default. When explicitly enabled it can create the first administrator as a new account within one Serializable transaction. Existing accounts are not promoted. Production membership and configuration have not been verified. |
 | JWT session | New JWTs last 60 minutes by default. Angular validates expiration and clears the local session. Tokens remain readable by JavaScript in localStorage, and logout does not revoke a copied bearer token. A 401 for a request using the current API session clears that local session. |
 | Dashboard filters | The combined response uses the same filtered transactions for summary, month, category, and projection data. Date filters exclude transactions without a date. The separate Investments page retains an explicitly all-time scope. |
-| Alternatives integration | Angular reads the existing Alternatives API, which omits ID, image URL, and description. Dashboard supplies the heading in a separate request until Task 4.3 aligns the final contract. |
+| Alternatives catalog rollout | The integrated local page displays an empty state when no active, valid EUR catalog records are available. The production preflight for Stage 3 reported an empty table. Production catalog population remains subject to review and approval of the exact records. |
 | Transaction validation | Task 3.4 validates new writes. Legacy invalid values can still affect reports. Accumulated loss totals can exceed downstream numeric limits even when individual writes are valid. |
 | Dates and time zones | New writes require a supported calendar date. Existing finite timestamps use their UTC day for compatibility. Their original user-selected day cannot be reconstructed if it differed. Existing PostgreSQL infinity values remain undated until corrected through a user edit. |
 | Currency | Transactions and Dashboard totals are denominated in EUR. Legacy incompatible investment scenarios remain unavailable, and incompatible Alternatives products are excluded from consumer reads and calculations. Case-sensitive Task 3.1 backfill and name-only seeding can leave legacy default scenarios with different configurations. |
@@ -165,7 +165,7 @@ Status: All six tasks and the final local regression review are complete. The us
 - Task 3.5 Dates and Time Zones: local implementation and regression testing completed.
 - Task 3.6 Currency Consistency: local implementation and regression testing completed.
 - Stage 3 deployment and production verification within the tested scope are complete for Tasks 3.1 through 3.6.
-- Tasks 4.1 and 4.2 are complete and verified locally. The Alternatives API has replaced the static runtime catalog. Task 4.3 and the joint Stage 4 deployment remain pending.
+- Tasks 4.1, 4.2, and 4.3 are complete and verified locally. Stage 4 final review, joint deployment, and production verification remain pending.
 
 ### Task 2.1 — completed local implementation and regression testing
 
@@ -311,9 +311,18 @@ The original Angular catalog did not specify categories. The entries below retai
 - List responses keep the existing JSON array and its eight fields. Detail and administrative operations retain their contracts for valid data, and existing EUR rules, query filters, and role checks remain in effect. The consumer detail returns HTTP 404 for an invalid historical price.
 - The API sums only positive loss records for the authenticated user. Historical zero or negative loss values are excluded because they cannot contribute to a positive spending comparison. With no positive losses, valid cards show zero quantity, cost, remaining amount, and percentage.
 - PostgreSQL `numeric` can exceed .NET `decimal` range or precision. The service validates the database aggregate and price values for exact decimal representation. It excludes consumer records with invalid prices and omits only the affected item if the exact cost or whole-unit quantity is unrepresentable. Decimal remainder determines the whole-unit boundary without rounding up. A quantity above `Int32.MaxValue` is never clamped. If the total loss itself is unrepresentable or non-finite, the list returns HTTP 422 ProblemDetails because no reliable budget can be used. No historical records are written or removed.
-- The page still requests `Dashboard.getDashboard(1)` solely for the all-time loss heading. This and the catalog call are independent. Concurrent writes or legacy loss data can make the heading differ from the budget used by the catalog, and failure of either request currently produces the page error state. Missing metadata uses the Stage 4.1 presentation, and cards without IDs are tracked by object identity until the final contract provides real IDs.
-- Task 4.3 still needs the combined `GET /api/alternatives/catalog` endpoint, final DTO metadata, and the removal of the temporary Dashboard dependency. Deploy Tasks 4.1–4.3 together after final review, with the API available before Angular uses the combined endpoint. Exact production catalog records and population require separate approval. No schema change is needed for Task 4.2.
+- At the Task 4.2 checkpoint the page still requested `Dashboard.getDashboard(1)` solely for the all-time loss heading. The independent requests could disagree after concurrent writes or with legacy loss data. Missing metadata used the Stage 4.1 presentation, and cards were tracked by object identity. Task 4.3 removed these interim dependencies.
+- No schema change was needed for Task 4.2. The combined endpoint, final DTO metadata, and removal of the temporary Dashboard dependency were the remaining implementation work at this checkpoint.
 - Verification: .NET build succeeded with zero warnings and errors. Backend passed 76/76 versus the Stage 3 baseline of 69/69. All seven new backend cases and both existing migration tests passed in disposable local PostgreSQL. Alternatives Angular tests passed 8/8. Full Angular passed 88/89, matching the Task 4.1 baseline, with only the documented `App > should render title` failure. The Angular production build and `git diff --check` passed.
+
+### Task 4.3 — Backend and Frontend DTO alignment completed locally
+
+- The authenticated `GET /api/alternatives/catalog` returns `{ totalLost, currency, items }`. The service computes the authenticated user's positive loss total once and uses the same decimal value for every item and the heading, including when `items` is empty. The old `GET /api/alternatives` route still returns the item array. Both list routes share the same service, `category`, `search`, and `maxPrice` filters, authorization and HTTP 422 ProblemDetails behavior. Both list responses carry `Cache-Control: no-store`.
+- Items retain `name`, `category`, `price`, `currency`, `quantity`, `totalCost`, `percentageOfLoss`, and `remainingAmount`. They add the persisted `id` and nullable `description` and `imageUrl`. The detail and Admin create and update responses populate the same additive fields. Existing Admin status codes and authorization remain in effect.
+- Angular loads one typed catalog response through the existing interceptor. The page uses the server quantities, tracks cards by database ID, and displays available descriptions as text. It uses the neutral icon and item or items labels, leaves external images unloaded, preserves the EUR display and illustrative disclaimer, and distinguishes loading, empty, zero-loss, HTTP 401, and general errors. The temporary Dashboard dependency and intermediate presentation model were removed.
+- The Task 4.2 safeguards still exclude invalid or unrepresentable items without modifying historical data, refuse unrepresentable or non-finite cumulative losses with HTTP 422, and preserve zero-loss and EUR behavior. A catalog with no eligible records is shown as empty. Extremely large API decimal figures are received as JavaScript numbers for display. Monetary comparisons and quantities are calculated exclusively on the server.
+- Verification: .NET build succeeded with zero warnings and errors. Backend passed 78/78 versus 76/76, including both existing migration tests in disposable local PostgreSQL. Alternatives Angular passed 9/9 versus 8/8. Full Angular passed 89/90 versus 88/89 with only the existing `App > should render title` failure. The Angular production build and `git diff --check` passed. The EF Core design-time pending-model check found no changes since the last migration.
+- Stage 4 is locally complete. Final review and a separately approved joint release are pending. Coordinate deployment so the new API is live and the catalog endpoint is verified before Angular starts calling it. The six original examples above are preserved for review. The exact production records, including required categories and any metadata representation, and any one-time population through the existing Admin API require separate approval. Production verification remains pending.
 
 ## Documentation rules
 

@@ -10,7 +10,7 @@ namespace API.Services;
 
 public class AlternativesService(AppDbContext context) : IAlternativesService
 {
-    public async Task<List<AlternativeDto>?> GetAlternativesAsync(string userId, string? category = null, string? search = null, decimal? maxPrice = null)
+    public async Task<AlternativesCatalogDto?> GetCatalogAsync(string userId, string? category = null, string? search = null, decimal? maxPrice = null)
     {
         var lossTotal = await context.GamblingTransactions
             .Where(x => x.UserId == userId && x.Type == TransactionType.Loss && x.Amount > 0)
@@ -57,7 +57,7 @@ public class AlternativesService(AppDbContext context) : IAlternativesService
             }
         }
 
-        return results;
+        return new AlternativesCatalogDto(totalLost, results);
     }
 
     public async Task<AlternativeDto> CreateAlternativeAsync(CreateAlternativeDto dto)
@@ -79,6 +79,9 @@ public class AlternativesService(AppDbContext context) : IAlternativesService
 
         return new AlternativeDto
         {
+            Id = alternative.Id,
+            Description = alternative.Description,
+            ImageUrl = alternative.ImageUrl,
             Name = alternative.Name,
             Category = alternative.Category,
             Price = alternative.Price,
@@ -101,6 +104,9 @@ public class AlternativesService(AppDbContext context) : IAlternativesService
 
         return new AlternativeDto
         {
+            Id = alternative.Id,
+            Description = alternative.Description,
+            ImageUrl = alternative.ImageUrl,
             Name = alternative.Name,
             Category = alternative.Category,
             Price = price,
@@ -137,6 +143,9 @@ public class AlternativesService(AppDbContext context) : IAlternativesService
 
         return (new AlternativeDto
         {
+            Id = alternative.Id,
+            Description = alternative.Description,
+            ImageUrl = alternative.ImageUrl,
             Name = alternative.Name,
             Category = alternative.Category,
             Price = alternative.Price,
@@ -173,7 +182,7 @@ public class AlternativesService(AppDbContext context) : IAlternativesService
     // PostgreSQL numeric can exceed decimal's range or precision. Read it as text
     // so an unrepresentable price can be skipped without rounding it or aborting the catalog.
     private static IQueryable<CatalogPrice> ReadCatalogPrices(IQueryable<Alternative> query) =>
-        query.Select(x => new CatalogPrice(x.Name, x.Category, x.Currency, x.Price.ToString()));
+        query.Select(x => new CatalogPrice(x.Id, x.Name, x.Category, x.Currency, x.Price.ToString(), x.Description, x.ImageUrl));
 
     private static bool TryReadDecimal(string text, out decimal amount) =>
         decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out amount)
@@ -202,6 +211,9 @@ public class AlternativesService(AppDbContext context) : IAlternativesService
 
             return new AlternativeDto
             {
+                Id = alternative.Id,
+                Description = alternative.Description,
+                ImageUrl = alternative.ImageUrl,
                 Name = alternative.Name,
                 Category = alternative.Category,
                 Price = price,
@@ -217,5 +229,6 @@ public class AlternativesService(AppDbContext context) : IAlternativesService
         }
     }
 
-    private sealed record CatalogPrice(string Name, string Category, string Currency, string PriceText);
+    private sealed record CatalogPrice(int Id, string Name, string Category, string Currency, string PriceText,
+        string? Description, string? ImageUrl);
 }

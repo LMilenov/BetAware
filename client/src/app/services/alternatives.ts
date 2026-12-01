@@ -4,6 +4,9 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 export interface AlternativeResponse {
+  id: number;
+  description: string | null;
+  imageUrl: string | null;
   name: string;
   category: string;
   price: number;
@@ -14,11 +17,17 @@ export interface AlternativeResponse {
   remainingAmount: number;
 }
 
+export interface AlternativesCatalogResponse {
+  totalLost: number;
+  currency: string;
+  items: readonly AlternativeResponse[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class AlternativesService {
   private readonly http = inject(HttpClient);
 
-  getAlternatives(): Observable<AlternativeResponse[]> {
-    return this.http.get<AlternativeResponse[]>(`${environment.apiUrl}/alternatives`);
+  getCatalog(): Observable<AlternativesCatalogResponse> {
+    return this.http.get<AlternativesCatalogResponse>(`${environment.apiUrl}/alternatives/catalog`);
   }
 }

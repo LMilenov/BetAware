@@ -2,20 +2,25 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { Subject } from 'rxjs';
 import { afterEach, vi } from 'vitest';
 import { environment } from '../../../environments/environment';
 import { authInterceptor } from '../../interceptors/auth-interceptor';
-import { AlternativeResponse } from '../../services/alternatives';
+import { AlternativeResponse, AlternativesCatalogResponse, AlternativesService } from '../../services/alternatives';
 import { Auth } from '../../services/auth';
 import { Alternatives } from './alternatives';
 
 describe('Alternatives', () => {
-  const catalogUrl = `${environment.apiUrl}/alternatives`;
-  const dashboardUrl = `${environment.apiUrl}/Dashboard?years=1`;
+  const catalogUrl = `${environment.apiUrl}/alternatives/catalog`;
   const item: AlternativeResponse = {
+    id: 21, description: 'An illustrative lesson.', imageUrl: 'https://example.test/lesson.png',
     name: 'API example', category: 'Test', price: 99.95, currency: 'EUR',
     quantity: 1, totalCost: 99.95, remainingAmount: 1134.55, percentageOfLoss: 8.1
   };
+
+  function response(totalLost: number, items: readonly AlternativeResponse[]): AlternativesCatalogResponse {
+    return { totalLost, currency: 'EUR', items };
+  }
 
   function render() {
     const session = { token: 'test-token' };
@@ -31,17 +36,16 @@ describe('Alternatives', () => {
     const fixture = TestBed.createComponent(Alternatives);
     fixture.detectChanges();
     const catalog = http.expectOne({ method: 'GET', url: catalogUrl });
-    const dashboard = http.expectOne({ method: 'GET', url: dashboardUrl });
-    return { fixture, http, page: fixture.nativeElement as HTMLElement, catalog, dashboard, session, invalidateSession };
+    http.expectNone(request => request.url.toLowerCase().includes('/dashboard'));
+    return { fixture, http, page: fixture.nativeElement as HTMLElement, catalog, session, invalidateSession };
   }
 
   afterEach(() => vi.restoreAllMocks());
 
-  it('uses the authenticated API response as supplied and Dashboard only for the heading', () => {
-    const { fixture, http, page, catalog, dashboard } = render();
+  it('uses one authenticated catalog response for both the heading and server quantities', () => {
+    const { fixture, http, page, catalog } = render();
     expect(catalog.request.headers.get('Authorization')).toBe('Bearer test-token');
-    catalog.flush([item, { ...item, quantity: 3 }]);
-    dashboard.flush({ totalLost: 1234.5 });
+    catalog.flush(response(1234.5, [item, { ...item, id: 22, quantity: 3 }]));
     fixture.detectChanges();
 
     expect(page.querySelector('.summary-copy h2')?.textContent?.trim()).toBe('1,234.50 EUR');
@@ -49,14 +53,40 @@ describe('Alternatives', () => {
     expect(page.querySelector('.alternative-card .price')?.textContent?.trim()).toBe('99.95 EUR');
     expect(Array.from(page.querySelectorAll('.equivalent-number'), node => node.textContent?.trim()))
       .toEqual(['1', '3']);
+    expect(page.querySelector('.description')?.textContent?.trim()).toBe('An illustrative lesson.');
+    expect(page.querySelector('.alternative-card img')).toBeNull();
     expect(page.querySelector('.disclaimer')?.textContent).toContain('illustrative examples');
     http.verify();
   });
 
+  it('reuses card elements when records with the same IDs arrive in a different order', () => {
+    const results = new Subject<AlternativesCatalogResponse>();
+    TestBed.configureTestingModule({
+      imports: [Alternatives],
+      providers: [provideRouter([]), { provide: AlternativesService, useValue: { getCatalog: () => results } }]
+    });
+    const fixture = TestBed.createComponent(Alternatives);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    const second = { ...item, id: 22, quantity: 3 };
+    results.next(response(100, [item, second]));
+    fixture.detectChanges();
+    const before = Array.from(page.querySelectorAll('.alternative-card'));
+
+    results.next(response(110, [{ ...second }, { ...item }]));
+    results.complete();
+    fixture.detectChanges();
+    const after = Array.from(page.querySelectorAll('.alternative-card'));
+
+    expect(before).toHaveLength(2);
+    expect(after[0]).toBe(before[1]);
+    expect(after[1]).toBe(before[0]);
+  });
+
   it('omits unavailable descriptions and uses the presentation defaults for icons and units', () => {
-    const { fixture, http, page, catalog, dashboard } = render();
-    catalog.flush([item, { ...item, name: 'Another example', quantity: 2 }]);
-    dashboard.flush({ totalLost: 10 });
+    const { fixture, http, page, catalog } = render();
+    const noMetadata = { ...item, description: null, imageUrl: null };
+    catalog.flush(response(10, [noMetadata, { ...noMetadata, id: 22, name: 'Another example', quantity: 2 }]));
     fixture.detectChanges();
 
     expect(page.querySelector('.description')).toBeNull();
@@ -68,9 +98,8 @@ describe('Alternatives', () => {
   });
 
   it('shows an empty API catalog without static fallback and keeps the losses heading', () => {
-    const { fixture, http, page, catalog, dashboard } = render();
-    catalog.flush([]);
-    dashboard.flush({ totalLost: 52.75 });
+    const { fixture, http, page, catalog } = render();
+    catalog.flush(response(52.75, []));
     fixture.detectChanges();
 
     expect(page.querySelector('.summary-copy h2')?.textContent?.trim()).toBe('52.75 EUR');
@@ -81,9 +110,8 @@ describe('Alternatives', () => {
   });
 
   it('shows zero recorded losses while keeping available catalog cards visible', () => {
-    const { fixture, http, page, catalog, dashboard } = render();
-    catalog.flush([{ ...item, quantity: 0 }]);
-    dashboard.flush({ totalLost: 0 });
+    const { fixture, http, page, catalog } = render();
+    catalog.flush(response(0, [{ ...item, quantity: 0 }]));
     fixture.detectChanges();
 
     expect(page.querySelector('.summary-copy h2')?.textContent?.trim()).toBe('0.00 EUR');
@@ -93,16 +121,12 @@ describe('Alternatives', () => {
     http.verify();
   });
 
-  it('shows loading until both responses arrive', () => {
-    const { fixture, http, page, catalog, dashboard } = render();
+  it('shows loading until the catalog response arrives', () => {
+    const { fixture, http, page, catalog } = render();
 
     expect(page.querySelector('.loading')?.textContent).toContain('Loading your financial overview');
     expect(page.querySelector('.summary-panel')).toBeNull();
-    catalog.flush([item]);
-    fixture.detectChanges();
-    expect(page.querySelector('.loading')).not.toBeNull();
-
-    dashboard.flush({ totalLost: 99.95 });
+    catalog.flush(response(99.95, [item]));
     fixture.detectChanges();
     expect(page.querySelector('.loading')).toBeNull();
     expect(page.querySelector('.summary-panel')).not.toBeNull();
@@ -111,21 +135,19 @@ describe('Alternatives', () => {
 
   it('lets the existing interceptor invalidate the current session on HTTP 401', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { fixture, http, page, catalog, dashboard, session, invalidateSession } = render();
+    const { fixture, http, page, catalog, session, invalidateSession } = render();
     catalog.flush({}, { status: 401, statusText: 'Unauthorized' });
     fixture.detectChanges();
 
     expect(invalidateSession).toHaveBeenCalledExactlyOnceWith(session);
     expect(page.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Please log in to view your alternatives.');
     expect(page.querySelector('.loading')).toBeNull();
-    expect(dashboard.cancelled).toBe(true);
     http.verify();
   });
 
   it.each(['network', 'server'] as const)('shows a %s error without fallback cards', (failure) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { fixture, http, page, catalog, dashboard, invalidateSession } = render();
-    dashboard.flush({ totalLost: 100 });
+    const { fixture, http, page, catalog, invalidateSession } = render();
     if (failure === 'network') {
       catalog.error(new ProgressEvent('error'));
     } else {
