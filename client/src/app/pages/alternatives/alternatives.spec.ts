@@ -133,6 +133,21 @@ describe('Alternatives', () => {
     http.verify();
   });
 
+  it('cancels the pending catalog request when navigating away', () => {
+    const { fixture, catalog, http } = render();
+    fixture.destroy();
+    expect(catalog.cancelled).toBe(true);
+    http.verify();
+  });
+
+  it('explains an unrepresentable loss total without exposing server details', () => {
+    const { fixture, catalog, page } = render();
+    catalog.flush({ detail: 'internal detail' }, { status: 422, statusText: 'Unprocessable Entity' });
+    fixture.detectChanges();
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain('exceed the supported calculation range');
+    expect(page.textContent).not.toContain('internal detail');
+  });
+
   it('lets the existing interceptor invalidate the current session on HTTP 401', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { fixture, http, page, catalog, session, invalidateSession } = render();

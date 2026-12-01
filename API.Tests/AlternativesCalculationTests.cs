@@ -264,6 +264,30 @@ public class AlternativesCalculationTests
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
     }
 
+    [InvestmentAllocationTests.PostgresFact]
+    public async Task CatalogMatchesWholeCentIntegerOracleForMultiplePrices()
+    {
+        await using var app = await TransactionValidationTests.StartAsync();
+        var user = await TransactionValidationTests.CreateUserAsync(app, "catalog-oracle@example.test");
+        using var client = await TransactionValidationTests.SignInAsync(app, user);
+        const int cents = 890123;
+        var random = new Random(4103);
+        var prices = Enumerable.Range(1, 100).Select(_ => random.Next(1, cents * 2)).ToArray();
+        await AddDataAsync(app, [Transaction(user, cents / 100m)],
+            prices.Select((price, i) => Item($"Example {i}", price / 100m)).ToArray());
+        var catalog = await client.GetFromJsonAsync<JsonElement>(CatalogUrl);
+        Assert.Equal(cents / 100m, catalog.GetProperty("totalLost").GetDecimal());
+        var items = catalog.GetProperty("items").EnumerateArray().ToDictionary(x => x.GetProperty("name").GetString()!);
+        Assert.Equal(prices.Length, items.Count);
+        for (var i = 0; i < prices.Length; i++)
+        {
+            var remainder = cents % prices[i];
+            var spent = cents - remainder;
+            AssertCalculation(items[$"Example {i}"], cents / prices[i], spent / 100m,
+                remainder / 100m, decimal.Round(100m * spent / cents, 2));
+        }
+    }
+
     private static async Task<Dictionary<string, JsonElement>> ReadCatalogAsync(HttpClient client, string query = "")
     {
         var items = await client.GetFromJsonAsync<JsonElement[]>(Url + query);
