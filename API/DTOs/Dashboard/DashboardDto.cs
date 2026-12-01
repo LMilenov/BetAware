@@ -27,5 +27,9 @@ public class DashboardDto
 
     public decimal BiggestLoss { get; set; }
 
+    public List<MonthlyStatisticsDto> MonthlyStatistics { get; set; } = [];
+
+    public List<CategoryStatisticsDto> CategoryStatistics { get; set; } = [];
+
     public List<InvestmentPotentialDto> InvestmentPotential { get; set; } = [];
 }

@@ -37,7 +37,7 @@
             Understand your habits. Take control of your money.
           </p>
         </div>
-        <select class="period-button" aria-label="Select monthly performance period" [value]="selectedPeriod()"
+        <select class="period-button" aria-label="Select Dashboard period" [value]="selectedPeriod()"
           (change)="changePeriod($event)">
           <option value="3">Last 3 months</option>
           <option value="6">Last 6 months</option>
@@ -73,7 +73,9 @@
             <span class="stat-icon green">↗</span>
           </div>
           <div class="stat-value">
-            {{ loading() ? 'Loading...' : (dashboard()?.totalWon ?? 0 | number:'1.2-2') + ' EUR' }}
+            @if (loading()) { Loading... }
+            @else if (dashboard(); as data) { {{ data.totalWon | number:'1.2-2' }} EUR }
+            @else { — }
           </div>
           <div class="stat-foot">Recorded winnings</div>
         </article>
@@ -84,7 +86,9 @@
             <span class="stat-icon red">↘</span>
           </div>
           <div class="stat-value">
-            {{ loading() ? 'Loading...' : (dashboard()?.totalLost ?? 0 | number:'1.2-2') + ' EUR' }}
+            @if (loading()) { Loading... }
+            @else if (dashboard(); as data) { {{ data.totalLost | number:'1.2-2' }} EUR }
+            @else { — }
           </div>
           <div class="stat-foot">Recorded losses</div>
         </article>
@@ -95,7 +99,9 @@
             <span class="stat-icon purple">∑</span>
           </div>
           <div class="stat-value">
-            {{ loading() ? 'Loading...' : (dashboard()?.netResult ?? 0 | number:'1.2-2') + ' EUR' }}
+            @if (loading()) { Loading... }
+            @else if (dashboard(); as data) { {{ data.netResult | number:'1.2-2' }} EUR }
+            @else { — }
           </div>
           <div class="stat-foot">Winnings minus losses</div>
         </article>
@@ -106,7 +112,9 @@
             <span class="stat-icon blue">%</span>
           </div>
           <div class="stat-value">
-            {{ loading() ? 'Loading...' : (dashboard()?.winRate ?? 0) + '%' }}
+            @if (loading()) { Loading... }
+            @else if (dashboard(); as data) { {{ data.winRate }}% }
+            @else { — }
           </div>
           <div class="stat-foot">Share of winning records</div>
         </article>
@@ -143,15 +151,11 @@
 
 
 
-          @if (monthlyLoading()) {
+          @if (loading()) {
           <div class="chart-state">
             Loading monthly statistics...
           </div>
-          } @else if (monthlyError()) {
-          <div class="chart-state chart-error" role="alert">
-            {{ monthlyError() }}
-          </div>
-          } @else {
+          } @else if (dashboard()) {
           <div class="monthly-chart">
 
             <div class="net-chart-wrapper">
@@ -223,7 +227,7 @@
               <span class="action-icon blue">↗</span>
               <span>
                 <strong>Investment potential</strong>
-                <small>Explore hypothetical growth</small>
+                <small>Explore hypothetical growth from all-time losses</small>
               </span>
               <span class="action-arrow">→</span>
             </button>
@@ -239,19 +243,19 @@
           </div>
         </div>
 
-        @if (categoriesLoading()) {
+        @if (loading()) {
         <div class="chart-state">
           Loading category statistics...
         </div>
-        } @else if (categoriesError()) {
-        <div class="chart-state chart-error" role="alert">
-          {{ categoriesError() }}
-        </div>
-        } @else if (categoryBreakdown().length === 0) {
+        } @else if (dashboard()?.totalTransactions === 0) {
         <div class="chart-state">
-          No recorded losses by category yet.
+          No recorded transactions in this period.
         </div>
-        } @else {
+        } @else if (dashboard() && categoryBreakdown().length === 0) {
+        <div class="chart-state">
+          No recorded losses in this period.
+        </div>
+        } @else if (dashboard()) {
         <div class="category-content">
           <div class="category-donut" [style.background]="categoryChartBackground()" role="img"
             aria-label="Donut chart showing the share of recorded losses by category">
@@ -286,7 +290,7 @@
                 </strong>
                 <span>
                   {{ category.totalTransactions }}
-                  {{ category.totalTransactions === 1 ? 'record' : 'records' }}
+                  {{ category.totalTransactions === 1 ? 'total transaction' : 'total transactions' }}
                 </span>
               </div>
             </div>

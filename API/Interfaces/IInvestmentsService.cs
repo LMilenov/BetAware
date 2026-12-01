@@ -8,4 +8,5 @@ public interface IInvestmentsService
 
     Task<InvestmentScenarioDto?> GetInvestmentScenarioAsync(int id);
     Task<List<InvestmentPotentialDto>> GetInvestmentPotentialAsync(string userId, int years);
+    Task<List<InvestmentPotentialDto>> GetInvestmentPotentialForBudgetAsync(decimal budget, int years);
 }

@@ -1,5 +1,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using API.Data;
 using API.DTOs.Dashboard;
 using API.DTOs.Investments;
@@ -21,6 +23,10 @@ public class InvestmentAllocationTests
 {
     private const string PreviousMigration = "20260913143350_AddInvestmentScenarios";
     private const string PostgresPort = "BETAWARE_TEST_POSTGRES_PORT";
+    private static readonly JsonSerializerOptions DashboardJson = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() }
+    };
 
     [PostgresFact]
     public async Task ExistingDatabaseBackfillsDefaultsPreservesOtherRowsAndSupportsRollback()
@@ -207,7 +213,7 @@ public class InvestmentAllocationTests
         login.EnsureSuccessStatusCode();
         var body = await login.Content.ReadFromJsonAsync<Dictionary<string, string>>();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", body!["token"]);
-        var dashboard = await client.GetFromJsonAsync<DashboardDto>("/api/dashboard?years=3");
+        var dashboard = await client.GetFromJsonAsync<DashboardDto>("/api/dashboard?years=3", DashboardJson);
         var investments = await client.GetFromJsonAsync<List<InvestmentPotentialDto>>("/api/investments/potential?years=3");
 
         Assert.NotNull(dashboard);
@@ -228,6 +234,104 @@ public class InvestmentAllocationTests
         var detail = await client.GetFromJsonAsync<InvestmentScenarioDto>($"/api/investments/{bonds.Id}");
         Assert.NotNull(detail);
         Assert.Equal(100m, detail.InvestmentIncrement);
+    }
+
+    [PostgresFact]
+    public async Task DashboardStatisticsAndProjectionsUseTheSameFilteredTransactions()
+    {
+        var connection = NewConnection();
+        await using var app = await AccountLockoutTests.StartAsync(builder =>
+            builder.Configuration["ConnectionStrings:DefaultConnection"] = connection);
+        var user = await AccountLockoutTests.CreateUserAsync(app, "dashboard@example.test");
+        var other = await AccountLockoutTests.CreateUserAsync(app, "other-dashboard@example.test");
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var database = await CreateSchemaAndSeedAsync(scope.ServiceProvider);
+            database.GamblingTransactions.AddRange(
+                Record(user, 100m, TransactionType.Loss, GamblingCategory.Casino, 2025, 11, 30, 23),
+                Record(user, 37m, TransactionType.Loss, GamblingCategory.SportsBetting, 2025, 12, 1, 0),
+                Record(user, 60m, TransactionType.Win, GamblingCategory.SportsBetting, 2026, 2, 15, 23),
+                Record(user, 13m, TransactionType.Loss, GamblingCategory.Casino, 2026, 2, 15, 23),
+                Record(user, 20m, TransactionType.Loss, GamblingCategory.Casino, 2026, 2, 16, 0),
+                Record(user, 41m, TransactionType.Loss, GamblingCategory.Casino, 2099, 2, 16, 0),
+                Record(other, 1000m, TransactionType.Loss, GamblingCategory.SportsBetting, 2025, 12, 1, 0));
+            database.InvestmentScenarios.Add(new InvestmentScenario
+            {
+                Name = "Invalid rate", MinimumAmount = 1m, AnnualReturnRate = 101m
+            });
+            await database.SaveChangesAsync();
+        }
+
+        using var client = app.GetTestClient();
+        using var login = await client.PostAsJsonAsync("/api/account/login",
+            new { email = user.Email, password = AccountLockoutTests.Password });
+        login.EnsureSuccessStatusCode();
+        var body = await login.Content.ReadFromJsonAsync<Dictionary<string, string>>();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", body!["token"]);
+
+        const string period = "startDate=2025-12-01&endDate=2026-02-15";
+        async Task<DashboardDto> ReadDashboard(string query) =>
+            (await client.GetFromJsonAsync<DashboardDto>($"/api/dashboard?{query}", DashboardJson))!;
+
+        var dashboard = await ReadDashboard(period);
+        Assert.Equal((3, 60m, 50m, 10m), (dashboard.TotalTransactions, dashboard.TotalWon,
+            dashboard.TotalLost, dashboard.NetResult));
+        Assert.Equal((1, 2, 60m, 25m, 60m, 37m), (dashboard.WinCount, dashboard.LossCount,
+            dashboard.AverageWin, dashboard.AverageLoss, dashboard.BiggestWin, dashboard.BiggestLoss));
+        Assert.Equal(new[] { (2025, 12, 0m, 37m, -37m), (2026, 1, 0m, 0m, 0m), (2026, 2, 60m, 13m, 47m) },
+            dashboard.MonthlyStatistics.Select(month => (month.Year, month.Month, month.TotalWon,
+                month.TotalLost, month.NetResult)));
+        Assert.Equal(new[] { (GamblingCategory.SportsBetting, 2, 60m, 37m), (GamblingCategory.Casino, 1, 0m, 13m) },
+            dashboard.CategoryStatistics.Select(category => (category.Category, category.TotalTransactions,
+                category.TotalWon, category.TotalLost)));
+        Assert.Equal(dashboard.NetResult, dashboard.MonthlyStatistics.Sum(month => month.NetResult));
+        Assert.Equal(dashboard.NetResult, dashboard.CategoryStatistics.Sum(category => category.NetResult));
+        Assert.All(dashboard.InvestmentPotential, scenario => Assert.Equal(50m, scenario.InvestableAmount));
+        Assert.Equal("Invalid rate", Assert.Single(dashboard.InvestmentPotential, scenario => !scenario.IsAvailable).InvestmentName);
+        var etf = Assert.Single(dashboard.InvestmentPotential, scenario => scenario.InvestmentName == "Global ETF");
+        Assert.Equal((50m, 53m), (etf.InvestedAmount, etf.EstimatedValue));
+
+        var wins = await ReadDashboard($"{period}&type=Win");
+        Assert.Equal((1, 60m, 0m, 60m), (wins.TotalTransactions, wins.TotalWon, wins.TotalLost, wins.NetResult));
+        Assert.All(wins.MonthlyStatistics, month => Assert.Equal(0m, month.TotalLost));
+        Assert.Equal(60m, Assert.Single(wins.CategoryStatistics).NetResult);
+        Assert.All(wins.InvestmentPotential, scenario => Assert.Equal(0m, scenario.InvestableAmount));
+
+        var category = await ReadDashboard($"{period}&category=SportsBetting");
+        Assert.Equal((2, 37m, 23m), (category.TotalTransactions, category.TotalLost, category.NetResult));
+        Assert.Equal(37m, category.MonthlyStatistics.Sum(month => month.TotalLost));
+        Assert.Equal(37m, Assert.Single(category.CategoryStatistics).TotalLost);
+        Assert.All(category.InvestmentPotential, scenario => Assert.Equal(37m, scenario.InvestableAmount));
+
+        var losses = await ReadDashboard($"{period}&type=Loss&category=SportsBetting");
+        Assert.Equal((1, 0m, 37m, -37m), (losses.TotalTransactions, losses.TotalWon, losses.TotalLost, losses.NetResult));
+        Assert.Equal(-37m, losses.MonthlyStatistics.Sum(month => month.NetResult));
+        Assert.Equal(-37m, Assert.Single(losses.CategoryStatistics).NetResult);
+        Assert.All(losses.InvestmentPotential, scenario => Assert.Equal(37m, scenario.InvestableAmount));
+
+        var empty = await ReadDashboard("startDate=2026-01-01&endDate=2026-01-31");
+        Assert.Equal((0, 0m, 0m, 0m), (empty.TotalTransactions, empty.TotalWon, empty.TotalLost, empty.NetResult));
+        Assert.Equal(0m, Assert.Single(empty.MonthlyStatistics).NetResult);
+        Assert.Empty(empty.CategoryStatistics);
+        Assert.All(empty.InvestmentPotential, scenario => Assert.Equal(0m, scenario.InvestableAmount));
+
+        var allTime = await ReadDashboard("years=1");
+        var investments = await client.GetFromJsonAsync<List<InvestmentPotentialDto>>("/api/investments/potential");
+        Assert.Equal(211m, allTime.TotalLost);
+        Assert.Equivalent(allTime.InvestmentPotential, investments, strict: true);
+
+        var categories = await client.GetFromJsonAsync<List<CategoryStatisticsDto>>($"/api/dashboard/categories?{period}", DashboardJson);
+        Assert.Equivalent(dashboard.CategoryStatistics, categories, strict: true);
+
+        var before = DateTime.UtcNow.Year;
+        var defaultMonths = await client.GetFromJsonAsync<List<MonthlyStatisticsDto>>("/api/dashboard/monthly");
+        var defaultYear = Assert.Single(defaultMonths!.Select(month => month.Year).Distinct());
+        Assert.InRange(defaultYear, before, DateTime.UtcNow.Year);
+        Assert.Equal(Enumerable.Range(1, 12), defaultMonths!.Select(month => month.Month));
+        var explicitMonths = await client.GetFromJsonAsync<List<MonthlyStatisticsDto>>("/api/dashboard/monthly?year=2025");
+        Assert.Equal(Enumerable.Range(1, 12), explicitMonths!.Select(month => month.Month));
+        Assert.All(explicitMonths!, month => Assert.Equal(2025, month.Year));
+        Assert.Equal(137m, explicitMonths!.Sum(month => month.TotalLost));
     }
 
     [PostgresFact]
@@ -380,6 +484,15 @@ public class InvestmentAllocationTests
 
     private static GamblingTransaction Transaction(AppUser user, decimal amount, TransactionType type) =>
         new() { User = user, Amount = amount, Type = type, TransactionDate = DateTime.UtcNow, CreatedAt = DateTime.UtcNow };
+
+    private static GamblingTransaction Record(AppUser user, decimal amount, TransactionType type,
+        GamblingCategory category, int year, int month, int day, int hour) =>
+        new()
+        {
+            User = user, Amount = amount, Type = type, Category = category,
+            TransactionDate = new DateTime(year, month, day, hour, 0, 0, DateTimeKind.Utc),
+            CreatedAt = DateTime.UtcNow
+        };
 
     private static async Task<AppDbContext> CreateSchemaAndSeedAsync(IServiceProvider services)
     {

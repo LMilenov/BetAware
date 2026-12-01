@@ -16,6 +16,8 @@ export interface DashboardData {
   averageLoss: number;
   biggestWin: number;
   biggestLoss: number;
+  monthlyStatistics: MonthlyStatistics[];
+  categoryStatistics: CategoryStatistics[];
   investmentPotential: InvestmentPotential[];
 }
 

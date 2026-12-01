@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { vi } from 'vitest';
 import { Dashboard, InvestmentPotential, InvestmentProjectionPresentation } from '../../services/dashboard';
 import { Investments } from './investments';
 
 describe('Investments', () => {
+  const getDashboard = vi.fn();
   function presentation(overrides: Partial<InvestmentProjectionPresentation> = {}): InvestmentProjectionPresentation {
     return {
       budget: '5.00',
@@ -43,12 +45,14 @@ describe('Investments', () => {
   }
 
   function render(item: InvestmentPotential): HTMLElement {
+    getDashboard.mockReset();
+    getDashboard.mockReturnValue(of({ totalLost: item.totalLosses, investmentPotential: [item] }));
     TestBed.configureTestingModule({
       imports: [Investments],
       providers: [
         provideRouter([]),
         { provide: Dashboard, useValue: {
-          getDashboard: () => of({ totalLost: item.totalLosses, investmentPotential: [item] }),
+          getDashboard,
         } },
       ],
     });
@@ -56,6 +60,13 @@ describe('Investments', () => {
     fixture.detectChanges();
     return fixture.nativeElement.querySelector('.investment-card');
   }
+
+  it('loads all-time losses without passing Dashboard date filters', () => {
+    const card = render(scenario());
+    expect(getDashboard).toHaveBeenCalledExactlyOnceWith(1);
+    expect(card.closest('main')?.querySelector('.summary-label')?.textContent)
+      .toContain('All-time recorded losses');
+  });
 
   it('shows the minimum and exact shortfall for a positive below-minimum budget', () => {
     const card = render(scenario({

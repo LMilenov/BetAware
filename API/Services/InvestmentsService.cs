@@ -54,11 +54,16 @@ public class InvestmentsService(AppDbContext context, ILogger<InvestmentsService
                 x.Type == TransactionType.Loss)
             .SumAsync(x => (decimal?)x.Amount) ?? 0;
 
+        return await GetInvestmentPotentialForBudgetAsync(totalLosses, years);
+    }
+
+    public async Task<List<InvestmentPotentialDto>> GetInvestmentPotentialForBudgetAsync(decimal budget, int years)
+    {
         var scenarios = await context.InvestmentScenarios
             .Where(x => x.IsActive)
             .ToListAsync();
 
-        return scenarios.Select(scenario => CalculateProjection(scenario, totalLosses, years)).ToList();
+        return scenarios.Select(scenario => CalculateProjection(scenario, budget, years)).ToList();
     }
 
     private InvestmentPotentialDto CalculateProjection(InvestmentScenario scenario, decimal budget, int years)

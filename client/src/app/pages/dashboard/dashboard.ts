@@ -4,19 +4,18 @@ import {
   Component,
   computed,
   inject,
+  OnDestroy,
   OnInit,
   signal
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
   Dashboard as DashboardService,
-  DashboardData,
-  MonthlyStatistics,
-  CategoryStatistics
+  DashboardData
 } from '../../services/dashboard';
 import { Auth } from '../../services/auth';
 import { ToastService } from '../../services/toast';
-import { forkJoin } from 'rxjs';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-dashboard',
@@ -24,8 +23,9 @@ import { forkJoin } from 'rxjs';
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
 })
-export class Dashboard implements OnInit {
+export class Dashboard implements OnInit, OnDestroy {
   private readonly dashboardService = inject(DashboardService);
+  private dashboardRequest?: Subscription;
 
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
@@ -80,10 +80,6 @@ export class Dashboard implements OnInit {
   protected readonly loading = signal(true);
   protected readonly error = signal('');
 
-  protected readonly monthlyStatistics = signal<MonthlyStatistics[]>([]);
-  protected readonly monthlyLoading = signal(true);
-  protected readonly monthlyError = signal('');
-
   protected readonly selectedPeriod = signal<3 | 6 | 12>(12);
 
   protected changePeriod(event: Event): void {
@@ -99,12 +95,8 @@ export class Dashboard implements OnInit {
     this.loadDashboardForSelectedPeriod();
   }
 
-  protected readonly categoryStatistics = signal<CategoryStatistics[]>([]);
-  protected readonly categoriesLoading = signal(true);
-  protected readonly categoriesError = signal('');
-
   protected readonly categoryBreakdown = computed(() => {
-    const records = this.categoryStatistics().filter(
+    const records = (this.dashboard()?.categoryStatistics ?? []).filter(
       item => item.totalLost > 0
     );
 
@@ -198,36 +190,7 @@ export class Dashboard implements OnInit {
 
 
   protected readonly chartMonths = computed(() => {
-    const statistics = this.monthlyStatistics();
-    const period = this.selectedPeriod();
-    const now = new Date();
-
-    const selectedMonths = Array.from(
-      { length: period },
-      (_, index) => {
-        const date = new Date(
-          now.getFullYear(),
-          now.getMonth() - (period - 1 - index),
-          1
-        );
-
-        const year = date.getFullYear();
-        const month = date.getMonth() + 1;
-
-        const item = statistics.find(
-          stat => stat.year === year && stat.month === month
-        );
-
-        return {
-          year,
-          month,
-          label: `${this.monthLabels[month - 1]} '${String(year).slice(-2)}`,
-          totalWon: item?.totalWon ?? 0,
-          totalLost: item?.totalLost ?? 0,
-          netResult: item?.netResult ?? 0
-        };
-      }
-    );
+    const selectedMonths = this.dashboard()?.monthlyStatistics ?? [];
 
     const maxAbsValue = Math.max(
       1,
@@ -238,12 +201,13 @@ export class Dashboard implements OnInit {
     const right = 750;
     const centerY = 120;
     const maxOffset = 85;
-    const step = period > 1
-      ? (right - left) / (period - 1)
+    const step = selectedMonths.length > 1
+      ? (right - left) / (selectedMonths.length - 1)
       : 0;
 
     return selectedMonths.map((item, index) => ({
       ...item,
+      label: `${this.monthLabels[item.month - 1]} '${String(item.year).slice(-2)}`,
       x: left + index * step,
       y: centerY - (item.netResult / maxAbsValue) * maxOffset
     }));
@@ -332,7 +296,10 @@ export class Dashboard implements OnInit {
 
   ngOnInit(): void {
     this.loadDashboardForSelectedPeriod();
-    this.loadMonthlyStatistics();
+  }
+
+  ngOnDestroy(): void {
+    this.dashboardRequest?.unsubscribe();
   }
 
   private loadDashboardForSelectedPeriod(): void {
@@ -355,15 +322,12 @@ export class Dashboard implements OnInit {
     const startDateString = formatDate(startDate);
     const endDateString = formatDate(now);
 
+    this.dashboardRequest?.unsubscribe();
     this.loading.set(true);
     this.error.set('');
+    this.dashboard.set(null);
 
-
-    this.loadCategoryStatistics(
-      startDateString,
-      endDateString
-    );
-    this.dashboardService.getDashboard(
+    this.dashboardRequest = this.dashboardService.getDashboard(
       1,
       startDateString,
       endDateString
@@ -385,63 +349,4 @@ export class Dashboard implements OnInit {
       }
     });
   }
-
-  private loadMonthlyStatistics(): void {
-    const currentYear = new Date().getFullYear();
-
-    this.monthlyLoading.set(true);
-    this.monthlyError.set('');
-
-    forkJoin({
-      previous: this.dashboardService.getMonthlyStatistics(
-        currentYear - 1
-      ),
-      current: this.dashboardService.getMonthlyStatistics(
-        currentYear
-      )
-    }).subscribe({
-      next: ({ previous, current }) => {
-        this.monthlyStatistics.set([
-          ...previous,
-          ...current
-        ]);
-        this.monthlyLoading.set(false);
-      },
-      error: (err) => {
-        console.error('Failed to load monthly statistics:', err);
-
-        this.monthlyError.set(
-          'Unable to load monthly statistics. Please try again.'
-        );
-
-        this.monthlyLoading.set(false);
-      }
-    });
-  }
-
-
-  private loadCategoryStatistics(
-    startDate: string,
-    endDate: string
-  ): void {
-    this.categoriesLoading.set(true);
-    this.categoriesError.set('');
-
-    this.dashboardService
-      .getCategoryStatistics(startDate, endDate)
-      .subscribe({
-        next: (data) => {
-          this.categoryStatistics.set(data);
-          this.categoriesLoading.set(false);
-        },
-        error: (err) => {
-          console.error('Failed to load category statistics:', err);
-          this.categoriesError.set(
-            'Unable to load category statistics. Please try again.'
-          );
-          this.categoriesLoading.set(false);
-        }
-      });
-  }
-
 }

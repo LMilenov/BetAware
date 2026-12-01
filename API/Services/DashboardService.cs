@@ -1,5 +1,6 @@
 using API.Data;
 using API.DTOs.Dashboard;
+using API.Entities;
 using API.Enums;
 using API.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -97,7 +98,7 @@ public class DashboardService(AppDbContext context, IInvestmentsService investme
             )
             : 0;
         var investmentPotential =
-            await investmentsService.GetInvestmentPotentialAsync(userId, years);
+            await investmentsService.GetInvestmentPotentialForBudgetAsync(totalLost, years);
 
         return new DashboardDto
         {
@@ -116,13 +117,15 @@ public class DashboardService(AppDbContext context, IInvestmentsService investme
             BiggestWin = biggestWin,
             BiggestLoss = biggestLoss,
 
+            MonthlyStatistics = BuildMonthlyStatistics(transactions, startDate, endDate),
+            CategoryStatistics = BuildCategoryStatistics(transactions),
             InvestmentPotential = investmentPotential
         };
     }
 
     public async Task<List<MonthlyStatisticsDto>> GetMonthlyStatisticsAsync(
-    string userId,
-    int year)
+        string userId,
+        int year)
     {
         var transactions = await context.GamblingTransactions
             .Where(x =>
@@ -130,53 +133,14 @@ public class DashboardService(AppDbContext context, IInvestmentsService investme
                 x.TransactionDate.Year == year)
             .ToListAsync();
 
-        var statistics = transactions
-            .GroupBy(x => x.TransactionDate.Month)
-            .ToDictionary(
-                x => x.Key,
-                x => new MonthlyStatisticsDto
-                {
-                    Year = year,
-                    Month = x.Key,
-
-                    TotalWon = x
-                        .Where(t => t.Type == TransactionType.Win)
-                        .Sum(t => t.Amount),
-
-                    TotalLost = x
-                        .Where(t => t.Type == TransactionType.Loss)
-                        .Sum(t => t.Amount),
-
-                    NetResult = x
-                        .Where(t => t.Type == TransactionType.Win)
-                        .Sum(t => t.Amount)
-                        -
-                        x.Where(t => t.Type == TransactionType.Loss)
-                            .Sum(t => t.Amount)
-                });
-
-        var result = Enumerable.Range(1, 12)
-            .Select(month =>
-                statistics.TryGetValue(month, out var monthlyStatistics)
-                    ? monthlyStatistics
-                    : new MonthlyStatisticsDto
-                    {
-                        Year = year,
-                        Month = month,
-                        TotalWon = 0,
-                        TotalLost = 0,
-                        NetResult = 0
-                    })
-            .ToList();
-
-        return result;
+        return BuildMonthlyStatistics(transactions, new DateTime(year, 1, 1), new DateTime(year, 12, 31));
     }
 
 
     public async Task<List<CategoryStatisticsDto>> GetCategoryStatisticsAsync(
-     string userId,
-     DateTime? startDate = null,
-     DateTime? endDate = null)
+        string userId,
+        DateTime? startDate = null,
+        DateTime? endDate = null)
     {
         var query = context.GamblingTransactions
             .Where(x => x.UserId == userId)
@@ -208,27 +172,60 @@ public class DashboardService(AppDbContext context, IInvestmentsService investme
 
         var transactions = await query.ToListAsync();
 
+        return BuildCategoryStatistics(transactions);
+    }
+
+    private static List<MonthlyStatisticsDto> BuildMonthlyStatistics(
+        List<GamblingTransaction> transactions,
+        DateTime? startDate,
+        DateTime? endDate)
+    {
+        var statistics = transactions
+            .GroupBy(x => (x.TransactionDate.Year, x.TransactionDate.Month))
+            .ToDictionary(group => group.Key, group =>
+            {
+                var won = group.Where(x => x.Type == TransactionType.Win).Sum(x => x.Amount);
+                var lost = group.Where(x => x.Type == TransactionType.Loss).Sum(x => x.Amount);
+                return new MonthlyStatisticsDto
+                {
+                    Year = group.Key.Year,
+                    Month = group.Key.Month,
+                    TotalWon = won,
+                    TotalLost = lost,
+                    NetResult = won - lost
+                };
+            });
+
+        if (startDate is not { } start || endDate is not { } end)
+        {
+            return statistics.OrderBy(entry => entry.Key).Select(entry => entry.Value).ToList();
+        }
+
+        var firstMonth = new DateTime(start.Year, start.Month, 1);
+        var monthCount = (end.Year - start.Year) * 12 + end.Month - start.Month + 1;
+        return Enumerable.Range(0, Math.Max(0, monthCount))
+            .Select(offset => firstMonth.AddMonths(offset))
+            .Select(month => statistics.GetValueOrDefault((month.Year, month.Month))
+                ?? new MonthlyStatisticsDto { Year = month.Year, Month = month.Month })
+            .ToList();
+    }
+
+    private static List<CategoryStatisticsDto> BuildCategoryStatistics(List<GamblingTransaction> transactions)
+    {
         return transactions
             .GroupBy(x => x.Category)
-            .Select(x => new CategoryStatisticsDto
+            .Select(group =>
             {
-                Category = x.Key,
-                TotalTransactions = x.Count(),
-
-                TotalWon = x
-                    .Where(t => t.Type == TransactionType.Win)
-                    .Sum(t => t.Amount),
-
-                TotalLost = x
-                    .Where(t => t.Type == TransactionType.Loss)
-                    .Sum(t => t.Amount),
-
-                NetResult = x
-                    .Where(t => t.Type == TransactionType.Win)
-                    .Sum(t => t.Amount)
-                    -
-                    x.Where(t => t.Type == TransactionType.Loss)
-                        .Sum(t => t.Amount)
+                var won = group.Where(x => x.Type == TransactionType.Win).Sum(x => x.Amount);
+                var lost = group.Where(x => x.Type == TransactionType.Loss).Sum(x => x.Amount);
+                return new CategoryStatisticsDto
+                {
+                    Category = group.Key,
+                    TotalTransactions = group.Count(),
+                    TotalWon = won,
+                    TotalLost = lost,
+                    NetResult = won - lost
+                };
             })
             .OrderByDescending(x => x.TotalLost)
             .ToList();

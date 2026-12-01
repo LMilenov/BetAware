@@ -58,7 +58,7 @@ All returns are illustrative and carry no guarantee. The startup seeder checks f
 
 ## Last development discussion
 
-The user reported that with 5 EUR of recorded losses, the cards showed zero investment and estimated profit without explaining the minimum. Task 3.1 now separates the minimum entry threshold from optional illustrative increments and displays the reason, including the shortfall. Each scenario independently models the same budget.
+The user approved one filtered transaction scope for all Dashboard statistics and projections, and an explicitly all-time scope for the Investments page. Task 3.3 is implemented and verified locally, and the user approved the local commit.
 
 ## Known technical issues
 
@@ -69,13 +69,13 @@ The table distinguishes code findings from their potential effects. The local re
 | Login protection | Login uses the Identity lockout flow with five failed attempts and a five-minute lockout for eligible accounts. Lockout and application-level rate limiting passed local regression tests. Production proxy behavior and external protections remain unverified. |
 | Admin bootstrap | Bootstrap is disabled by default. When explicitly enabled it can create the first administrator as a new account within one Serializable transaction. Existing accounts are not promoted. Production membership and configuration have not been verified. |
 | JWT session | New JWTs last 60 minutes by default. Angular validates expiration and clears the local session. Tokens remain readable by JavaScript in localStorage, and logout does not revoke a copied bearer token. A 401 for a request using the current API session clears that local session. |
-| Dashboard filters | Summary statistics honor the requested filters. Investment projections use all recorded losses, so filtered totals and projected investment budgets can differ. The monthly API also has a fixed default year of 2026. |
+| Dashboard filters | The combined response uses the same filtered transactions for summary, month, category, and projection data. The separate Investments page retains an explicitly all-time scope. Date and timezone corrections remain scheduled for Task 3.5. |
 | Alternatives integration | The UI's static entries are disconnected from the backend catalog. The API response omits fields including ID, currency, image URL, and description that would support integration. |
 | Transaction validation | DTOs enforce a minimum amount. Explicit checks for a supplied date, defined enum values, and note length are missing. Omitted enum values can fall back to their defaults. |
 | Dates and time zones | Angular sends a calendar date as noon UTC. The API uses `DateTime.SpecifyKind` to label values as UTC without converting them. Date-only semantics, timezone offsets, and period boundaries need regression coverage. |
 | Currency | Users, alternatives, and investment scenarios have currency fields. Transactions carry no currency, and projections perform no conversion. Mixed-currency inputs could yield misleading totals. |
 | Seeders and startup | Startup seeders require a reachable database with the schema already in place. Scenario seeding uses a check-then-insert sequence without a unique name index, so concurrent starts could create duplicates. |
-| Automated testing | The API rate-limiting suite and targeted Angular authentication specs pass locally. The full Angular suite is blocked by an invalid Transactions service import. With that spec excluded, the root heading assertion and missing ActivatedRoute providers in Dashboard and Transactions specs fail. No GitHub Actions workflow was found. |
+| Automated testing | The API rate-limiting suite and targeted Angular authentication specs pass locally. The full Angular suite is blocked by an invalid Transactions service import. With that spec excluded, the root heading assertion and missing ActivatedRoute provider in the Transactions page spec fail. Dashboard now passes with its Task 3.3 test setup. No GitHub Actions workflow was found. |
 | Query performance | Dashboard queries load transaction rows and aggregate in memory. Transaction listing is unpaginated. The schema snapshot has a user ID index and lacks a combined user ID and transaction date index. Measure query plans before adding indexes. |
 | Docker build context | The Dockerfile uses `COPY . .` after applying Docker ignore rules. Those rules do not exclude general `.env` variants, so such files could enter the build context if present. |
 | macOS artifacts | Three `.DS_Store` files are tracked, in the root, `API/`, and `API/DTOs/`. |
@@ -124,7 +124,7 @@ The final read-only review compared the five Stage 2 implementation commits with
   - Low, Stage 2 review: add a bearer-pipeline integration test that compares Admin and regular-user access to an administrative operation.
 - Angular tests
   - Low, Stage 2 review: a delayed 401 can briefly redirect a tab to Login before its pending storage event restores a newer token written by another tab. The newer stored token is preserved. Add a routing regression test for that event order.
-  - Known unrelated failures: the Transactions service spec has an invalid import that blocks the full suite. With that spec excluded, the root app heading assertion fails and the Dashboard and Transactions page specs lack an ActivatedRoute provider.
+  - Known unrelated failures: the Transactions service spec has an invalid import that blocks the full suite. With that spec excluded, the root app heading assertion fails and the Transactions page spec lacks an ActivatedRoute provider. The previously failing Dashboard spec was replaced by passing Task 3.3 regression coverage with router providers.
 - Database query optimization
 - Pagination
 - Database index evaluation
@@ -156,7 +156,8 @@ The final read-only review compared the five Stage 2 implementation commits with
 - Task 2.4 JWT Expiration: local implementation and regression testing completed.
 - Task 2.5 Centralized HTTP 401 Handling: local implementation and regression testing completed.
 - Task 3.1 Minimum Investment Amounts: local implementation and regression testing completed.
-- Task 3.2 Investment Calculation Correctness: local implementation and regression testing completed. Task 3.3 has not started.
+- Task 3.2 Investment Calculation Correctness: local implementation and regression testing completed.
+- Task 3.3 Dashboard Filter Consistency: local implementation and executed regression testing completed. Task 3.4 has not started.
 
 ### Task 2.1 — completed local implementation and regression testing
 
@@ -218,6 +219,14 @@ The migration was applied only to disposable local databases. Production resourc
 - The API formats presentation amounts to cents with midpoint rounding away from zero. Displayed profit is displayed future value minus displayed principal. Displayed unallocated amount is displayed budget minus displayed principal. Angular renders these values without doing floating-point monetary calculations. The existing scenario assumptions, allocation rules, filters, and currency handling are preserved.
 - The .NET and Angular production builds succeeded. The executed regression tests passed: 58/58 backend and 48/48 targeted Angular. Two existing migration tests were excluded per the no-migrations instruction. Rerun both tests against an isolated, disposable PostgreSQL database during the final Stage 3 review: `ExistingDatabaseBackfillsDefaultsPreservesOtherRowsAndSupportsRollback` and `FreshDatabaseSeedsApprovedDefaultsIdempotently`. Regression tests used a disposable PostgreSQL instance and EnsureCreated for the current model. The known Transactions import still blocks the full Angular suite. With that file excluded, 50 tests passed and the three known failures remained.
 - The EF model has no pending changes. No additional migration is required. The Task 3.1 production migration sequence above still applies. No migrations were executed and production resources were not accessed.
+
+### Task 3.3 — completed local implementation and regression testing
+
+- The combined Dashboard API response adds `monthlyStatistics` and `categoryStatistics`. Summary, monthly, category, and projection data all use one collection of user transactions under the existing date, type, and category filters. Projections reuse the filtered sum of losses and query only the scenario catalog. The allocation, compounding, rounding, and unavailable-scenario behavior from Tasks 3.1 and 3.2 are unchanged.
+- Bounded periods return a row for each month, including zero-value months across calendar years. Requests without both dates return the months represented by their filtered records. Standalone endpoints remain available. The monthly endpoint uses the current UTC year when the year is omitted and honors explicit years in the existing range.
+- Angular loads one response for each 3-, 6-, or 12-month selection, with 12 months as the default. Changing the selection cancels the previous request and clears its state. The charts share the latest response, the category chart distinguishes empty periods from periods without losses, and its counts indicate total transactions. Investments retains its all-time budget on direct and Dashboard navigation, with both entry points labeled.
+- The backend and Angular production builds succeeded. The executed regression tests passed: 59/59 backend and 54/54 targeted Angular. Backend tests used isolated test infrastructure, including disposable local PostgreSQL 17 with schema creation through EnsureCreated. The previously failing Dashboard test was resolved by the Task 3.3 regression setup. A broader run excluding the malformed Transactions service spec passed 55 tests and reproduced the two remaining unrelated failures listed under Stage 5.
+- The EF model has no pending changes. No additional migration is required. Preserve the Task 3.1 production migration and API-before-Angular deployment sequence. No migrations were executed for Task 3.3 and production resources were not accessed. During the final Stage 3 review, rerun `ExistingDatabaseBackfillsDefaultsPreservesOtherRowsAndSupportsRollback` and `FreshDatabaseSeedsApprovedDefaultsIdempotently` against isolated disposable PostgreSQL. Both were explicitly excluded from this run.
 
 ## Documentation rules
 

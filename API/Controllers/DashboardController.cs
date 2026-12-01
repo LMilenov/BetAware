@@ -46,9 +46,9 @@ public class DashboardController(IDashboardService dashboardService)
     }
 
     [HttpGet("monthly")]
-    public async Task<IActionResult> GetMonthlyStatistics(int year = 2026)
+    public async Task<IActionResult> GetMonthlyStatistics(int? year = null)
     {
-        if (year < 2000 || year > 2100)
+        if (year is < 2000 or > 2100)
         {
             return BadRequest("Year must be between 2000 and 2100.");
         }
@@ -61,7 +61,7 @@ public class DashboardController(IDashboardService dashboardService)
         }
 
         var statistics =
-            await dashboardService.GetMonthlyStatisticsAsync(userId, year);
+            await dashboardService.GetMonthlyStatisticsAsync(userId, year ?? DateTime.UtcNow.Year);
 
         return Ok(statistics);
     }
