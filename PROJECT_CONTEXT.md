@@ -58,7 +58,7 @@ All returns are illustrative and carry no guarantee. The startup seeder checks f
 
 ## Last development discussion
 
-The user confirmed the Stage 3 production preflight and database migration, and approved pushing the six Stage 3 implementation commits and the delivery documentation to `main`. Manual Render deployment and production application smoke tests are pending.
+The user confirmed that Stage 3 is live on both Render services at `6bc7414`, all 19 manual production smoke tests passed, and Auto-Deploy was restored to On Commit on both services. The Dashboard date-range finding remains open under Stage 5 pending explicit approval. Stage 4 has not started.
 
 ## Known technical issues
 
@@ -104,14 +104,14 @@ The final read-only review compared the five Stage 2 implementation commits with
 
 ### Stage 3 — Business Logic & Bug Fixes
 
-Status: All six implementation tasks and final local regression review are complete. The user confirmed the production preflight and database migration. Manual deployment and application smoke tests remain pending, so Stage 3 is not production-verified.
+Status: All six tasks and the final local regression review are complete. The user confirmed the production migration, deployment of both Render services at `6bc7414`, and 19/19 manual production smoke tests. Stage 3 is production-verified within the tested scope.
 
-- 3.1 Minimum investment amounts — local implementation and regression testing completed.
-- 3.2 Investment calculation correctness — local implementation and regression testing completed.
-- 3.3 Dashboard filter consistency — local implementation and regression testing completed.
-- 3.4 Transaction validation — local implementation and regression testing completed.
-- 3.5 Dates and time zones — local implementation and regression testing completed.
-- 3.6 Currency consistency — local implementation and regression testing completed.
+- 3.1 Minimum investment amounts — completed and production-verified within the tested scope.
+- 3.2 Investment calculation correctness — completed and production-verified within the tested scope.
+- 3.3 Dashboard filter consistency — completed and production-verified within the tested scope.
+- 3.4 Transaction validation — completed and production-verified within the tested scope.
+- 3.5 Dates and time zones — completed and production-verified within the tested scope.
+- 3.6 Currency consistency — completed and production-verified within the tested scope.
 
 ### Stage 4 — Alternatives Integration
 
@@ -128,6 +128,7 @@ Status: All six implementation tasks and final local regression review are compl
   - Low, Stage 2 review: a delayed 401 can briefly redirect a tab to Login before its pending storage event restores a newer token written by another tab. The newer stored token is preserved. Add a routing regression test for that event order.
   - Known unrelated failure: the root app heading assertion (`App > should render title`). Task 3.4 corrected the Transactions service test import and the Transactions page route provider. Task 3.3 replaced the previously failing Dashboard spec with passing regression coverage.
 - Database query optimization
+  - Outstanding Stage 3 finding: the combined Dashboard API has no explicit maximum for a request with both start and end dates. A very wide range can generate a large number of monthly rows, including months with no transactions. Angular currently offers 3-, 6-, and 12-month presets. Proposed Stage 5 resolution, pending explicit approval: agree on a maximum supported Dashboard range, validate it server-side before querying or generating monthly rows, return a field-level HTTP 400 for requests above the limit, and test the boundary and the existing presets.
 - Pagination
 - Database index evaluation
 
@@ -162,7 +163,8 @@ Status: All six implementation tasks and final local regression review are compl
 - Task 3.3 Dashboard Filter Consistency: local implementation and executed regression testing completed.
 - Task 3.4 Transaction Validation: local implementation and regression testing completed.
 - Task 3.5 Dates and Time Zones: local implementation and regression testing completed.
-- Task 3.6 Currency Consistency: local implementation and regression testing completed. The final Stage 3 review and production schema verification are complete. Production application deployment and verification remain pending. Stage 4 has not started.
+- Task 3.6 Currency Consistency: local implementation and regression testing completed.
+- Stage 3 deployment and production verification within the tested scope are complete for Tasks 3.1 through 3.6. Stage 4 has not started.
 
 ### Task 2.1 — completed local implementation and regression testing
 
@@ -272,7 +274,14 @@ Task 3.1 verification used disposable local databases. The subsequent user-confi
 - Preflight confirmed the three previous migrations (`20260901185313_InitialCreate`, `20260909151022_AddAlternatives`, and `20260913143350_AddInvestmentScenarios`), absence of `InvestmentIncrement`, and all four active, canonical EUR scenarios with the approved minimums and rates and no duplicate names. Alternatives was empty. All 18 transactions passed aggregate integrity checks for amount, cent precision, enums, dates, note length, and cumulative limits.
 - Migration `20261130215148_SeparateInvestmentIncrement` was applied successfully. Verification confirmed all four EF Core migration history entries and a nullable `numeric` column. Emergency Savings and Savings Account have `NULL` increments, Government Bonds has `100`, and Global ETF has `25`. All 18 existing transactions were preserved.
 - Recorded Neon recovery point: `2026-12-01 10:32:04.212841 UTC`, subject to the six-hour recovery window. Confirm current availability before relying on it. If schema rollback is needed, restore a compatible API first. The Down migration removes the increment column and its values. Account for subsequent user data before restoring an entire database branch.
-- Before Stage 3 deployment, both Render services used `main` and were Live at `85a0a21`, with Auto-Deploy disabled. The preflight, migration, and schema verification steps are complete. The remaining delivery steps are to deploy the API manually from the Stage 3 documentation commit, verify it, deploy Angular from the same commit, and run and record production application smoke tests.
+- Before Stage 3 deployment, both Render services used `main` and were Live at `85a0a21`, with Auto-Deploy disabled while the migration was applied and verified.
+
+### Stage 3 production deployment and verification — user-confirmed
+
+- GitHub `main`, the Render API service, and the Render Angular site were confirmed at `6bc7414`. Both Render services are Live.
+- The production migration `20261130215148_SeparateInvestmentIncrement` was verified. After the new API started, all four investment scenarios retained the expected minimums, increments, and illustrative annual returns documented above.
+- All 19 manual production smoke tests passed (19/19). Tasks 3.1 through 3.6 are complete and production-verified within that tested scope.
+- Auto-Deploy was restored to On Commit on both Render services. The Dashboard date-range finding and existing Stage 5 and Stage 6 follow-ups remain open.
 
 ## Documentation rules
 
