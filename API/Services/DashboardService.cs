@@ -30,7 +30,7 @@ public class DashboardService(AppDbContext context, IInvestmentsService investme
             query = query.Where(x => x.Category == category.Value);
         }
 
-        var transactions = await query.ToListAsync();
+        var transactions = await ReadStatisticsRows(query).ToListAsync();
 
         var totalWon = transactions
             .Where(x => x.Type == TransactionType.Win)
@@ -105,9 +105,9 @@ public class DashboardService(AppDbContext context, IInvestmentsService investme
     {
         var start = new DateOnly(year, 1, 1);
         var end = new DateOnly(year, 12, 31);
-        var transactions = await TransactionCalendar.ApplyRange(
-                context.GamblingTransactions.Where(x => x.UserId == userId), start, end)
-            .ToListAsync();
+        var query = TransactionCalendar.ApplyRange(
+            context.GamblingTransactions.Where(x => x.UserId == userId), start, end);
+        var transactions = await ReadStatisticsRows(query).ToListAsync();
 
         return BuildMonthlyStatistics(transactions, start, end);
     }
@@ -118,15 +118,21 @@ public class DashboardService(AppDbContext context, IInvestmentsService investme
         DateOnly? startDate = null,
         DateOnly? endDate = null)
     {
-        var transactions = await TransactionCalendar.ApplyRange(
-                context.GamblingTransactions.Where(x => x.UserId == userId), startDate, endDate)
-            .ToListAsync();
+        var query = TransactionCalendar.ApplyRange(
+            context.GamblingTransactions.Where(x => x.UserId == userId), startDate, endDate);
+        var transactions = await ReadStatisticsRows(query).ToListAsync();
 
         return BuildCategoryStatistics(transactions);
     }
 
+    private static IQueryable<StatisticsRow> ReadStatisticsRows(IQueryable<GamblingTransaction> query) =>
+        query.Select(x => new StatisticsRow(x.TransactionDate, x.Amount, x.Type, x.Category));
+
+    private sealed record StatisticsRow(
+        DateTime TransactionDate, decimal Amount, TransactionType Type, GamblingCategory Category);
+
     private static List<MonthlyStatisticsDto> BuildMonthlyStatistics(
-        List<GamblingTransaction> transactions,
+        List<StatisticsRow> transactions,
         DateOnly? startDate,
         DateOnly? endDate)
     {
@@ -161,7 +167,7 @@ public class DashboardService(AppDbContext context, IInvestmentsService investme
             .ToList();
     }
 
-    private static List<CategoryStatisticsDto> BuildCategoryStatistics(List<GamblingTransaction> transactions)
+    private static List<CategoryStatisticsDto> BuildCategoryStatistics(List<StatisticsRow> transactions)
     {
         return transactions
             .GroupBy(x => x.Category)
