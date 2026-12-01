@@ -58,7 +58,7 @@ All returns are illustrative and carry no guarantee. The startup seeder checks f
 
 ## Last development discussion
 
-The user approved EUR as the single application currency, with explicit write validation and read-time protection against incompatible catalogue values. Task 3.6 is implemented and verified locally, and the user approved the local commit.
+The user confirmed the Stage 3 production preflight and database migration, and approved pushing the six Stage 3 implementation commits and the delivery documentation to `main`. Manual Render deployment and production application smoke tests are pending.
 
 ## Known technical issues
 
@@ -104,12 +104,14 @@ The final read-only review compared the five Stage 2 implementation commits with
 
 ### Stage 3 — Business Logic & Bug Fixes
 
+Status: All six implementation tasks and final local regression review are complete. The user confirmed the production preflight and database migration. Manual deployment and application smoke tests remain pending, so Stage 3 is not production-verified.
+
 - 3.1 Minimum investment amounts — local implementation and regression testing completed.
 - 3.2 Investment calculation correctness — local implementation and regression testing completed.
-- Dashboard filter consistency
-- Transaction validation
-- Dates and time zones
-- Currency consistency
+- 3.3 Dashboard filter consistency — local implementation and regression testing completed.
+- 3.4 Transaction validation — local implementation and regression testing completed.
+- 3.5 Dates and time zones — local implementation and regression testing completed.
+- 3.6 Currency consistency — local implementation and regression testing completed.
 
 ### Stage 4 — Alternatives Integration
 
@@ -160,7 +162,7 @@ The final read-only review compared the five Stage 2 implementation commits with
 - Task 3.3 Dashboard Filter Consistency: local implementation and executed regression testing completed.
 - Task 3.4 Transaction Validation: local implementation and regression testing completed.
 - Task 3.5 Dates and Time Zones: local implementation and regression testing completed.
-- Task 3.6 Currency Consistency: local implementation and regression testing completed. Final Stage 3 review and production verification remain pending. Stage 4 has not started.
+- Task 3.6 Currency Consistency: local implementation and regression testing completed. The final Stage 3 review and production schema verification are complete. Production application deployment and verification remain pending. Stage 4 has not started.
 
 ### Task 2.1 — completed local implementation and regression testing
 
@@ -213,7 +215,7 @@ The final read-only review compared the five Stage 2 implementation commits with
 3. Verify the migration history, the Bonds and ETF increments, the null savings increments, and the unchanged thresholds and returns. Deploy API before the Angular build that renders the new fields, then smoke-test Investments and Dashboard.
 4. If rolling back the schema, first restore a compatible API build. The Down migration drops the increment column and its values.
 
-The migration was applied only to disposable local databases. Production resources were not accessed.
+Task 3.1 verification used disposable local databases. The subsequent user-confirmed production application of the migration is recorded below.
 
 ### Task 3.2 — completed local implementation and regression testing
 
@@ -257,6 +259,20 @@ The migration was applied only to disposable local databases. Production resourc
 - Task 3.1 backfill matches the exact stored code `EUR`. A legacy `eur` Government Bonds or Global ETF row can therefore remain without its increment even though Task 3.6 reads it as EUR. A missing increment still means threshold-only allocation. The seeder matches names regardless of currency, so an incompatible or misconfigured row can also prevent insertion of the standard scenario with that name. Regression tests reproduce the lowercase case in an isolated database. No increments were inferred and existing data and migrations were preserved.
 - Before the approved Stage 3 production migration, perform a read-only inventory of investment and Alternatives currency codes, including case and whitespace variants, blank or malformed codes and unsupported records. Compare default scenario names, duplicates, activation, minimums and rates against the approved configuration. Identify exactly which Government Bonds and Global ETF rows qualify for the backfill. Inspect current increments if the column already exists, and verify expected values after the approved migration. If a mismatch is found, propose a separately approved correction limited to verified rows. The Task 3.1 production migration and deployment sequence remains in effect.
 - No migration or production access occurred. Rerun the excluded `ExistingDatabaseBackfillsDefaultsPreservesOtherRowsAndSupportsRollback` and `FreshDatabaseSeedsApprovedDefaultsIdempotently` tests against isolated PostgreSQL during the final Stage 3 review.
+
+### Final Stage 3 review
+
+- The combined review covers the six Stage 3 commits from base `85a0a21` through `822a8fb`. The outgoing changes cover the approved investment allocation and decimal calculations, Dashboard filtering, transaction validation, calendar dates, EUR consistency, regression tests, and documentation. Stage 2 security policies remain in place and Angular Alternatives still uses its static catalog. Task 3.1 is the only Stage 3 schema migration.
+- Final local results: backend 69/69, including both previously excluded migration tests against disposable PostgreSQL. `ExistingDatabaseBackfillsDefaultsPreservesOtherRowsAndSupportsRollback` and `FreshDatabaseSeedsApprovedDefaultsIdempotently` cover an existing schema, fresh setup, exact backfill, unrelated data preservation, rollback and reapplication, and seeder idempotency. Full Angular suite: 81/82. The only failure is the existing App title assertion tracked under Stage 5. Timezone-sensitive Angular suite: 32/32 in each of UTC, Europe/Sofia, America/New_York, and Asia/Tokyo.
+- Remaining limitations include the case-sensitive EUR backfill, name-only scenario seeding and its concurrency risk, UTC-day interpretation of historical timestamps, aggregate risks from legacy invalid transactions or cumulative totals, and the known Angular assertion. Alternatives currency and price filtering now occur after loading the candidate records. Consider query-side filtering as part of the existing Stage 5 query optimization task. Keep the existing Stage 5 and Stage 6 follow-ups. Any correction to existing catalog records requires separate approval.
+
+### Stage 3 production preflight and migration — user-confirmed
+
+- Neon project `betaware-production`, branch `production`, PostgreSQL 17.12. The database name begins with one tab character followed by `betaware` (UTF-8 hex `096265746177617265`). The first migration attempt was rejected by the database-name precondition and rolled back. The successful attempt checked `current_database()` against `chr(9) || 'betaware'`. Preserve the exact name when selecting or verifying this database.
+- Preflight confirmed the three previous migrations (`20260901185313_InitialCreate`, `20260909151022_AddAlternatives`, and `20260913143350_AddInvestmentScenarios`), absence of `InvestmentIncrement`, and all four active, canonical EUR scenarios with the approved minimums and rates and no duplicate names. Alternatives was empty. All 18 transactions passed aggregate integrity checks for amount, cent precision, enums, dates, note length, and cumulative limits.
+- Migration `20261130215148_SeparateInvestmentIncrement` was applied successfully. Verification confirmed all four EF Core migration history entries and a nullable `numeric` column. Emergency Savings and Savings Account have `NULL` increments, Government Bonds has `100`, and Global ETF has `25`. All 18 existing transactions were preserved.
+- Recorded Neon recovery point: `2026-12-01 10:32:04.212841 UTC`, subject to the six-hour recovery window. Confirm current availability before relying on it. If schema rollback is needed, restore a compatible API first. The Down migration removes the increment column and its values. Account for subsequent user data before restoring an entire database branch.
+- Before Stage 3 deployment, both Render services used `main` and were Live at `85a0a21`, with Auto-Deploy disabled. The preflight, migration, and schema verification steps are complete. The remaining delivery steps are to deploy the API manually from the Stage 3 documentation commit, verify it, deploy Angular from the same commit, and run and record production application smoke tests.
 
 ## Documentation rules
 
