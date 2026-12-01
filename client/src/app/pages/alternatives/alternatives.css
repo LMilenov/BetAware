@@ -232,11 +232,13 @@ h1 {
 }
 
 .loading,
+.empty-message,
 .error-message {
   padding: 24px;
   font-size: 13px;
 }
-.loading { color: #929d96; }
+.loading,
+.empty-message { color: #929d96; }
 .error-message {
   border-color: #7f3030;
   color: #fca5a5;

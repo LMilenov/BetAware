@@ -58,7 +58,7 @@ All returns are illustrative and carry no guarantee. The startup seeder checks f
 
 ## Last development discussion
 
-The user confirmed that Stage 3 is live on both Render services at `6bc7414`, all 19 manual production smoke tests passed, and Auto-Deploy was restored to On Commit on both services. The Dashboard date-range finding remains open under Stage 5 pending explicit approval. Stage 4 has not started.
+Stage 3 remains production-verified at `6bc7414` with 19/19 manual smoke tests and Auto-Deploy set to On Commit. The user approved the Stage 4 integration approach and the local Angular presentation refactor for Task 4.1. Tasks 4.2 and 4.3 remain pending.
 
 ## Known technical issues
 
@@ -70,7 +70,7 @@ The table distinguishes code findings from their potential effects. The local re
 | Admin bootstrap | Bootstrap is disabled by default. When explicitly enabled it can create the first administrator as a new account within one Serializable transaction. Existing accounts are not promoted. Production membership and configuration have not been verified. |
 | JWT session | New JWTs last 60 minutes by default. Angular validates expiration and clears the local session. Tokens remain readable by JavaScript in localStorage, and logout does not revoke a copied bearer token. A 401 for a request using the current API session clears that local session. |
 | Dashboard filters | The combined response uses the same filtered transactions for summary, month, category, and projection data. Date filters exclude transactions without a date. The separate Investments page retains an explicitly all-time scope. |
-| Alternatives integration | The UI's static entries are disconnected from the backend catalog. The API response omits fields including ID, currency, image URL, and description that would support integration. |
+| Alternatives integration | Task 4.1 isolates the static entries behind a temporary Angular adapter. The API returns EUR currency but still omits ID, image URL, and description. API integration and the final DTO contract remain pending. |
 | Transaction validation | Task 3.4 validates new writes. Legacy invalid values can still affect reports. Accumulated loss totals can exceed downstream numeric limits even when individual writes are valid. |
 | Dates and time zones | New writes require a supported calendar date. Existing finite timestamps use their UTC day for compatibility. Their original user-selected day cannot be reconstructed if it differed. Existing PostgreSQL infinity values remain undated until corrected through a user edit. |
 | Currency | Transactions and Dashboard totals are denominated in EUR. Legacy incompatible investment scenarios remain unavailable, and incompatible Alternatives products are excluded from consumer reads and calculations. Case-sensitive Task 3.1 backfill and name-only seeding can leave legacy default scenarios with different configurations. |
@@ -164,7 +164,8 @@ Status: All six tasks and the final local regression review are complete. The us
 - Task 3.4 Transaction Validation: local implementation and regression testing completed.
 - Task 3.5 Dates and Time Zones: local implementation and regression testing completed.
 - Task 3.6 Currency Consistency: local implementation and regression testing completed.
-- Stage 3 deployment and production verification within the tested scope are complete for Tasks 3.1 through 3.6. Stage 4 has not started.
+- Stage 3 deployment and production verification within the tested scope are complete for Tasks 3.1 through 3.6.
+- Task 4.1 Angular presentation refactor is complete and verified locally. Full removal of static runtime data remains pending Task 4.2.
 
 ### Task 2.1 — completed local implementation and regression testing
 
@@ -282,6 +283,27 @@ Task 3.1 verification used disposable local databases. The subsequent user-confi
 - The production migration `20261130215148_SeparateInvestmentIncrement` was verified. After the new API started, all four investment scenarios retained the expected minimums, increments, and illustrative annual returns documented above.
 - All 19 manual production smoke tests passed (19/19). Tasks 3.1 through 3.6 are complete and production-verified within that tested scope.
 - Auto-Deploy was restored to On Commit on both Render services. The Dashboard date-range finding and existing Stage 5 and Stage 6 follow-ups remain open.
+
+### Task 4.1 — Angular catalog presentation completed locally
+
+- Approved Stage 4 decisions: preserve the 4.1 → 4.2 → 4.3 order and deploy the three tasks together after the final review. Add `GET /api/alternatives/catalog` in Task 4.3. Preserve the six examples and populate the production catalog once through the existing Admin API only after explicit review and approval of the exact records. Investigate and resolve integer overflow and invalid quantities in Task 4.2. No EF Core migration is expected under this approach.
+- `Alternatives` renders the typed `AlternativesCatalog` and `AlternativeCard` presentation models. Cards receive their quantities. The existing responsive grid, EUR formatting, illustrative pricing disclaimer, loading state, and authentication and error behavior are preserved. Missing descriptions are omitted, missing icons get a decorative neutral marker, and missing units use “item” or “items”. An empty catalog and zero recorded losses have separate messages.
+- `LocalAlternativesCatalog` keeps Task 4.1 functional by loading all-time losses through `Dashboard.getDashboard(1)` and applying the existing quantity calculation to the six unchanged local entries. Remove this adapter, its local entries, and its client-side quantity calculation in Task 4.2 when the Alternatives API replaces them. It is the temporary runtime source and should never become a fallback for API errors or an empty catalog. The final API DTO contract and combined catalog endpoint are reserved for Task 4.3.
+- Acceptance criteria met: source-independent card rendering, supplied quantities, optional field handling, distinct empty and zero-loss states, and preservation of the intermediate examples. Still dependent on later tasks: complete removal of static runtime data, API-backed quantities, final DTO alignment, and joint deployment. No catalog data was written to a database.
+- Verification: 8/8 Alternatives tests, 88/89 full Angular tests, and a successful Angular production build. Seven net passing tests were added compared with the Stage 3 baseline of 81/82. The existing `App > should render title` assertion is the only full-suite failure and remains tracked under Stage 5. `git diff --check` passed.
+
+#### Preserved catalog entries for later review
+
+The original Angular catalog did not specify categories. The entries below retain the original titles, EUR prices, descriptions, icons, and units. Review categories and the exact records separately before production population.
+
+| Title | Category | Price | Description | Icon | Unit |
+|---|---|---:|---|---|---|
+| Gym membership | Unspecified | 35 EUR | Invest in your fitness and wellbeing. | 🏋️ | month |
+| Books and learning | Unspecified | 20 EUR | Build new skills and knowledge. | 📚 | book |
+| Dinner with friends | Unspecified | 50 EUR | Create memories with people you care about. | 🍽️ | dinner |
+| Quality headphones | Unspecified | 120 EUR | Upgrade your everyday listening experience. | 🎧 | pair |
+| Weekend getaway | Unspecified | 250 EUR | Spend time exploring somewhere new. | 🧳 | trip |
+| Technology fund | Unspecified | 800 EUR | Put money aside for your next computer. | 💻 | fund |
 
 ## Documentation rules
 

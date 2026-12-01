@@ -29,16 +29,20 @@
     <div class="panel error-message" role="alert">
       {{ error() }}
     </div>
-    } @else {
+    } @else if (catalog(); as catalog) {
     <section class="summary-panel">
       <div class="summary-icon">↗</div>
       <div class="summary-copy">
         <p class="summary-label">YOUR RECORDED LOSSES</p>
-        <h2>{{ (dashboard()?.totalLost ?? 0) | eurAmount }}</h2>
+        <h2>{{ catalog.totalLost | eurAmount }}</h2>
+        @if (catalog.totalLost === 0) {
+        <p>You have no recorded losses.</p>
+        } @else {
         <p>
           Imagine putting this money toward experiences, skills
           and things that matter to you.
         </p>
+        }
       </div>
     </section>
 
@@ -49,29 +53,36 @@
       </div>
     </div>
 
+    @if (catalog.items.length === 0) {
+    <div class="panel empty-message">No alternatives are currently available.</div>
+    } @else {
     <section class="alternatives-grid">
-      @for (item of alternatives; track item.id) {
+      @for (item of catalog.items; track item.id) {
+      @let unit = item.unit?.trim() || 'item';
       <article class="alternative-card">
         <div class="card-top">
-          <div class="alternative-icon">{{ item.icon }}</div>
+          <div class="alternative-icon" aria-hidden="true">{{ item.icon?.trim() || '◇' }}</div>
           <span class="price">{{ item.price | eurAmount }}</span>
         </div>
 
         <h3>{{ item.title }}</h3>
+        @if (item.description?.trim()) {
         <p class="description">{{ item.description }}</p>
+        }
 
         <div class="equivalent">
           <span class="equivalent-number">
-            {{ getEquivalentCount(item.price) }}
+            {{ item.quantity }}
           </span>
           <span class="equivalent-text">
-            {{ item.unit }}{{ getEquivalentCount(item.price) === 1 ? '' : 's' }}
+            {{ unit }}{{ item.quantity === 1 ? '' : 's' }}
             could be covered by your recorded losses
           </span>
         </div>
       </article>
       }
     </section>
+    }
 
     <p class="disclaimer">
       These are illustrative examples, not live market prices or

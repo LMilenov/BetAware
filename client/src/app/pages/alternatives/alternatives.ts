@@ -1,20 +1,8 @@
-
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { EurAmountPipe } from '../../utils/eur-amount.pipe';
-import {
-  Dashboard as DashboardService,
-  DashboardData
-} from '../../services/dashboard';
-
-interface Alternative {
-  id: number;
-  icon: string;
-  title: string;
-  description: string;
-  price: number;
-  unit: string;
-}
+import { AlternativesCatalog } from './alternatives-catalog.model';
+import { LocalAlternativesCatalog } from './local-alternatives-catalog';
 
 @Component({
   selector: 'app-alternatives',
@@ -23,67 +11,16 @@ interface Alternative {
   styleUrl: './alternatives.css'
 })
 export class Alternatives implements OnInit {
-  private readonly dashboardService = inject(DashboardService);
+  private readonly catalogSource = inject(LocalAlternativesCatalog);
 
-  protected readonly dashboard = signal<DashboardData | null>(null);
+  protected readonly catalog = signal<AlternativesCatalog | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal('');
 
-  protected readonly alternatives: Alternative[] = [
-    {
-      id: 1,
-      icon: '🏋️',
-      title: 'Gym membership',
-      description: 'Invest in your fitness and wellbeing.',
-      price: 35,
-      unit: 'month'
-    },
-    {
-      id: 2,
-      icon: '📚',
-      title: 'Books and learning',
-      description: 'Build new skills and knowledge.',
-      price: 20,
-      unit: 'book'
-    },
-    {
-      id: 3,
-      icon: '🍽️',
-      title: 'Dinner with friends',
-      description: 'Create memories with people you care about.',
-      price: 50,
-      unit: 'dinner'
-    },
-    {
-      id: 4,
-      icon: '🎧',
-      title: 'Quality headphones',
-      description: 'Upgrade your everyday listening experience.',
-      price: 120,
-      unit: 'pair'
-    },
-    {
-      id: 5,
-      icon: '🧳',
-      title: 'Weekend getaway',
-      description: 'Spend time exploring somewhere new.',
-      price: 250,
-      unit: 'trip'
-    },
-    {
-      id: 6,
-      icon: '💻',
-      title: 'Technology fund',
-      description: 'Put money aside for your next computer.',
-      price: 800,
-      unit: 'fund'
-    }
-  ];
-
   ngOnInit(): void {
-    this.dashboardService.getDashboard(1).subscribe({
-      next: (data) => {
-        this.dashboard.set(data);
+    this.catalogSource.load().subscribe({
+      next: (catalog) => {
+        this.catalog.set(catalog);
         this.loading.set(false);
       },
       error: (err) => {
@@ -96,10 +33,5 @@ export class Alternatives implements OnInit {
         this.loading.set(false);
       }
     });
-  }
-
-  protected getEquivalentCount(price: number): number {
-    const totalLost = this.dashboard()?.totalLost ?? 0;
-    return Math.floor(totalLost / price);
   }
 }
