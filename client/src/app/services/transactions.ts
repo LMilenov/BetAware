@@ -7,6 +7,7 @@ import { environment } from '../../environments/environment';
 export interface Transaction {
   id: number;
   amount: number;
+  currency: string;
   type: string;
   category: string;
   transactionDate: string;
@@ -18,6 +19,7 @@ export interface Transaction {
 
 export interface CreateTransactionRequest {
   amount: number;
+  currency?: string;
   type: string;
   category: string;
   transactionDate: string;

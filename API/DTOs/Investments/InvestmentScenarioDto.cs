@@ -14,5 +14,5 @@ public class InvestmentScenarioDto
 
     public decimal AnnualReturnRate { get; set; }
 
-    public string Currency { get; set; } = "EUR";
+    public string Currency { get; set; } = ApplicationCurrency.Code;
 }

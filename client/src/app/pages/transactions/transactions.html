@@ -49,14 +49,14 @@
                 <article class="summary-card">
                     <span class="summary-label">Total won</span>
                     <strong class="positive">
-                        {{ transactionSummary().totalWon | number:'1.2-2' }} €
+                        {{ transactionSummary().totalWon | eurAmount }}
                     </strong>
                 </article>
 
                 <article class="summary-card">
                     <span class="summary-label">Total lost</span>
                     <strong class="negative">
-                        {{ transactionSummary().totalLost | number:'1.2-2' }} €
+                        {{ transactionSummary().totalLost | eurAmount }}
                     </strong>
                 </article>
 
@@ -64,7 +64,7 @@
                     <span class="summary-label">Net result</span>
                     <strong [class.positive]="transactionSummary().netResult >= 0"
                         [class.negative]="transactionSummary().netResult < 0">
-                        {{ transactionSummary().netResult | number:'1.2-2' }} €
+                        {{ transactionSummary().netResult | eurAmount }}
                     </strong>
                 </article>
             </div>
@@ -129,7 +129,7 @@
                         </div>
 
                         <div class="form-group">
-                            <label for="amount">Amount (EUR)</label>
+                            <label for="amount">Amount ({{ currencyCode }})</label>
                             <input id="amount" name="amount" type="text" inputmode="decimal" [(ngModel)]="amount"
                                 (ngModelChange)="clearFieldError('amount')" [attr.aria-invalid]="!!fieldErrors().amount"
                                 aria-describedby="amount-error" placeholder="e.g. 25.00" required />
@@ -246,9 +246,7 @@
                             <td class="note-cell">{{ transaction.note || '—' }}</td>
                             <td class="amount-column" [class.positive]="transaction.type === 'Win'"
                                 [class.negative]="transaction.type === 'Loss'">
-                                {{ transaction.type === 'Loss' ? '−' : '+' }}{{ transaction.amount | number:'1.2-2'
-                                }}
-                                EUR
+                                {{ transaction.type === 'Loss' ? '' : '+' }}{{ (transaction.type === 'Loss' ? -transaction.amount : transaction.amount) | eurAmount }}
                             </td>
                             <td class="actions-cell">
                                 <button type="button" class="edit-button" (click)="editTransaction(transaction)">
@@ -290,7 +288,7 @@
         <div class="delete-transaction-preview">
             <span>{{ transaction.type }} · {{ transaction.category }}</span>
             <strong>
-                {{ transaction.amount | number:'1.2-2' }}
+                {{ transaction.amount | eurAmount }}
             </strong>
         </div>
 

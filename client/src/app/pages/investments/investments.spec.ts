@@ -40,6 +40,7 @@ describe('Investments', () => {
       years: 1,
       annualReturnRate: 0,
       currency: 'EUR',
+      budgetCurrency: 'EUR',
       ...overrides,
     };
   }
@@ -75,9 +76,9 @@ describe('Investments', () => {
       presentation: presentation({ budget: '9.99', uninvestedAmount: '9.99', amountRequiredToReachMinimum: '0.01' }),
     }));
     expect(card.textContent).toContain('Minimum to start');
-    expect(card.textContent).toContain('10.00 €');
+    expect(card.textContent).toContain('10.00 EUR');
     expect(card.textContent).toContain('below the minimum');
-    expect(card.textContent).toContain('Shortfall: 0.01 €');
+    expect(card.textContent).toContain('Shortfall: 0.01 EUR');
     expect(card.textContent).not.toContain('no recorded losses');
     expect(card.textContent).not.toContain('Illustrative investment increment');
   });
@@ -88,7 +89,7 @@ describe('Investments', () => {
       presentation: presentation({ budget: '0.00', uninvestedAmount: '0.00', amountRequiredToReachMinimum: '10.00' }),
     }));
     expect(card.textContent).toContain('no recorded losses');
-    expect(card.textContent).toContain('Shortfall: 10.00 €');
+    expect(card.textContent).toContain('Shortfall: 10.00 EUR');
   });
 
   it('shows the hypothetical increment and explains the unallocated remainder', () => {
@@ -104,8 +105,8 @@ describe('Investments', () => {
     }));
     const rows = Array.from(card.querySelectorAll('.metric-row')).map(row =>
       Array.from(row.children).map(child => child.textContent?.trim().replace(/\s+/g, ' ')).join(' '));
-    expect(rows).toContain('Illustrative investment increment 25.00 €');
-    expect(rows).toContain('Amount not invested 12.00 €');
+    expect(rows).toContain('Illustrative investment increment 25.00 EUR');
+    expect(rows).toContain('Amount not invested 12.00 EUR');
     expect(card.textContent).toContain('this illustration uses whole units');
     expect(card.textContent).not.toContain('Shortfall');
     expect(card.textContent).toContain('Illustrative estimate, not a guaranteed return.');
@@ -122,8 +123,8 @@ describe('Investments', () => {
     }));
     const rows = Array.from(card.querySelectorAll('.metric-row')).map(row =>
       Array.from(row.children).map(child => child.textContent?.trim().replace(/\s+/g, ' ')).join(' '));
-    expect(rows).toContain('Potential investment 37.45 €');
-    expect(rows).toContain('Estimated profit 0.00 €');
+    expect(rows).toContain('Potential investment 37.45 EUR');
+    expect(rows).toContain('Estimated profit 0.00 EUR');
     expect(card.textContent).toContain('assumes 0% annual return');
     expect(card.textContent).not.toContain('Shortfall');
     expect(card.textContent).not.toContain('Illustrative investment increment');
@@ -141,11 +142,11 @@ describe('Investments', () => {
     }));
 
     expect(card.querySelector('.primary-metric strong')?.textContent?.trim().replace(/\s+/g, ' '))
-      .toBe('52.21 €');
+      .toBe('52.21 EUR');
     const amounts = Array.from(card.querySelectorAll('.metric-row strong')).map(row =>
       row.textContent?.trim().replace(/\s+/g, ' '));
-    expect(amounts).toContain('53.00 €');
-    expect(amounts).toContain('-0.79 €');
+    expect(amounts).toContain('53.00 EUR');
+    expect(amounts).toContain('-0.79 EUR');
     expect(card.querySelector('.metric-row .positive')).toBeNull();
   });
 
@@ -157,5 +158,23 @@ describe('Investments', () => {
     expect(card.textContent).toContain('This illustrative projection is currently unavailable.');
     expect(card.textContent).not.toContain('no recorded losses');
     expect(card.querySelector('.primary-metric')).toBeNull();
+  });
+
+  it('does not label unsupported scenario values as EUR even if presentation data is present', () => {
+    const card = render(scenario({
+      currency: 'USD', presentation: presentation({ budget: '999.25', estimatedValue: '999.25' }),
+    }));
+    expect(card.textContent).toContain('This illustrative projection is currently unavailable.');
+    expect(card.querySelector('.primary-metric')).toBeNull();
+    expect(card.closest('main')?.querySelector('.summary-copy h2')?.textContent).toContain('5.00 EUR');
+    expect(card.closest('main')?.textContent).not.toContain('999.25 EUR');
+  });
+
+  it('keeps grouping and exact cents on server-formatted amounts beyond number precision', () => {
+    const card = render(scenario({
+      presentation: presentation({ estimatedValue: '9,007,199,254,740,993.01' }),
+    }));
+    expect(card.querySelector('.primary-metric strong')?.textContent?.trim())
+      .toBe('9,007,199,254,740,993.01 EUR');
   });
 });

@@ -74,7 +74,7 @@
           </div>
           <div class="stat-value">
             @if (loading()) { Loading... }
-            @else if (dashboard(); as data) { {{ data.totalWon | number:'1.2-2' }} EUR }
+            @else if (dashboard(); as data) { {{ data.totalWon | eurAmount }} }
             @else { — }
           </div>
           <div class="stat-foot">Recorded winnings</div>
@@ -87,7 +87,7 @@
           </div>
           <div class="stat-value">
             @if (loading()) { Loading... }
-            @else if (dashboard(); as data) { {{ data.totalLost | number:'1.2-2' }} EUR }
+            @else if (dashboard(); as data) { {{ data.totalLost | eurAmount }} }
             @else { — }
           </div>
           <div class="stat-foot">Recorded losses</div>
@@ -100,7 +100,7 @@
           </div>
           <div class="stat-value">
             @if (loading()) { Loading... }
-            @else if (dashboard(); as data) { {{ data.netResult | number:'1.2-2' }} EUR }
+            @else if (dashboard(); as data) { {{ data.netResult | eurAmount }} }
             @else { — }
           </div>
           <div class="stat-foot">Winnings minus losses</div>
@@ -160,13 +160,13 @@
 
             <div class="net-chart-wrapper">
               <svg class="net-chart" viewBox="0 0 780 245" role="img"
-                aria-label="Monthly net result in EUR. Positive results appear above zero and negative results below zero.">
+                aria-label="Monthly net result in {{ currencyCode }}. Positive results appear above zero and negative results below zero.">
                 @for (tick of chartAxisTicks(); track tick.value) {
                 <line x1="78" [attr.y1]="tick.y" x2="750" [attr.y2]="tick.y" [class.zero-line]="tick.value === 0"
                   [class.grid-line]="tick.value !== 0" />
 
                 <text class="axis-label" x="68" [attr.y]="tick.y + 4" text-anchor="end">
-                  {{ tick.value > 0 ? '+' : '' }}{{ tick.value | number:'1.0-0' }} €
+                  {{ tick.value > 0 ? '+' : '' }}{{ tick.value | eurAmount }}
                 </text>
                 }
 
@@ -180,7 +180,7 @@
                 <circle [attr.cx]="month.x" [attr.cy]="month.y" r="4" [class.positive-point]="month.netResult > 0"
                   [class.negative-point]="month.netResult < 0" [class.neutral-point]="month.netResult === 0">
                   <title>
-                    {{ month.label }}: {{ month.netResult | number:'1.2-2' }} EUR
+                    {{ month.label }}: {{ month.netResult | eurAmount }}
                   </title>
                 </circle>
 
@@ -262,7 +262,7 @@
             <div class="donut-center">
               <span>Total lost</span>
               <strong>
-                {{ categoryLossTotal() | number:'1.2-2' }} €
+                {{ categoryLossTotal() | eurAmount }}
               </strong>
             </div>
           </div>
@@ -286,7 +286,7 @@
 
               <div class="category-details">
                 <strong>
-                  {{ category.totalLost | number:'1.2-2' }} €
+                  {{ category.totalLost | eurAmount }}
                 </strong>
                 <span>
                   {{ category.totalTransactions }}

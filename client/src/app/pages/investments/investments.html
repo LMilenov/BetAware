@@ -38,7 +38,7 @@
         <p class="summary-label">All-time recorded losses</p>
 
         <h2>
-          {{ displayedBudget() ?? ((dashboard()?.totalLost ?? 0) | number:'1.2-2') }} €
+          {{ (displayedBudget() ?? dashboard()?.totalLost ?? 0) | eurAmount }}
         </h2>
 
         <p>
@@ -84,48 +84,44 @@
 
         <h3>{{ scenario.investmentName }}</h3>
 
-        @if (scenario.isAvailable && scenario.presentation; as presentation) {
+        @if (scenario.currency === currencyCode && scenario.isAvailable && scenario.presentation; as presentation) {
         <div class="primary-metric">
           <span>Estimated future value</span>
           <strong>
-            {{ presentation.estimatedValue }}
-            €
+            {{ presentation.estimatedValue | eurAmount }}
           </strong>
         </div>
 
         <div class="metrics-list">
           <div class="metric-row">
             <span>Minimum to start</span>
-            <strong>{{ presentation.minimumAmount }} €</strong>
+            <strong>{{ presentation.minimumAmount | eurAmount }}</strong>
           </div>
 
           @if (presentation.investmentIncrement; as increment) {
           <div class="metric-row">
             <span>Illustrative investment increment</span>
-            <strong>{{ increment }} €</strong>
+            <strong>{{ increment | eurAmount }}</strong>
           </div>
           }
           <div class="metric-row">
             <span>Potential investment</span>
             <strong>
-              {{ presentation.investedAmount }}
-              €
+              {{ presentation.investedAmount | eurAmount }}
             </strong>
           </div>
 
           <div class="metric-row">
             <span>Estimated profit</span>
             <strong [class.positive]="scenario.estimatedProfit > 0">
-              {{ presentation.estimatedProfit }}
-              €
+              {{ presentation.estimatedProfit | eurAmount }}
             </strong>
           </div>
 
           <div class="metric-row">
             <span>Amount not invested</span>
             <strong>
-              {{ presentation.uninvestedAmount }}
-              €
+              {{ presentation.uninvestedAmount | eurAmount }}
             </strong>
           </div>
 
@@ -144,7 +140,7 @@
           @if (scenario.amountRequiredToReachMinimum > 0) {
           <p>
             This illustrative budget is below the minimum.
-            Shortfall: {{ presentation.amountRequiredToReachMinimum }} €.
+            Shortfall: {{ presentation.amountRequiredToReachMinimum | eurAmount }}.
           </p>
           } @else if (scenario.investmentIncrement && scenario.uninvestedAmount > 0) {
           <p>The remainder is unallocated because this illustration uses whole units.</p>

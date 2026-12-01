@@ -5,6 +5,8 @@ namespace API.DTOs.Dashboard;
 
 public class DashboardDto
 {
+    public string Currency => ApplicationCurrency.Code;
+
     public int TotalTransactions { get; set; }
 
     public int UndatedTransactions { get; set; }

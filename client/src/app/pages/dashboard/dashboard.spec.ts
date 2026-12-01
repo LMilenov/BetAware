@@ -15,7 +15,7 @@ describe('Dashboard', () => {
 
   function data(overrides: Partial<DashboardData> = {}): DashboardData {
     return {
-      totalTransactions: 0, undatedTransactions: 0, totalWon: 0, totalLost: 0, netResult: 0,
+      currency: 'EUR', totalTransactions: 0, undatedTransactions: 0, totalWon: 0, totalLost: 0, netResult: 0,
       winCount: 0, lossCount: 0, winRate: 0, averageWin: 0, averageLoss: 0,
       biggestWin: 0, biggestLoss: 0, monthlyStatistics: [], categoryStatistics: [],
       investmentPotential: [],
@@ -84,18 +84,21 @@ describe('Dashboard', () => {
     expectPeriod('2025-12-01').flush(data({
       totalTransactions: 2, totalLost: 37, totalWon: 60, netResult: 23,
       monthlyStatistics: [
-        { year: 2025, month: 12, totalLost: 37, totalWon: 0, netResult: -37 },
-        { year: 2026, month: 1, totalLost: 0, totalWon: 0, netResult: 0 },
-        { year: 2026, month: 2, totalLost: 0, totalWon: 60, netResult: 60 }
+        { currency: 'EUR', year: 2025, month: 12, totalLost: 37, totalWon: 0, netResult: -37 },
+        { currency: 'EUR', year: 2026, month: 1, totalLost: 0, totalWon: 0, netResult: 0 },
+        { currency: 'EUR', year: 2026, month: 2, totalLost: 0, totalWon: 60, netResult: 60 }
       ],
       categoryStatistics: [
-        { category: 'SportsBetting', totalTransactions: 2, totalWon: 60, totalLost: 37, netResult: 23 }
+        { currency: 'EUR', category: 'SportsBetting', totalTransactions: 2, totalWon: 60, totalLost: 37, netResult: 23 }
       ]
     }));
     fixture.detectChanges();
     expect([...page.querySelectorAll('.net-chart-label')].map(label => label.textContent?.trim()))
       .toEqual(["Dec '25", "Jan '26", "Feb '26"]);
     expect(page.querySelector('.neutral-point title')?.textContent).toContain('0.00 EUR');
+    expect(page.querySelector('.negative-point title')?.textContent).toContain('-37.00 EUR');
+    expect(page.querySelector('.positive-point title')?.textContent).toContain('60.00 EUR');
+    expect(page.querySelector('.category-details')?.textContent).toContain('37.00 EUR');
     expect(page.querySelector('.category-details')?.textContent).toContain('2 total transactions');
   });
 

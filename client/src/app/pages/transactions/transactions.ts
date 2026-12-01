@@ -5,7 +5,6 @@ import {
   OnInit,
   signal
 } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ToastService } from '../../services/toast';
@@ -15,6 +14,7 @@ import {
   CreateTransactionRequest
 } from '../../services/transactions';
 import { formatCalendarDate, isSupportedCalendarDate, localCalendarDate } from '../../utils/calendar-date';
+import { EUR_CODE, EurAmountPipe } from '../../utils/eur-amount.pipe';
 
 type TransactionField = 'amount' | 'type' | 'category' | 'transactionDate' | 'timeZone' | 'note';
 type TransactionFieldErrors = Partial<Record<TransactionField, string>>;
@@ -44,11 +44,12 @@ function parseTransactionAmount(value: string): number | null {
 
 @Component({
   selector: 'app-transactions',
-  imports: [DecimalPipe, RouterLink, FormsModule],
+  imports: [EurAmountPipe, RouterLink, FormsModule],
   templateUrl: './transactions.html',
   styleUrl: './transactions.css'
 })
 export class Transactions implements OnInit {
+  protected readonly currencyCode = EUR_CODE;
   private readonly transactionsService = inject(TransactionsService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);

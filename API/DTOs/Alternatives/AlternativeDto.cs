@@ -8,6 +8,8 @@ public class AlternativeDto
 
     public decimal Price { get; set; }
 
+    public string Currency => ApplicationCurrency.Code;
+
     public int Quantity { get; set; }
 
     public decimal TotalCost { get; set; }

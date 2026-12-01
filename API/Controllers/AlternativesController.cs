@@ -55,11 +55,19 @@ public class AlternativesController(IAlternativesService alternativesService) : 
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> UpdateAlternative(int id, UpdateAlternativeDto dto)
     {
-        var alternative =
+        var (alternative, hasCurrencyConflict) =
             await alternativesService.UpdateAlternativeAsync(
                 id,
                 dto
             );
+
+        if (hasCurrencyConflict)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Incompatible alternative currency",
+                detail: "Existing alternatives in an unsupported currency cannot be updated.");
+        }
 
         if (alternative == null)
         {

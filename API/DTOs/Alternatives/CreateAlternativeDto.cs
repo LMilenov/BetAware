@@ -13,7 +13,8 @@ public class CreateAlternativeDto
     [Range(0.01, double.MaxValue)]
     public decimal Price { get; set; }
 
-    public string Currency { get; set; } = "EUR";
+    [ApplicationCurrency]
+    public string? Currency { get; set; } = ApplicationCurrency.Code;
 
     public string? ImageUrl { get; set; }
 

@@ -7,6 +7,7 @@ public class TransactionDto
 {
     public int Id { get; set; }
     public decimal Amount { get; set; }
+    public string Currency => ApplicationCurrency.Code;
     public TransactionType Type { get; set; }
     public GamblingCategory Category { get; set; }
     public DateTime TransactionDate { get; set; }

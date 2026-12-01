@@ -10,6 +10,9 @@ public abstract class TransactionWriteDto
     [JsonConverter(typeof(TransactionAmountConverter))]
     public decimal? Amount { get; set; }
 
+    [ApplicationCurrency]
+    public string? Currency { get; set; } = ApplicationCurrency.Code;
+
     [Required(ErrorMessage = "Select a transaction type.")]
     [JsonConverter(typeof(TransactionNameConverter<TransactionType>))]
     public TransactionType? Type { get; set; }

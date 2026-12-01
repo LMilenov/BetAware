@@ -1,7 +1,7 @@
 
-import { DecimalPipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { EurAmountPipe } from '../../utils/eur-amount.pipe';
 import {
   Dashboard as DashboardService,
   DashboardData
@@ -18,7 +18,7 @@ interface Alternative {
 
 @Component({
   selector: 'app-alternatives',
-  imports: [DecimalPipe, RouterLink],
+  imports: [EurAmountPipe, RouterLink],
   templateUrl: './alternatives.html',
   styleUrl: './alternatives.css'
 })

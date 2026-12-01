@@ -10,7 +10,7 @@ import { Transactions } from './transactions';
 describe('Transactions form', () => {
   const apiUrl = `${environment.apiUrl}/Transactions`;
   const record: Transaction = {
-    id: 8, type: 'Loss', category: 'Casino', amount: 25, note: 'Previous note',
+    id: 8, type: 'Loss', category: 'Casino', amount: 25, currency: 'EUR', note: 'Previous note',
     transactionDate: '2026-02-15T00:30:00Z', transactionDay: '2026-02-15',
     createdAt: '2026-02-15T12:30:00Z', updatedAt: null
   };
@@ -68,6 +68,15 @@ describe('Transactions form', () => {
   afterEach(() => {
     vi.useRealTimers();
     http.verify();
+  });
+
+  it('identifies EUR in negative amounts, totals and the deletion confirmation', () => {
+    expect(page.querySelector('tbody .amount-column')?.textContent).toContain('-25.00 EUR');
+    expect(page.textContent).toContain('0.00 EUR');
+    page.querySelector<HTMLButtonElement>('.delete-button')!.click();
+    fixture.detectChanges();
+    expect(page.querySelector('.delete-transaction-preview strong')?.textContent?.trim()).toBe('25.00 EUR');
+    http.expectNone(() => true);
   });
 
   for (const mode of ['create', 'edit'] as const) {

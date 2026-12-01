@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 export interface DashboardData {
+  currency: string;
   totalTransactions: number;
   undatedTransactions: number;
   totalWon: number;
@@ -40,6 +41,7 @@ export interface InvestmentPotential {
   years: number;
   annualReturnRate: number;
   currency: string;
+  budgetCurrency: string;
 }
 
 export interface InvestmentProjectionPresentation {
@@ -54,6 +56,7 @@ export interface InvestmentProjectionPresentation {
 }
 
 export interface MonthlyStatistics {
+  currency: string;
   year: number;
   month: number;
   totalWon: number;
@@ -62,6 +65,7 @@ export interface MonthlyStatistics {
 }
 
 export interface CategoryStatistics {
+  currency: string;
   category: string;
   totalTransactions: number;
   totalWon: number;

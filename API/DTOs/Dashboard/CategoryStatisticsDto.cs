@@ -4,6 +4,8 @@ namespace API.DTOs.Dashboard;
 
 public class CategoryStatisticsDto
 {
+    public string Currency => ApplicationCurrency.Code;
+
     public GamblingCategory Category { get; set; }
 
     public int TotalTransactions { get; set; }

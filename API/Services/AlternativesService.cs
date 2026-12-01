@@ -33,15 +33,11 @@ public class AlternativesService(AppDbContext context) : IAlternativesService
                 x.Name.ToLower().Contains(search.ToLower()));
         }
 
-        if (maxPrice.HasValue)
-        {
-            query = query.Where(x =>
-                x.Price <= maxPrice.Value);
-        }
-
         var alternatives = await query.ToListAsync();
 
         return alternatives
+            .Where(x => ApplicationCurrency.IsSupported(x.Currency))
+            .Where(x => !maxPrice.HasValue || x.Price <= maxPrice.Value)
             .Select(x =>
             {
                 var quantity = CalculateQuantity(
@@ -78,7 +74,7 @@ public class AlternativesService(AppDbContext context) : IAlternativesService
             Name = dto.Name,
             Category = dto.Category,
             Price = dto.Price,
-            Currency = dto.Currency,
+            Currency = ApplicationCurrency.Code,
             ImageUrl = dto.ImageUrl,
             Description = dto.Description,
             IsActive = dto.IsActive
@@ -107,7 +103,7 @@ public class AlternativesService(AppDbContext context) : IAlternativesService
                 x.Id == id &&
                 x.IsActive);
 
-        if (alternative == null)
+        if (alternative == null || !ApplicationCurrency.IsSupported(alternative.Currency))
         {
             return null;
         }
@@ -124,27 +120,31 @@ public class AlternativesService(AppDbContext context) : IAlternativesService
         };
     }
 
-    public async Task<AlternativeDto?> UpdateAlternativeAsync(int id, UpdateAlternativeDto dto)
+    public async Task<(AlternativeDto? Alternative, bool HasCurrencyConflict)> UpdateAlternativeAsync(int id, UpdateAlternativeDto dto)
     {
         var alternative = await context.Alternatives
             .FirstOrDefaultAsync(x => x.Id == id);
 
         if (alternative == null)
         {
-            return null;
+            return (null, false);
+        }
+
+        if (!ApplicationCurrency.IsSupported(alternative.Currency))
+        {
+            return (null, true);
         }
 
         alternative.Name = dto.Name;
         alternative.Category = dto.Category;
         alternative.Price = dto.Price;
-        alternative.Currency = dto.Currency;
         alternative.ImageUrl = dto.ImageUrl;
         alternative.Description = dto.Description;
         alternative.IsActive = dto.IsActive;
 
         await context.SaveChangesAsync();
 
-        return new AlternativeDto
+        return (new AlternativeDto
         {
             Name = alternative.Name,
             Category = alternative.Category,
@@ -153,7 +153,7 @@ public class AlternativesService(AppDbContext context) : IAlternativesService
             TotalCost = alternative.Price,
             PercentageOfLoss = 0,
             RemainingAmount = 0
-        };
+        }, false);
     }
 
     public async Task<bool> DeleteAlternativeAsync(int id)

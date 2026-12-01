@@ -2,6 +2,7 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { EUR_CODE, EurAmountPipe } from '../../utils/eur-amount.pipe';
 import {
   Dashboard as DashboardService,
   DashboardData
@@ -9,16 +10,19 @@ import {
 
 @Component({
   selector: 'app-investments',
-  imports: [DecimalPipe, RouterLink],
+  imports: [DecimalPipe, EurAmountPipe, RouterLink],
   templateUrl: './investments.html',
   styleUrl: './investments.css'
 })
 export class Investments implements OnInit {
+  protected readonly currencyCode = EUR_CODE;
   private readonly dashboardService = inject(DashboardService);
 
   protected readonly dashboard = signal<DashboardData | null>(null);
   protected readonly displayedBudget = computed(() =>
-    this.dashboard()?.investmentPotential.find(item => item.presentation)?.presentation?.budget
+    this.dashboard()?.investmentPotential.find(
+      item => item.currency === EUR_CODE && item.isAvailable && item.presentation
+    )?.presentation?.budget
   );
   protected readonly loading = signal(true);
   protected readonly error = signal('');

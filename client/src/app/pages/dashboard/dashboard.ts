@@ -16,15 +16,17 @@ import {
 import { Auth } from '../../services/auth';
 import { ToastService } from '../../services/toast';
 import { localCalendarDate } from '../../utils/calendar-date';
+import { EUR_CODE, EurAmountPipe } from '../../utils/eur-amount.pipe';
 import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [DecimalPipe, RouterLink],
+  imports: [DecimalPipe, EurAmountPipe, RouterLink],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
 })
 export class Dashboard implements OnInit, OnDestroy {
+  protected readonly currencyCode = EUR_CODE;
   private readonly dashboardService = inject(DashboardService);
   private dashboardRequest?: Subscription;
 

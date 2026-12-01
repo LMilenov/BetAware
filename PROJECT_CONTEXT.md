@@ -58,7 +58,7 @@ All returns are illustrative and carry no guarantee. The startup seeder checks f
 
 ## Last development discussion
 
-The user approved calendar-date semantics for transactions, browser time zones for determining today, and UTC timestamps for technical fields. Task 3.5 is implemented and verified locally, and the user approved the local commit.
+The user approved EUR as the single application currency, with explicit write validation and read-time protection against incompatible catalogue values. Task 3.6 is implemented and verified locally, and the user approved the local commit.
 
 ## Known technical issues
 
@@ -73,7 +73,7 @@ The table distinguishes code findings from their potential effects. The local re
 | Alternatives integration | The UI's static entries are disconnected from the backend catalog. The API response omits fields including ID, currency, image URL, and description that would support integration. |
 | Transaction validation | Task 3.4 validates new writes. Legacy invalid values can still affect reports. Accumulated loss totals can exceed downstream numeric limits even when individual writes are valid. |
 | Dates and time zones | New writes require a supported calendar date. Existing finite timestamps use their UTC day for compatibility. Their original user-selected day cannot be reconstructed if it differed. Existing PostgreSQL infinity values remain undated until corrected through a user edit. |
-| Currency | Users, alternatives, and investment scenarios have currency fields. Transactions carry no currency, and projections perform no conversion. Mixed-currency inputs could yield misleading totals. |
+| Currency | Transactions and Dashboard totals are denominated in EUR. Legacy incompatible investment scenarios remain unavailable, and incompatible Alternatives products are excluded from consumer reads and calculations. Case-sensitive Task 3.1 backfill and name-only seeding can leave legacy default scenarios with different configurations. |
 | Seeders and startup | Startup seeders require a reachable database with the schema already in place. Scenario seeding uses a check-then-insert sequence without a unique name index, so concurrent starts could create duplicates. |
 | Automated testing | The full Angular suite compiles after the Task 3.4 Transactions test setup changes. Only the known root app heading assertion still fails. Dashboard passes with its Task 3.3 test setup. No GitHub Actions workflow was found. |
 | Query performance | Dashboard queries load transaction rows and aggregate in memory. Transaction listing is unpaginated. The schema snapshot has a user ID index and lacks a combined user ID and transaction date index. Measure query plans before adding indexes. |
@@ -159,7 +159,8 @@ The final read-only review compared the five Stage 2 implementation commits with
 - Task 3.2 Investment Calculation Correctness: local implementation and regression testing completed.
 - Task 3.3 Dashboard Filter Consistency: local implementation and executed regression testing completed.
 - Task 3.4 Transaction Validation: local implementation and regression testing completed.
-- Task 3.5 Dates and Time Zones: local implementation and regression testing completed. Task 3.6 has not started.
+- Task 3.5 Dates and Time Zones: local implementation and regression testing completed.
+- Task 3.6 Currency Consistency: local implementation and regression testing completed. Final Stage 3 review and production verification remain pending. Stage 4 has not started.
 
 ### Task 2.1 — completed local implementation and regression testing
 
@@ -245,6 +246,17 @@ The migration was applied only to disposable local databases. Production resourc
 - Transaction listing, Dashboard and Categories use the same validated calendar boundaries. The selected end day is included and reversed or unsupported ranges return HTTP 400. Monthly statistics exclude undated records, retain zero-value months and honor the UTC default or supplied year. Unfiltered totals keep undated records. The combined Dashboard response exposes `undatedTransactions`, and the all-time Investments page explains the difference when applicable. Angular shares the browser calendar helper between Transactions and Dashboard and displays and sorts the canonical day directly.
 - Backend and Angular production builds succeeded. Results were 64/64 executed backend tests, 29/29 targeted Angular tests separately in each of UTC, Europe/Sofia, America/New_York and Asia/Tokyo, and 73/74 full Angular tests. The sole failure was the known App title assertion under Stage 5. Backend tests used isolated infrastructure, including disposable PostgreSQL 17 with `EnsureCreated`. The date suite exercised a New York API process and Tokyo PostgreSQL sessions.
 - The EF model has no pending changes. No schema migration or existing-record backfill is required. Preserve the Task 3.1 production migration sequence and deploy the compatible API before Angular. No migrations were executed and production resources were not accessed. Rerun the excluded `ExistingDatabaseBackfillsDefaultsPreservesOtherRowsAndSupportsRollback` and `FreshDatabaseSeedsApprovedDefaultsIdempotently` tests against isolated PostgreSQL during the final Stage 3 review. The previous transaction validation, currency, security, and investment rules remain in place.
+
+### Task 3.6 — completed local implementation and regression testing
+
+- EUR is the only supported application currency. Transaction writes and administrative Alternatives writes accept omitted currency or an explicit EUR code, case-insensitively and after trimming. Explicit null, blank, malformed and unsupported values return a field-level HTTP 400. Transaction storage remains implicitly EUR. New Alternatives records store canonical EUR. An update to a compatible existing product preserves its stored currency spelling.
+- Transaction, Dashboard summary, monthly and category responses and supported Alternatives responses identify EUR with additive currency fields. Investment projections expose `budgetCurrency` separately from the scenario currency. The service marks incompatible scenarios unavailable with null presentation before calculating any allocation. The original codes and identities of incompatible scenarios are preserved. Supported scenario codes are presented as EUR without rewriting catalogue rows.
+- Alternatives list and detail exclude incompatible products from consumer reads. Only supported products participate in maximum price filtering and purchase calculations. Incompatible details return HTTP 404. Administrative PUT to an incompatible existing product with an otherwise valid request returns HTTP 409, including when currency is omitted. Admin authorization and DELETE behavior are preserved.
+- Angular uses shared EUR formatting across Transactions, Dashboard, Investments and the existing static Alternatives page. Investment amounts keep the exact display strings from the API, while incompatible cards show an unavailable state. There is no conversion or new Alternatives API integration. The approved allocation, rounding, date, filtering, and security rules remain in place.
+- The backend and Angular production builds succeeded. Results were 67/67 executed backend tests, 27/27 targeted Angular tests and 81/82 full Angular tests. The known App title assertion under Stage 5 was the sole failure. Backend integration tests used actual endpoints and disposable local PostgreSQL 17 with `EnsureCreated`. The EF model has no pending changes and no additional migration is required.
+- Task 3.1 backfill matches the exact stored code `EUR`. A legacy `eur` Government Bonds or Global ETF row can therefore remain without its increment even though Task 3.6 reads it as EUR. A missing increment still means threshold-only allocation. The seeder matches names regardless of currency, so an incompatible or misconfigured row can also prevent insertion of the standard scenario with that name. Regression tests reproduce the lowercase case in an isolated database. No increments were inferred and existing data and migrations were preserved.
+- Before the approved Stage 3 production migration, perform a read-only inventory of investment and Alternatives currency codes, including case and whitespace variants, blank or malformed codes and unsupported records. Compare default scenario names, duplicates, activation, minimums and rates against the approved configuration. Identify exactly which Government Bonds and Global ETF rows qualify for the backfill. Inspect current increments if the column already exists, and verify expected values after the approved migration. If a mismatch is found, propose a separately approved correction limited to verified rows. The Task 3.1 production migration and deployment sequence remains in effect.
+- No migration or production access occurred. Rerun the excluded `ExistingDatabaseBackfillsDefaultsPreservesOtherRowsAndSupportsRollback` and `FreshDatabaseSeedsApprovedDefaultsIdempotently` tests against isolated PostgreSQL during the final Stage 3 review.
 
 ## Documentation rules
 

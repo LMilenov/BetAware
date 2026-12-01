@@ -375,7 +375,7 @@ public class TransactionValidationTests
         Assert.Equal(unknown.CreatedAt, repaired.CreatedAt);
     }
 
-    private static async Task<WebApplication> StartAsync(TimeProvider? clock = null, string sessionTimeZone = "UTC")
+    internal static async Task<WebApplication> StartAsync(TimeProvider? clock = null, string sessionTimeZone = "UTC")
     {
         var port = ushort.Parse(Environment.GetEnvironmentVariable("BETAWARE_TEST_POSTGRES_PORT")!);
         var app = await AccountLockoutTests.StartAsync(builder =>
@@ -395,7 +395,7 @@ public class TransactionValidationTests
         return app;
     }
 
-    private static async Task<AppUser> CreateUserAsync(WebApplication app, string email)
+    internal static async Task<AppUser> CreateUserAsync(WebApplication app, string email)
     {
         var user = await AccountLockoutTests.CreateUserAsync(app, email);
         await using var scope = app.Services.CreateAsyncScope();
@@ -405,7 +405,7 @@ public class TransactionValidationTests
         return user;
     }
 
-    private static async Task<HttpClient> SignInAsync(WebApplication app, AppUser user)
+    internal static async Task<HttpClient> SignInAsync(WebApplication app, AppUser user)
     {
         var client = app.GetTestClient();
         using var login = await client.PostAsJsonAsync("/api/account/login",

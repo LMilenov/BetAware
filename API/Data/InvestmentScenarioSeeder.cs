@@ -17,7 +17,7 @@ public static class InvestmentScenarioSeeder
                 Description = "Illustrative emergency savings scenario. For demonstration purposes only.",
                 MinimumAmount = 10m,
                 AnnualReturnRate = 0m,
-                Currency = "EUR",
+                Currency = ApplicationCurrency.Code,
                 IsActive = true
             },
             new InvestmentScenario
@@ -26,7 +26,7 @@ public static class InvestmentScenarioSeeder
                 Description = "Illustrative savings account scenario. The assumed return is not guaranteed.",
                 MinimumAmount = 50m,
                 AnnualReturnRate = 1.5m,
-                Currency = "EUR",
+                Currency = ApplicationCurrency.Code,
                 IsActive = true
             },
             new InvestmentScenario
@@ -36,7 +36,7 @@ public static class InvestmentScenarioSeeder
                 MinimumAmount = 100m,
                 InvestmentIncrement = 100m,
                 AnnualReturnRate = 2.5m,
-                Currency = "EUR",
+                Currency = ApplicationCurrency.Code,
                 IsActive = true
             },
             new InvestmentScenario
@@ -46,7 +46,7 @@ public static class InvestmentScenarioSeeder
                 MinimumAmount = 25m,
                 InvestmentIncrement = 25m,
                 AnnualReturnRate = 6m,
-                Currency = "EUR",
+                Currency = ApplicationCurrency.Code,
                 IsActive = true
             }
         };

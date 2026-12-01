@@ -22,7 +22,7 @@ public class InvestmentsService(AppDbContext context, ILogger<InvestmentsService
                 MinimumAmount = x.MinimumAmount,
                 InvestmentIncrement = x.InvestmentIncrement,
                 AnnualReturnRate = x.AnnualReturnRate,
-                Currency = x.Currency
+                Currency = ApplicationCurrency.DisplayCode(x.Currency)
             })
             .ToListAsync();
     }
@@ -41,7 +41,7 @@ public class InvestmentsService(AppDbContext context, ILogger<InvestmentsService
                 MinimumAmount = x.MinimumAmount,
                 InvestmentIncrement = x.InvestmentIncrement,
                 AnnualReturnRate = x.AnnualReturnRate,
-                Currency = x.Currency
+                Currency = ApplicationCurrency.DisplayCode(x.Currency)
             })
             .FirstOrDefaultAsync();
     }
@@ -78,9 +78,14 @@ public class InvestmentsService(AppDbContext context, ILogger<InvestmentsService
             InvestmentIncrement = scenario.InvestmentIncrement,
             UninvestedAmount = budget,
             AnnualReturnRate = scenario.AnnualReturnRate,
-            Currency = scenario.Currency,
+            Currency = ApplicationCurrency.DisplayCode(scenario.Currency),
             Years = years
         };
+
+        if (!ApplicationCurrency.IsSupported(scenario.Currency))
+        {
+            return Unavailable(projection, "scenario currency is incompatible with the EUR budget");
+        }
 
         if (scenario.MinimumAmount <= 0 || scenario.InvestmentIncrement is <= 0)
         {
