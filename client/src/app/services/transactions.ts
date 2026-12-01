@@ -10,6 +10,7 @@ export interface Transaction {
   type: string;
   category: string;
   transactionDate: string;
+  transactionDay: string | null;
   note: string | null;
   createdAt: string;
   updatedAt: string | null;
@@ -20,6 +21,7 @@ export interface CreateTransactionRequest {
   type: string;
   category: string;
   transactionDate: string;
+  timeZone: string;
   note: string | null;
 }
 

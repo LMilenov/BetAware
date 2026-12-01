@@ -18,7 +18,12 @@ public abstract class TransactionWriteDto
     [JsonConverter(typeof(TransactionNameConverter<GamblingCategory>))]
     public GamblingCategory? Category { get; set; }
 
-    public DateTime TransactionDate { get; set; }
+    [Required(ErrorMessage = "Select a transaction date.")]
+    [JsonConverter(typeof(TransactionDateConverter))]
+    public DateOnly? TransactionDate { get; set; }
+
+    [Required(ErrorMessage = "Enter a valid IANA time zone.")]
+    public string TimeZone { get; set; } = "UTC";
 
     [StringLength(500, ErrorMessage = "Enter a note of 500 characters or fewer.")]
     public string? Note { get; set; }

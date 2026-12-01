@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 import { environment } from '../../../environments/environment';
 import { Transaction } from '../../services/transactions';
 import { Transactions } from './transactions';
@@ -10,7 +11,8 @@ describe('Transactions form', () => {
   const apiUrl = `${environment.apiUrl}/Transactions`;
   const record: Transaction = {
     id: 8, type: 'Loss', category: 'Casino', amount: 25, note: 'Previous note',
-    transactionDate: '2026-02-15T12:00:00Z', createdAt: '2026-02-15T12:30:00Z', updatedAt: null
+    transactionDate: '2026-02-15T00:30:00Z', transactionDay: '2026-02-15',
+    createdAt: '2026-02-15T12:30:00Z', updatedAt: null
   };
   let fixture: ComponentFixture<Transactions>;
   let page: HTMLElement;
@@ -48,6 +50,8 @@ describe('Transactions form', () => {
   }
 
   beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 1, 16, 12));
     TestBed.configureTestingModule({
       imports: [Transactions],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
@@ -61,7 +65,10 @@ describe('Transactions form', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    vi.useRealTimers();
+    http.verify();
+  });
 
   for (const mode of ['create', 'edit'] as const) {
     it(`applies the same amount, type, category and note checks in ${mode} mode`, async () => {
@@ -95,7 +102,9 @@ describe('Transactions form', () => {
         url: mode === 'create' ? apiUrl : `${apiUrl}/${record.id}`
       });
       expect(request.request.body).toMatchObject({
-        amount: 12.34, type: 'Win', category: 'Poker', note: 'n'.repeat(500)
+        amount: 12.34, type: 'Win', category: 'Poker', note: 'n'.repeat(500),
+        transactionDate: mode === 'create' ? '2026-02-16' : '2026-02-15',
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
       });
       request.flush({ message: 'Saved' });
       http.expectOne({ method: 'GET', url: apiUrl }).flush([record]);
@@ -121,7 +130,10 @@ describe('Transactions form', () => {
 
     const url = `${apiUrl}/${record.id}`;
     http.expectOne({ method: 'PUT', url }).flush({
-      errors: { '$.amount': ['Check this amount.'], Note: ['Check this note.'] }
+      errors: {
+        '$.amount': ['Check this amount.'], Note: ['Check this note.'],
+        TransactionDate: ['Check the transaction date.']
+      }
     }, { status: 400, statusText: 'Bad Request' });
     fixture.detectChanges();
     expect(submitButton().disabled).toBe(false);
@@ -130,18 +142,82 @@ describe('Transactions form', () => {
     expect(field('note').value).toBe('  Revised note  ');
     expect(page.querySelector('#amount-error')?.textContent).toContain('Check this amount.');
     expect(page.querySelector('#note-error')?.textContent).toContain('Check this note.');
+    expect(page.querySelector('#transactionDate-error')?.textContent).toContain('Check the transaction date.');
+    expect(field('transactionDate').value).toBe('2026-02-15');
 
     enter('amount', '15.25');
     expect(page.querySelector('#amount-error')).toBeNull();
     expect(page.querySelector('#note-error')).not.toBeNull();
     enter('note', 'Corrected note');
     expect(page.querySelector('#note-error')).toBeNull();
+    enter('transactionDate', '2026-02-14');
+    expect(page.querySelector('#transactionDate-error')).toBeNull();
     submit();
     const retry = http.expectOne({ method: 'PUT', url });
-    expect(retry.request.body).toMatchObject({ amount: 15.25, note: 'Corrected note' });
+    expect(retry.request.body).toMatchObject({ amount: 15.25, note: 'Corrected note', transactionDate: '2026-02-14' });
     retry.flush({ message: 'Saved' });
     http.expectOne({ method: 'GET', url: apiUrl }).flush([record]);
     fixture.detectChanges();
     expect(page.querySelector('form')).toBeNull();
+  });
+
+  it('initializes the local day at midnight, rejects future days and sends leap days as calendar dates', async () => {
+    vi.setSystemTime(new Date(2026, 0, 1, 0, 15));
+    await open('create');
+    expect(field('transactionDate').value).toBe('2026-01-01');
+    expect(field('transactionDate').getAttribute('max')).toBe('2026-01-01');
+    enter('amount', '25.00');
+    enter('transactionDate', '2026-01-02');
+    submit();
+    expect(page.querySelector('#transactionDate-error')?.textContent).toContain('future');
+    http.expectNone(() => true);
+
+    enter('transactionDate', '2024-02-29');
+    submit();
+    const request = http.expectOne({ method: 'POST', url: apiUrl });
+    expect(request.request.body.transactionDate).toBe('2024-02-29');
+    request.flush({ message: 'Saved' });
+    http.expectOne({ method: 'GET', url: apiUrl }).flush([record]);
+  });
+
+  it('sorts and edits canonical days, placing undated records last in either direction', async () => {
+    page.querySelector<HTMLButtonElement>('button.refresh-button')!.click();
+    http.expectOne({ method: 'GET', url: apiUrl }).flush([
+      { ...record, id: 21, transactionDate: '9999-12-31T23:59:59Z', transactionDay: null },
+      record,
+      { ...record, id: 1, transactionDate: '2026-02-15T23:45:00Z', transactionDay: '2026-02-15', note: 'Same day' },
+      { ...record, id: 3, transactionDate: '2026-01-31T23:45:00Z', transactionDay: '2026-01-31' }
+    ]);
+    fixture.detectChanges();
+
+    const dates = (): string[] => Array.from(page.querySelectorAll('tbody tr'),
+      row => row.querySelectorAll('td')[1].textContent!.trim());
+    const rows = (): HTMLTableRowElement[] => [...page.querySelectorAll<HTMLTableRowElement>('tbody tr')];
+    expect(dates()).toEqual(['15 Feb 2026', '15 Feb 2026', '31 Jan 2026', 'Date unavailable']);
+    expect(rows()[0].textContent).toContain('Previous note');
+    enter('transaction-sort', 'date-asc');
+    expect(dates()).toEqual(['31 Jan 2026', '15 Feb 2026', '15 Feb 2026', 'Date unavailable']);
+    expect(rows()[1].textContent).toContain('Same day');
+
+    rows()[0].querySelector<HTMLButtonElement>('button.edit-button')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(field('transactionDate').value).toBe('2026-01-31');
+    page.querySelector<HTMLButtonElement>('section.transaction-modal button.refresh-button')!.click();
+    fixture.detectChanges();
+
+    rows()[3].querySelector<HTMLButtonElement>('button.edit-button')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(field('transactionDate').value).toBe('');
+    submit();
+    expect(page.querySelector('#transactionDate-error')?.textContent).toContain('select a transaction date');
+    http.expectNone(() => true);
+    enter('transactionDate', '2026-01-31');
+    submit();
+    const repair = http.expectOne({ method: 'PUT', url: `${apiUrl}/21` });
+    expect(repair.request.body.transactionDate).toBe('2026-01-31');
+    repair.flush({ message: 'Saved' });
+    http.expectOne({ method: 'GET', url: apiUrl }).flush([record]);
   });
 });

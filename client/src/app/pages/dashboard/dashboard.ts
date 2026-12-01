@@ -15,6 +15,7 @@ import {
 } from '../../services/dashboard';
 import { Auth } from '../../services/auth';
 import { ToastService } from '../../services/toast';
+import { localCalendarDate } from '../../utils/calendar-date';
 import { Subscription } from 'rxjs';
 
 @Component({
@@ -311,16 +312,8 @@ export class Dashboard implements OnInit, OnDestroy {
       1
     );
 
-    const formatDate = (date: Date): string => {
-      const year = date.getFullYear();
-      const month = String(date.getMonth() + 1).padStart(2, '0');
-      const day = String(date.getDate()).padStart(2, '0');
-
-      return `${year}-${month}-${day}`;
-    };
-
-    const startDateString = formatDate(startDate);
-    const endDateString = formatDate(now);
+    const startDateString = localCalendarDate(startDate);
+    const endDateString = localCalendarDate(now);
 
     this.dashboardRequest?.unsubscribe();
     this.loading.set(true);

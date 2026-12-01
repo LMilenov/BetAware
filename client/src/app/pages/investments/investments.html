@@ -45,6 +45,9 @@
           Explore illustrative scenarios showing how regular saving
           and investing could contribute to future goals.
         </p>
+        @if (dashboard()?.undatedTransactions) {
+        <p>All-time figures include transactions without a date. Dashboard date filters exclude them.</p>
+        }
       </div>
     </section>
 

@@ -6,6 +6,7 @@ import { environment } from '../../environments/environment';
 
 export interface DashboardData {
   totalTransactions: number;
+  undatedTransactions: number;
   totalWon: number;
   totalLost: number;
   netResult: number;

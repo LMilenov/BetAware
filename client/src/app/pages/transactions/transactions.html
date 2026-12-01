@@ -143,9 +143,12 @@
                             <input id="transactionDate" name="transactionDate" type="date" [(ngModel)]="transactionDate"
                                 (ngModelChange)="clearFieldError('transactionDate')"
                                 [attr.aria-invalid]="!!fieldErrors().transactionDate"
-                                aria-describedby="transactionDate-error" required />
+                                aria-describedby="transactionDate-error" [max]="today()" required />
                             @if (fieldErrors().transactionDate; as error) {
                             <p id="transactionDate-error" class="message error" role="alert">{{ error }}</p>
+                            }
+                            @if (fieldErrors().timeZone; as error) {
+                            <p class="message error" role="alert">{{ error }}</p>
                             }
                         </div>
 
@@ -239,7 +242,7 @@
                                 </span>
                                 {{ transaction.category }}
                             </span>
-                            <td>{{ transaction.transactionDate | date:'dd MMM yyyy' }}</td>
+                            <td>{{ displayTransactionDay(transaction.transactionDay) }}</td>
                             <td class="note-cell">{{ transaction.note || '—' }}</td>
                             <td class="amount-column" [class.positive]="transaction.type === 'Win'"
                                 [class.negative]="transaction.type === 'Loss'">

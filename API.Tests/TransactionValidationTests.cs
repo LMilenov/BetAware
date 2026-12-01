@@ -169,11 +169,224 @@ public class TransactionValidationTests
         Assert.Equivalent(dashboard.InvestmentPotential, investments, strict: true);
     }
 
-    private static async Task<WebApplication> StartAsync()
+    [InvestmentAllocationTests.PostgresFact]
+    public async Task TransactionWritesValidateCalendarDatesBeforePersisting()
+    {
+        var clock = new TestClock(new DateTimeOffset(2026, 1, 1, 0, 30, 0, TimeSpan.Zero));
+        await using var app = await StartAsync(clock, "Asia/Tokyo");
+        var user = await CreateUserAsync(app, "calendar-writes@example.test");
+        using var client = await SignInAsync(app, user);
+        using var create = await WriteAsync(client, HttpMethod.Post, TransactionsUrl, DatePayload("2024-02-29"));
+        Assert.Equal(HttpStatusCode.OK, create.StatusCode);
+
+        var original = Assert.Single(await ReadTransactionsAsync(client));
+        Assert.Equal(new DateOnly(2024, 2, 29), original.TransactionDay);
+        Assert.Equal(new DateTime(2024, 2, 29, 12, 0, 0, DateTimeKind.Utc), original.TransactionDate);
+        Assert.Equal(DateTimeKind.Utc, original.CreatedAt.Kind);
+        Assert.Null(original.UpdatedAt);
+
+        var recordUrl = $"{TransactionsUrl}/{original.Id}";
+        using var update = await WriteAsync(client, HttpMethod.Put, recordUrl, DatePayload("2026-01-01T12:00:00.000Z"));
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+        var saved = Assert.Single(await ReadTransactionsAsync(client));
+        Assert.Equal(new DateOnly(2026, 1, 1), saved.TransactionDay);
+        Assert.Equal(new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc), saved.TransactionDate);
+        Assert.Equal(DateTimeKind.Utc, saved.TransactionDate.Kind);
+        Assert.Equal(original.CreatedAt, saved.CreatedAt);
+        Assert.Equal(DateTimeKind.Utc, saved.UpdatedAt?.Kind);
+
+        var invalid = new (string Field, string? Literal)[]
+        {
+            ("transactionDate", null), ("transactionDate", "null"), ("transactionDate", "\"\""),
+            ("transactionDate", "\"not-a-date\""), ("transactionDate", "\"2026-1-01\""),
+            ("transactionDate", "\"2025-02-29\""), ("transactionDate", "\"0001-01-01\""),
+            ("transactionDate", "\"9999-12-31\""), ("transactionDate", "\"0001-01-01T12:00:00Z\""),
+            ("transactionDate", "\"2026-01-01T00:30:00Z\""),
+            ("transactionDate", "\"2026-01-01T12:00:00+00:00\""),
+            ("transactionDate", "\"2026-01-01T12:00:00.001Z\""),
+            ("transactionDate", "\"2026-01-02\""),
+            ("timeZone", "null"), ("timeZone", "\"\""), ("timeZone", "\"Invalid/Zone\""),
+            ("timeZone", "\"Eastern Standard Time\""), ("timeZone", "\"+02:00\"")
+        };
+        foreach (var (field, literal) in invalid)
+        {
+            var payload = Payload(field, literal);
+            if (field == "timeZone")
+            {
+                payload = Payload(field, literal, new() { ["transactionDate"] = "\"2026-01-01\"" });
+            }
+            using var post = await WriteAsync(client, HttpMethod.Post, TransactionsUrl, payload);
+            using var put = await WriteAsync(client, HttpMethod.Put, recordUrl, payload);
+            Assert.Equal(await ValidationMessageAsync(post, field), await ValidationMessageAsync(put, field));
+            Assert.Equivalent(saved, Assert.Single(await ReadTransactionsAsync(client)), strict: true);
+        }
+    }
+
+    [InvestmentAllocationTests.PostgresFact]
+    public async Task TimeZoneDeterminesTodayButDoesNotReinterpretTheSelectedDay()
+    {
+        var clock = new TestClock(new DateTimeOffset(2025, 12, 31, 23, 30, 0, TimeSpan.Zero));
+        await using var app = await StartAsync(clock, "Asia/Tokyo");
+        var user = await CreateUserAsync(app, "calendar-zones@example.test");
+        using var client = await SignInAsync(app, user);
+
+        var cases = new (string Utc, string Day, string? Zone, bool Accepted)[]
+        {
+            ("2025-12-31T23:30:00Z", "2026-01-01", "Europe/Sofia", true),
+            ("2025-12-31T23:30:00Z", "2026-01-01", "Asia/Tokyo", true),
+            ("2025-12-31T23:30:00Z", "2026-01-01", "America/New_York", false),
+            ("2025-12-31T23:30:00Z", "2026-01-01", "UTC", false),
+            ("2025-12-31T23:30:00Z", "2026-01-01", null, false),
+            ("2025-12-31T23:30:00Z", "2025-12-31", null, true),
+            ("2026-01-01T00:30:00Z", "2026-01-01", "America/New_York", false),
+            ("2026-03-08T04:30:00Z", "2026-03-08", "America/New_York", false),
+            ("2026-03-09T04:30:00Z", "2026-03-09", "America/New_York", true),
+            ("2026-03-28T21:30:00Z", "2026-03-29", "Europe/Sofia", false),
+            ("2026-03-29T21:30:00Z", "2026-03-30", "Europe/Sofia", true),
+            ("2026-10-25T21:30:00Z", "2026-10-26", "Europe/Sofia", false),
+            ("2026-11-01T05:30:00Z", "2026-11-01", "America/New_York", true),
+            ("2026-11-01T06:30:00Z", "2026-11-01", "America/New_York", true)
+        };
+        foreach (var (utc, day, zone, accepted) in cases)
+        {
+            clock.Now = DateTimeOffset.Parse(utc, System.Globalization.CultureInfo.InvariantCulture);
+            using var response = await WriteAsync(client, HttpMethod.Post, TransactionsUrl, DatePayload(day, zone));
+            if (accepted)
+            {
+                Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            }
+            else
+            {
+                Assert.Equal("The transaction date cannot be in the future.",
+                    await ValidationMessageAsync(response, "transactionDate"));
+            }
+        }
+
+        var records = await ReadTransactionsAsync(client);
+        Assert.Equal(cases.Count(item => item.Accepted), records.Count);
+        Assert.All(records, record =>
+        {
+            Assert.Equal(TimeSpan.FromHours(12), record.TransactionDate.TimeOfDay);
+            Assert.Equal(DateOnly.FromDateTime(record.TransactionDate), record.TransactionDay);
+        });
+        Assert.Equal(cases.Where(item => item.Accepted).Select(item => DateOnly.ParseExact(item.Day, "yyyy-MM-dd"))
+            .OrderBy(day => day), records.Select(item => item.TransactionDay!.Value).OrderBy(day => day));
+    }
+
+    [InvestmentAllocationTests.PostgresFact]
+    public async Task DateRangesKeepFiniteDatesAndPreserveUndatedRecordsInAllTimeTotals()
+    {
+        var clock = new TestClock(new DateTimeOffset(2025, 12, 31, 23, 30, 0, TimeSpan.Zero));
+        await using var app = await StartAsync(clock, "Asia/Tokyo");
+        var user = await CreateUserAsync(app, "calendar-filter@example.test");
+        var other = await CreateUserAsync(app, "calendar-filter-other@example.test");
+        var start = new DateTime(2025, 12, 31, 0, 0, 0, DateTimeKind.Utc);
+        var january = start.AddDays(1);
+        var timestamps = new[] { DateTime.MinValue, start.AddTicks(-10), start, january.AddMinutes(30),
+            january.AddDays(1).AddTicks(-10), january.AddDays(1), DateTime.MaxValue };
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.Equal("Asia/Tokyo", await database.Database.SqlQueryRaw<string>(
+                """SELECT current_setting('TimeZone') AS "Value" """).SingleAsync());
+            database.GamblingTransactions.AddRange(timestamps.Select((timestamp, index) => new GamblingTransaction
+            {
+                UserId = user.Id, TransactionDate = DateTime.SpecifyKind(timestamp, DateTimeKind.Utc),
+                CreatedAt = start, Amount = index + 1, Type = TransactionType.Loss, Category = GamblingCategory.Casino
+            }));
+            database.GamblingTransactions.Add(new GamblingTransaction
+            {
+                UserId = other.Id, TransactionDate = start, CreatedAt = start, Amount = 999,
+                Type = TransactionType.Loss, Category = GamblingCategory.Casino
+            });
+            await database.SaveChangesAsync();
+        }
+
+        using var client = await SignInAsync(app, user);
+        var unfiltered = await ReadTransactionsAsync(client);
+        Assert.Equal(timestamps, unfiltered.Select(item => item.TransactionDate).OrderBy(timestamp => timestamp));
+        Assert.Equal(2, unfiltered.Count(item => item.TransactionDay is null));
+        var legacyRecord = Assert.Single(unfiltered, item => item.TransactionDate == january.AddMinutes(30));
+        Assert.Equal(new DateOnly(2026, 1, 1), legacyRecord.TransactionDay);
+        using var datedDetail = await client.GetAsync($"{TransactionsUrl}/{legacyRecord.Id}");
+        using var datedJson = JsonDocument.Parse(await datedDetail.Content.ReadAsStringAsync());
+        Assert.Equal("2026-01-01", datedJson.RootElement.GetProperty("transactionDay").GetString());
+        var unknown = Assert.Single(unfiltered, item => item.TransactionDate == DateTime.MinValue);
+        using var unknownDetail = await client.GetAsync($"{TransactionsUrl}/{unknown.Id}");
+        using var json = JsonDocument.Parse(await unknownDetail.Content.ReadAsStringAsync());
+        Assert.Equal(JsonValueKind.String, json.RootElement.GetProperty("transactionDate").ValueKind);
+        Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("transactionDay").ValueKind);
+
+        var allTime = await client.GetFromJsonAsync<DashboardDto>("/api/dashboard", ApiJson);
+        Assert.Equal((7, 2, 28m), (allTime!.TotalTransactions, allTime.UndatedTransactions, allTime.TotalLost));
+        Assert.Equal(20m, allTime.MonthlyStatistics.Sum(month => month.TotalLost));
+        var investments = await client.GetFromJsonAsync<List<InvestmentPotentialDto>>("/api/investments/potential", ApiJson);
+        Assert.Equivalent(allTime.InvestmentPotential, investments, strict: true);
+
+        const string period = "startDate=2025-12-31&endDate=2026-01-01";
+        var transactions = await client.GetFromJsonAsync<List<TransactionDto>>($"{TransactionsUrl}?{period}", ApiJson);
+        Assert.Equal(new[] { 5m, 4m, 3m }, transactions!.Select(item => item.Amount));
+        var dashboard = await client.GetFromJsonAsync<DashboardDto>($"/api/dashboard?{period}&type=Loss&category=Casino", ApiJson);
+        Assert.Equal((3, 0, 12m), (dashboard!.TotalTransactions, dashboard.UndatedTransactions, dashboard.TotalLost));
+        Assert.Equal(new[] { (2025, 12, 3m), (2026, 1, 9m) },
+            dashboard.MonthlyStatistics.Select(month => (month.Year, month.Month, month.TotalLost)));
+        Assert.All(dashboard.InvestmentPotential, scenario => Assert.Equal(12m, scenario.InvestableAmount));
+        var categories = await client.GetFromJsonAsync<List<CategoryStatisticsDto>>($"/api/dashboard/categories?{period}", ApiJson);
+        Assert.Equivalent(dashboard.CategoryStatistics, categories, strict: true);
+
+        var months = await client.GetFromJsonAsync<List<MonthlyStatisticsDto>>("/api/dashboard/monthly?year=2026", ApiJson);
+        Assert.Equal(12, months!.Count);
+        Assert.Equal(15m, months[0].TotalLost);
+        Assert.All(months.Skip(1), month => Assert.Equal(0m, month.TotalLost));
+        var defaultMonths = await client.GetFromJsonAsync<List<MonthlyStatisticsDto>>("/api/dashboard/monthly", ApiJson);
+        Assert.All(defaultMonths!, month => Assert.Equal(2025, month.Year));
+        Assert.Equal(5m, defaultMonths![11].TotalLost);
+
+        foreach (var query in new[] { "startDate=2025-12-31", "endDate=2026-01-01" })
+        {
+            var openRange = await client.GetFromJsonAsync<List<TransactionDto>>($"{TransactionsUrl}?{query}", ApiJson);
+            Assert.Equal(4, openRange!.Count);
+            Assert.All(openRange, record => Assert.NotNull(record.TransactionDay));
+        }
+        foreach (var endpoint in new[] { TransactionsUrl, "/api/dashboard", "/api/dashboard/categories" })
+        {
+            foreach (var query in new[] { "startDate=2026-01-02&endDate=2026-01-01",
+                "endDate=9999-12-31", "startDate=0001-01-01", "startDate=", "startDate=2025-02-29",
+                "startDate=2026-01-01T12:00:00Z" })
+            {
+                using var invalid = await client.GetAsync($"{endpoint}?{query}");
+                Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+            }
+        }
+        Assert.Equivalent(unfiltered, await ReadTransactionsAsync(client), strict: true);
+
+        using var sameDayEdit = await WriteAsync(client, HttpMethod.Put, $"{TransactionsUrl}/{legacyRecord.Id}",
+            DatePayload("2026-01-01", "Asia/Tokyo"));
+        Assert.Equal(HttpStatusCode.OK, sameDayEdit.StatusCode);
+        var updatedLegacy = Assert.Single(await ReadTransactionsAsync(client), item => item.Id == legacyRecord.Id);
+        Assert.Equal(legacyRecord.TransactionDate, updatedLegacy.TransactionDate);
+        Assert.Equal(legacyRecord.CreatedAt, updatedLegacy.CreatedAt);
+
+        using var repair = await WriteAsync(client, HttpMethod.Put, $"{TransactionsUrl}/{unknown.Id}", DatePayload("2025-12-31"));
+        Assert.Equal(HttpStatusCode.OK, repair.StatusCode);
+        var repaired = Assert.Single(await ReadTransactionsAsync(client), item => item.Id == unknown.Id);
+        Assert.Equal(new DateOnly(2025, 12, 31), repaired.TransactionDay);
+        Assert.Equal(start.AddHours(12), repaired.TransactionDate);
+        Assert.Equal(unknown.CreatedAt, repaired.CreatedAt);
+    }
+
+    private static async Task<WebApplication> StartAsync(TimeProvider? clock = null, string sessionTimeZone = "UTC")
     {
         var port = ushort.Parse(Environment.GetEnvironmentVariable("BETAWARE_TEST_POSTGRES_PORT")!);
-        var app = await AccountLockoutTests.StartAsync(builder => builder.Configuration["ConnectionStrings:DefaultConnection"] =
-            $"Host=127.0.0.1;Port={port};Database=betaware_transactions_{Guid.NewGuid():N};Username=postgres;SSL Mode=Disable;Pooling=false");
+        var app = await AccountLockoutTests.StartAsync(builder =>
+        {
+            builder.Configuration["ConnectionStrings:DefaultConnection"] =
+                $"Host=127.0.0.1;Port={port};Database=betaware_transactions_{Guid.NewGuid():N};Username=postgres;SSL Mode=Disable;Pooling=false;Timezone={sessionTimeZone}";
+            if (clock is not null)
+            {
+                builder.Services.AddSingleton(clock);
+            }
+        });
         await using var scope = app.Services.CreateAsyncScope();
         var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         Assert.False(database.Database.HasPendingModelChanges());
@@ -228,6 +441,10 @@ public class TransactionValidationTests
         return "{" + string.Join(",", fields.Select(item => $"{JsonSerializer.Serialize(item.Key)}:{item.Value}")) + "}";
     }
 
+    private static string DatePayload(string date, string? zone = null) =>
+        Payload("timeZone", zone is null ? null : JsonSerializer.Serialize(zone),
+            new() { ["transactionDate"] = JsonSerializer.Serialize(date) });
+
     private static async Task<HttpResponseMessage> WriteAsync(HttpClient client, HttpMethod method, string url, string payload)
     {
         using var request = new HttpRequestMessage(method, url) { Content = new StringContent(payload, Encoding.UTF8, "application/json") };
@@ -249,7 +466,14 @@ public class TransactionValidationTests
             .Equals(field, StringComparison.OrdinalIgnoreCase));
         var message = Assert.Single(error.Value);
         Assert.True(message.StartsWith("Enter", StringComparison.Ordinal) ||
-            message.StartsWith("Select", StringComparison.Ordinal), message);
+            message.StartsWith("Select", StringComparison.Ordinal) ||
+            message.StartsWith("The transaction date", StringComparison.Ordinal), message);
         return message;
+    }
+
+    private sealed class TestClock(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 }

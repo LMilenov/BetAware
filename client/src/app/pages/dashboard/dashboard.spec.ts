@@ -15,7 +15,7 @@ describe('Dashboard', () => {
 
   function data(overrides: Partial<DashboardData> = {}): DashboardData {
     return {
-      totalTransactions: 0, totalWon: 0, totalLost: 0, netResult: 0,
+      totalTransactions: 0, undatedTransactions: 0, totalWon: 0, totalLost: 0, netResult: 0,
       winCount: 0, lossCount: 0, winRate: 0, averageWin: 0, averageLoss: 0,
       biggestWin: 0, biggestLoss: 0, monthlyStatistics: [], categoryStatistics: [],
       investmentPotential: [],
@@ -66,6 +66,16 @@ describe('Dashboard', () => {
     expectPeriod('2025-12-01').flush(data());
     const link = page.querySelector('[routerLink="/investments"]');
     expect(link?.textContent).toContain('all-time losses');
+  });
+
+  it('uses the browser calendar for a new year at local midnight', () => {
+    expectPeriod('2025-03-01').flush(data());
+    vi.setSystemTime(new Date(2026, 0, 1, 0, 15));
+    selectPeriod(3);
+    const request = http.expectOne(req => req.method === 'GET' && req.url === apiUrl);
+    expect(request.request.params.get('startDate')).toBe('2025-11-01');
+    expect(request.request.params.get('endDate')).toBe('2026-01-01');
+    request.flush(data());
   });
 
   it('renders cross-year, zero-value months and all category transaction counts', () => {

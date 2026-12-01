@@ -5,7 +5,7 @@ import {
   OnInit,
   signal
 } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ToastService } from '../../services/toast';
@@ -14,10 +14,11 @@ import {
   Transaction,
   CreateTransactionRequest
 } from '../../services/transactions';
+import { formatCalendarDate, isSupportedCalendarDate, localCalendarDate } from '../../utils/calendar-date';
 
-type TransactionField = 'amount' | 'type' | 'category' | 'transactionDate' | 'note';
+type TransactionField = 'amount' | 'type' | 'category' | 'transactionDate' | 'timeZone' | 'note';
 type TransactionFieldErrors = Partial<Record<TransactionField, string>>;
-const transactionFields: TransactionField[] = ['amount', 'type', 'category', 'transactionDate', 'note'];
+const transactionFields: TransactionField[] = ['amount', 'type', 'category', 'transactionDate', 'timeZone', 'note'];
 
 function parseTransactionAmount(value: string): number | null {
   const match = /^([+-]?)([0-9]*)(?:\.([0-9]*))?(?:[eE]([+-]?[0-9]+))?$/.exec(value);
@@ -43,7 +44,7 @@ function parseTransactionAmount(value: string): number | null {
 
 @Component({
   selector: 'app-transactions',
-  imports: [DatePipe, DecimalPipe, RouterLink, FormsModule],
+  imports: [DecimalPipe, RouterLink, FormsModule],
   templateUrl: './transactions.html',
   styleUrl: './transactions.css'
 })
@@ -104,24 +105,21 @@ export class Transactions implements OnInit {
 
     return items.sort((a, b) => {
       switch (sort) {
-        case 'date-asc':
-          return (
-            new Date(a.transactionDate).getTime() -
-            new Date(b.transactionDate).getTime()
-          );
-
         case 'amount-desc':
           return Number(b.amount) - Number(a.amount);
 
         case 'amount-asc':
           return Number(a.amount) - Number(b.amount);
 
+        case 'date-asc':
         case 'date-desc':
-        default:
-          return (
-            new Date(b.transactionDate).getTime() -
-            new Date(a.transactionDate).getTime()
-          );
+          if (!a.transactionDay || !b.transactionDay) {
+            return Number(!a.transactionDay) - Number(!b.transactionDay) || a.id - b.id;
+          }
+          const byDay = a.transactionDay === b.transactionDay
+            ? a.id - b.id
+            : a.transactionDay < b.transactionDay ? -1 : 1;
+          return sort === 'date-asc' ? byDay : -byDay;
       }
     });
   });
@@ -140,7 +138,9 @@ export class Transactions implements OnInit {
   protected amount = '';
   protected type = '';
   protected category = '';
-  protected transactionDate = new Date().toISOString().slice(0, 10);
+  protected readonly today = localCalendarDate;
+  protected readonly displayTransactionDay = formatCalendarDate;
+  protected transactionDate = '';
   protected note = '';
 
   protected readonly categories = [
@@ -196,7 +196,7 @@ export class Transactions implements OnInit {
     this.amount = '';
     this.type = '';
     this.category = '';
-    this.transactionDate = new Date().toISOString().slice(0, 10);
+    this.transactionDate = this.today();
     this.note = '';
 
     this.showForm.set(true);
@@ -226,7 +226,7 @@ export class Transactions implements OnInit {
     this.amount = String(transaction.amount);
     this.type = transaction.type;
     this.category = transaction.category;
-    this.transactionDate = transaction.transactionDate.slice(0, 10);
+    this.transactionDate = transaction.transactionDay ?? '';
     this.note = transaction.note ?? '';
 
     this.showForm.set(true);
@@ -308,6 +308,10 @@ export class Transactions implements OnInit {
     }
     if (!this.transactionDate) {
       errors.transactionDate = 'Please select a transaction date.';
+    } else if (!isSupportedCalendarDate(this.transactionDate)) {
+      errors.transactionDate = 'Enter a supported transaction date.';
+    } else if (this.transactionDate > this.today()) {
+      errors.transactionDate = 'The transaction date cannot be in the future.';
     }
     if (this.note.length > 500) {
       errors.note = 'Enter a note of 500 characters or fewer.';
@@ -321,7 +325,8 @@ export class Transactions implements OnInit {
       amount,
       type: this.type,
       category: this.category,
-      transactionDate: new Date(`${this.transactionDate}T12:00:00Z`).toISOString(),
+      transactionDate: this.transactionDate,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
       note: this.note || null
     };
 
@@ -343,7 +348,7 @@ export class Transactions implements OnInit {
         this.amount = '';
         this.type = '';
         this.category = '';
-        this.transactionDate = new Date().toISOString().slice(0, 10);
+        this.transactionDate = '';
         this.note = '';
 
         this.loadTransactions();

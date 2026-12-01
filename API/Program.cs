@@ -8,6 +8,7 @@ using API.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
 
 [assembly: InternalsVisibleTo("API.Tests")]
@@ -33,6 +34,7 @@ internal partial class Program
         var proxyOptions = AccountRateLimiting.ReadTrustedProxyOptions(builder.Configuration);
 
         // Add services to the container
+        builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddControllers()
             .AddJsonOptions(options =>
             {

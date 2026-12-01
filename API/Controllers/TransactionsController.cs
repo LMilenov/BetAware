@@ -2,6 +2,7 @@ using System.Security.Claims;
 using API.Data;
 using API.DTOs.Transactions;
 using API.Entities;
+using API.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,7 @@ namespace API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class TransactionsController(AppDbContext context) : ControllerBase
+public class TransactionsController(AppDbContext context, TimeProvider clock) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> CreateTransaction(CreateTransactionDto transactionDto)
@@ -23,15 +24,17 @@ public class TransactionsController(AppDbContext context) : ControllerBase
             return Unauthorized();
         }
 
+        if (!ValidateTransactionDay(transactionDto))
+        {
+            return ValidationProblem(ModelState);
+        }
+
         var transaction = new GamblingTransaction
         {
             Amount = transactionDto.Amount!.Value,
             Type = transactionDto.Type!.Value,
             Category = transactionDto.Category!.Value,
-            TransactionDate = DateTime.SpecifyKind(
-                transactionDto.TransactionDate,
-                DateTimeKind.Utc
-            ),
+            TransactionDate = TransactionCalendar.ToStoredTimestamp(transactionDto.TransactionDate!.Value),
             Note = transactionDto.GetNormalizedNote(),
 
             UserId = userId,
@@ -49,7 +52,7 @@ public class TransactionsController(AppDbContext context) : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetTransactions(DateTime? startDate, DateTime? endDate)
+    public async Task<IActionResult> GetTransactions([FromQuery] TransactionDateQuery dates)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -58,29 +61,8 @@ public class TransactionsController(AppDbContext context) : ControllerBase
             return Unauthorized();
         }
 
-        var query = context.GamblingTransactions
-            .Where(x => x.UserId == userId)
-            .AsQueryable();
-
-        if (startDate.HasValue)
-        {
-            var startDateUtc = DateTime.SpecifyKind(
-                startDate.Value,
-                DateTimeKind.Utc
-            );
-
-            query = query.Where(x => x.TransactionDate >= startDateUtc);
-        }
-
-        if (endDate.HasValue)
-        {
-            var endDateUtc = DateTime.SpecifyKind(
-                endDate.Value.Date.AddDays(1),
-                DateTimeKind.Utc
-            );
-
-            query = query.Where(x => x.TransactionDate < endDateUtc);
-        }
+        var query = TransactionCalendar.ApplyRange(
+            context.GamblingTransactions.Where(x => x.UserId == userId), dates.Start, dates.End);
 
         var transactions = await query
             .OrderByDescending(x => x.TransactionDate)
@@ -152,13 +134,19 @@ public class TransactionsController(AppDbContext context) : ControllerBase
             return NotFound();
         }
 
+        if (!ValidateTransactionDay(transactionDto))
+        {
+            return ValidationProblem(ModelState);
+        }
+
         transaction.Amount = transactionDto.Amount!.Value;
         transaction.Type = transactionDto.Type!.Value;
         transaction.Category = transactionDto.Category!.Value;
-        transaction.TransactionDate = DateTime.SpecifyKind(
-            transactionDto.TransactionDate,
-            DateTimeKind.Utc
-        );
+        var day = transactionDto.TransactionDate!.Value;
+        if (TransactionCalendar.GetStoredDay(transaction.TransactionDate) != day)
+        {
+            transaction.TransactionDate = TransactionCalendar.ToStoredTimestamp(day);
+        }
         transaction.Note = transactionDto.GetNormalizedNote();
         transaction.UpdatedAt = DateTime.UtcNow;
 
@@ -196,5 +184,24 @@ public class TransactionsController(AppDbContext context) : ControllerBase
         {
             message = "Transaction deleted successfully"
         });
+    }
+
+    private bool ValidateTransactionDay(TransactionWriteDto transaction)
+    {
+        if (!TimeZoneInfo.TryFindSystemTimeZoneById(transaction.TimeZone, out var timeZone) ||
+            (!timeZone.HasIanaId && transaction.TimeZone != "UTC"))
+        {
+            ModelState.AddModelError(nameof(transaction.TimeZone), "Enter a supported IANA time zone.");
+            return false;
+        }
+
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), timeZone).DateTime);
+        if (transaction.TransactionDate > today)
+        {
+            ModelState.AddModelError(nameof(transaction.TransactionDate), "The transaction date cannot be in the future.");
+            return false;
+        }
+
+        return true;
     }
 }

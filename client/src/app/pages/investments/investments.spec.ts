@@ -44,9 +44,9 @@ describe('Investments', () => {
     };
   }
 
-  function render(item: InvestmentPotential): HTMLElement {
+  function render(item: InvestmentPotential, undatedTransactions = 0): HTMLElement {
     getDashboard.mockReset();
-    getDashboard.mockReturnValue(of({ totalLost: item.totalLosses, investmentPotential: [item] }));
+    getDashboard.mockReturnValue(of({ totalLost: item.totalLosses, undatedTransactions, investmentPotential: [item] }));
     TestBed.configureTestingModule({
       imports: [Investments],
       providers: [
@@ -62,10 +62,11 @@ describe('Investments', () => {
   }
 
   it('loads all-time losses without passing Dashboard date filters', () => {
-    const card = render(scenario());
+    const card = render(scenario(), 2);
     expect(getDashboard).toHaveBeenCalledExactlyOnceWith(1);
-    expect(card.closest('main')?.querySelector('.summary-label')?.textContent)
-      .toContain('All-time recorded losses');
+    const summary = card.closest('main')?.querySelector('.summary-copy');
+    expect(summary?.textContent).toContain('All-time recorded losses');
+    expect(summary?.textContent).toContain('Dashboard date filters exclude them.');
   });
 
   it('shows the minimum and exact shortfall for a positive below-minimum budget', () => {

@@ -11,39 +11,14 @@ public class DashboardService(AppDbContext context, IInvestmentsService investme
 {
     public async Task<DashboardDto> GetDashboardAsync(
         string userId,
-        DateTime? startDate = null,
-        DateTime? endDate = null,
+        DateOnly? startDate = null,
+        DateOnly? endDate = null,
         TransactionType? type = null,
         GamblingCategory? category = null,
         int years = 1)
     {
-        var query = context.GamblingTransactions
-            .Where(x => x.UserId == userId)
-            .AsQueryable();
-
-        if (startDate.HasValue)
-        {
-            var startDateUtc = DateTime.SpecifyKind(
-                startDate.Value,
-                DateTimeKind.Utc
-            );
-
-            query = query.Where(
-                x => x.TransactionDate >= startDateUtc
-            );
-        }
-
-        if (endDate.HasValue)
-        {
-            var endDateUtc = DateTime.SpecifyKind(
-                endDate.Value.Date.AddDays(1),
-                DateTimeKind.Utc
-            );
-
-            query = query.Where(
-                x => x.TransactionDate < endDateUtc
-            );
-        }
+        var query = TransactionCalendar.ApplyRange(
+            context.GamblingTransactions.Where(x => x.UserId == userId), startDate, endDate);
 
         if (type.HasValue)
         {
@@ -103,6 +78,7 @@ public class DashboardService(AppDbContext context, IInvestmentsService investme
         return new DashboardDto
         {
             TotalTransactions = transactions.Count,
+            UndatedTransactions = transactions.Count(x => TransactionCalendar.GetStoredDay(x.TransactionDate) is null),
             TotalWon = totalWon,
             TotalLost = totalLost,
             NetResult = totalWon - totalLost,
@@ -127,60 +103,35 @@ public class DashboardService(AppDbContext context, IInvestmentsService investme
         string userId,
         int year)
     {
-        var transactions = await context.GamblingTransactions
-            .Where(x =>
-                x.UserId == userId &&
-                x.TransactionDate.Year == year)
+        var start = new DateOnly(year, 1, 1);
+        var end = new DateOnly(year, 12, 31);
+        var transactions = await TransactionCalendar.ApplyRange(
+                context.GamblingTransactions.Where(x => x.UserId == userId), start, end)
             .ToListAsync();
 
-        return BuildMonthlyStatistics(transactions, new DateTime(year, 1, 1), new DateTime(year, 12, 31));
+        return BuildMonthlyStatistics(transactions, start, end);
     }
 
 
     public async Task<List<CategoryStatisticsDto>> GetCategoryStatisticsAsync(
         string userId,
-        DateTime? startDate = null,
-        DateTime? endDate = null)
+        DateOnly? startDate = null,
+        DateOnly? endDate = null)
     {
-        var query = context.GamblingTransactions
-            .Where(x => x.UserId == userId)
-            .AsQueryable();
-
-        if (startDate.HasValue)
-        {
-            var startDateUtc = DateTime.SpecifyKind(
-                startDate.Value,
-                DateTimeKind.Utc
-            );
-
-            query = query.Where(
-                x => x.TransactionDate >= startDateUtc
-            );
-        }
-
-        if (endDate.HasValue)
-        {
-            var endDateUtc = DateTime.SpecifyKind(
-                endDate.Value.Date.AddDays(1),
-                DateTimeKind.Utc
-            );
-
-            query = query.Where(
-                x => x.TransactionDate < endDateUtc
-            );
-        }
-
-        var transactions = await query.ToListAsync();
+        var transactions = await TransactionCalendar.ApplyRange(
+                context.GamblingTransactions.Where(x => x.UserId == userId), startDate, endDate)
+            .ToListAsync();
 
         return BuildCategoryStatistics(transactions);
     }
 
     private static List<MonthlyStatisticsDto> BuildMonthlyStatistics(
         List<GamblingTransaction> transactions,
-        DateTime? startDate,
-        DateTime? endDate)
+        DateOnly? startDate,
+        DateOnly? endDate)
     {
         var statistics = transactions
+            .Where(x => TransactionCalendar.GetStoredDay(x.TransactionDate) is not null)
             .GroupBy(x => (x.TransactionDate.Year, x.TransactionDate.Month))
             .ToDictionary(group => group.Key, group =>
             {
@@ -201,7 +152,7 @@ public class DashboardService(AppDbContext context, IInvestmentsService investme
             return statistics.OrderBy(entry => entry.Key).Select(entry => entry.Value).ToList();
         }
 
-        var firstMonth = new DateTime(start.Year, start.Month, 1);
+        var firstMonth = new DateOnly(start.Year, start.Month, 1);
         var monthCount = (end.Year - start.Year) * 12 + end.Month - start.Month + 1;
         return Enumerable.Range(0, Math.Max(0, monthCount))
             .Select(offset => firstMonth.AddMonths(offset))

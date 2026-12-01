@@ -7,6 +7,8 @@ public class DashboardDto
 {
     public int TotalTransactions { get; set; }
 
+    public int UndatedTransactions { get; set; }
+
     public decimal TotalWon { get; set; }
 
     public decimal TotalLost { get; set; }

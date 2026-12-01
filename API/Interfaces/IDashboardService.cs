@@ -7,8 +7,8 @@ public interface IDashboardService
 {
     Task<DashboardDto> GetDashboardAsync(
         string userId,
-        DateTime? startDate = null,
-        DateTime? endDate = null,
+        DateOnly? startDate = null,
+        DateOnly? endDate = null,
         TransactionType? type = null,
         GamblingCategory? category = null,
         int years = 1);
@@ -18,7 +18,7 @@ public interface IDashboardService
         int year);
 
     Task<List<CategoryStatisticsDto>> GetCategoryStatisticsAsync(
-    string userId,
-    DateTime? startDate = null,
-    DateTime? endDate = null);
+        string userId,
+        DateOnly? startDate = null,
+        DateOnly? endDate = null);
 }

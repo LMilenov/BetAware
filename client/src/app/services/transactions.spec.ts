@@ -12,7 +12,7 @@ describe('TransactionsService', () => {
     const service = TestBed.inject(TransactionsService);
     const http = TestBed.inject(HttpTestingController);
     const body: CreateTransactionRequest = {
-      amount: 12.34, type: 'Loss', category: 'Casino', transactionDate: '2026-02-15T12:00:00Z', note: null
+      amount: 12.34, type: 'Loss', category: 'Casino', transactionDate: '2026-02-15', timeZone: 'UTC', note: null
     };
 
     service.createTransaction(body).subscribe();

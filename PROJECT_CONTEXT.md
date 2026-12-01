@@ -58,7 +58,7 @@ All returns are illustrative and carry no guarantee. The startup seeder checks f
 
 ## Last development discussion
 
-The user approved identical validation for transaction creation and update, including exact whole-cent amounts, explicit named type and category values, and normalized optional notes. Task 3.4 is implemented and verified locally, and the user approved the local commit.
+The user approved calendar-date semantics for transactions, browser time zones for determining today, and UTC timestamps for technical fields. Task 3.5 is implemented and verified locally, and the user approved the local commit.
 
 ## Known technical issues
 
@@ -69,10 +69,10 @@ The table distinguishes code findings from their potential effects. The local re
 | Login protection | Login uses the Identity lockout flow with five failed attempts and a five-minute lockout for eligible accounts. Lockout and application-level rate limiting passed local regression tests. Production proxy behavior and external protections remain unverified. |
 | Admin bootstrap | Bootstrap is disabled by default. When explicitly enabled it can create the first administrator as a new account within one Serializable transaction. Existing accounts are not promoted. Production membership and configuration have not been verified. |
 | JWT session | New JWTs last 60 minutes by default. Angular validates expiration and clears the local session. Tokens remain readable by JavaScript in localStorage, and logout does not revoke a copied bearer token. A 401 for a request using the current API session clears that local session. |
-| Dashboard filters | The combined response uses the same filtered transactions for summary, month, category, and projection data. The separate Investments page retains an explicitly all-time scope. Date and timezone corrections remain scheduled for Task 3.5. |
+| Dashboard filters | The combined response uses the same filtered transactions for summary, month, category, and projection data. Date filters exclude transactions without a date. The separate Investments page retains an explicitly all-time scope. |
 | Alternatives integration | The UI's static entries are disconnected from the backend catalog. The API response omits fields including ID, currency, image URL, and description that would support integration. |
 | Transaction validation | Task 3.4 validates new writes. Legacy invalid values can still affect reports. Accumulated loss totals can exceed downstream numeric limits even when individual writes are valid. |
-| Dates and time zones | Task 3.5 must cover a missing transaction date, which currently leaves a default `DateTime.MinValue` in transaction write requests. Angular sends a calendar date as noon UTC. The API uses `DateTime.SpecifyKind` to label values as UTC without converting them. Date-only semantics, timezone offsets, and period boundaries need regression coverage. |
+| Dates and time zones | New writes require a supported calendar date. Existing finite timestamps use their UTC day for compatibility. Their original user-selected day cannot be reconstructed if it differed. Existing PostgreSQL infinity values remain undated until corrected through a user edit. |
 | Currency | Users, alternatives, and investment scenarios have currency fields. Transactions carry no currency, and projections perform no conversion. Mixed-currency inputs could yield misleading totals. |
 | Seeders and startup | Startup seeders require a reachable database with the schema already in place. Scenario seeding uses a check-then-insert sequence without a unique name index, so concurrent starts could create duplicates. |
 | Automated testing | The full Angular suite compiles after the Task 3.4 Transactions test setup changes. Only the known root app heading assertion still fails. Dashboard passes with its Task 3.3 test setup. No GitHub Actions workflow was found. |
@@ -158,7 +158,8 @@ The final read-only review compared the five Stage 2 implementation commits with
 - Task 3.1 Minimum Investment Amounts: local implementation and regression testing completed.
 - Task 3.2 Investment Calculation Correctness: local implementation and regression testing completed.
 - Task 3.3 Dashboard Filter Consistency: local implementation and executed regression testing completed.
-- Task 3.4 Transaction Validation: local implementation and regression testing completed. Task 3.5 has not started.
+- Task 3.4 Transaction Validation: local implementation and regression testing completed.
+- Task 3.5 Dates and Time Zones: local implementation and regression testing completed. Task 3.6 has not started.
 
 ### Task 2.1 — completed local implementation and regression testing
 
@@ -236,6 +237,14 @@ The migration was applied only to disposable local databases. Production resourc
 - The backend and Angular production builds succeeded. Results were 61/61 backend, 6/6 targeted Angular, and 61/62 full Angular tests. Both previous Transactions test issues were resolved. The known root app heading assertion remains the only failure. Backend integration tests used the actual HTTP endpoints and isolated disposable PostgreSQL 17 with `EnsureCreated`.
 - The EF model has no pending changes and no additional migration is required. No migrations or changes to existing application records were executed. Preserve the Task 3.1 production migration sequence. Rerun the excluded `ExistingDatabaseBackfillsDefaultsPreservesOtherRowsAndSupportsRollback` and `FreshDatabaseSeedsApprovedDefaultsIdempotently` tests against isolated PostgreSQL during the final Stage 3 review.
 - Legacy invalid transactions can still distort totals, grouping and investment budgets. The per-transaction limit does not cap cumulative totals, which can still exceed decimal aggregate or Alternatives quantity limits. Transaction dates, currency handling, Alternatives calculations and the completed investment, Dashboard and security rules are unchanged. The missing transaction date case remains under Task 3.5.
+
+### Task 3.5 — completed local implementation and regression testing
+
+- Transaction POST and PUT require a calendar `transactionDate` in `YYYY-MM-DD` form. They also accept the exact compatible noon UTC forms `YYYY-MM-DDT12:00:00Z` and `YYYY-MM-DDT12:00:00.000Z`. The latter is the actual serialization of the previous Angular client. Arbitrary timestamps, offsets, impossible, missing, sentinel and future dates return field-level HTTP 400. Date validation uses the server clock in the supplied IANA `timeZone`, with UTC fallback for omitted values. An explicitly invalid zone is rejected. The zone never changes the selected date.
+- The database still stores newly selected days at noon UTC in the existing column. A same-day edit preserves the original stored timestamp. `CreatedAt` and `UpdatedAt` remain server-controlled UTC instants. GET responses retain `transactionDate` and add `transactionDay`. Existing finite timestamps use their UTC day. Both PostgreSQL infinity values return a null `transactionDay` and display as Date unavailable until the user supplies a valid date in the edit form.
+- Transaction listing, Dashboard and Categories use the same validated calendar boundaries. The selected end day is included and reversed or unsupported ranges return HTTP 400. Monthly statistics exclude undated records, retain zero-value months and honor the UTC default or supplied year. Unfiltered totals keep undated records. The combined Dashboard response exposes `undatedTransactions`, and the all-time Investments page explains the difference when applicable. Angular shares the browser calendar helper between Transactions and Dashboard and displays and sorts the canonical day directly.
+- Backend and Angular production builds succeeded. Results were 64/64 executed backend tests, 29/29 targeted Angular tests separately in each of UTC, Europe/Sofia, America/New_York and Asia/Tokyo, and 73/74 full Angular tests. The sole failure was the known App title assertion under Stage 5. Backend tests used isolated infrastructure, including disposable PostgreSQL 17 with `EnsureCreated`. The date suite exercised a New York API process and Tokyo PostgreSQL sessions.
+- The EF model has no pending changes. No schema migration or existing-record backfill is required. Preserve the Task 3.1 production migration sequence and deploy the compatible API before Angular. No migrations were executed and production resources were not accessed. Rerun the excluded `ExistingDatabaseBackfillsDefaultsPreservesOtherRowsAndSupportsRollback` and `FreshDatabaseSeedsApprovedDefaultsIdempotently` tests against isolated PostgreSQL during the final Stage 3 review. The previous transaction validation, currency, security, and investment rules remain in place.
 
 ## Documentation rules
 

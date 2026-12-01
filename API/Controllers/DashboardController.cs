@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using API.DTOs.Dashboard;
+using API.DTOs.Transactions;
 using API.Enums;
 using API.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -10,13 +11,12 @@ namespace API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class DashboardController(IDashboardService dashboardService)
+public class DashboardController(IDashboardService dashboardService, TimeProvider clock)
     : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> GetDashboard(
-        DateTime? startDate,
-        DateTime? endDate,
+        [FromQuery] TransactionDateQuery dates,
         TransactionType? type,
         GamblingCategory? category,
         int years = 1)
@@ -35,8 +35,8 @@ public class DashboardController(IDashboardService dashboardService)
 
         var dashboard = await dashboardService.GetDashboardAsync(
             userId,
-            startDate,
-            endDate,
+            dates.Start,
+            dates.End,
             type,
             category,
             years
@@ -61,15 +61,13 @@ public class DashboardController(IDashboardService dashboardService)
         }
 
         var statistics =
-            await dashboardService.GetMonthlyStatisticsAsync(userId, year ?? DateTime.UtcNow.Year);
+            await dashboardService.GetMonthlyStatisticsAsync(userId, year ?? clock.GetUtcNow().Year);
 
         return Ok(statistics);
     }
 
     [HttpGet("categories")]
-    public async Task<IActionResult> GetCategoryStatistics(
-    DateTime? startDate,
-    DateTime? endDate)
+    public async Task<IActionResult> GetCategoryStatistics([FromQuery] TransactionDateQuery dates)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -81,8 +79,8 @@ public class DashboardController(IDashboardService dashboardService)
         var statistics =
             await dashboardService.GetCategoryStatisticsAsync(
                 userId,
-                startDate,
-                endDate
+                dates.Start,
+                dates.End
             );
 
         return Ok(statistics);
