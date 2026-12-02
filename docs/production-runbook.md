@@ -1,5 +1,9 @@
 # BetAware production runbook
 
+## Current production baseline
+
+The owner confirmed both Render services Live at `c3d5d34688034e197bcb0216763d01d63b35f514`, with After CI Checks Pass enabled. The API deployed automatically and uses `/health/live` as its Render health path. Angular required **Deploy latest commit**. No Build Filters were configured per owner confirmation, and the cause of the missed automatic deployment is unconfirmed. Verify Angular automation during the next legitimate frontend release. The [release record](stage-6-release.md#production-completion-record) distinguishes public checks, owner confirmations and remaining operational items.
+
 ## Startup and configuration
 
 Deployment topology: Render Docker web service for the API, Render static site for Angular, and Neon PostgreSQL. The Docker process runs as the built-in .NET non-root user and receives termination signals directly. Render supplies `PORT` or the image uses 10000. The static build uses Node.js 24, `npm ci`, `npm run build` from `client` and publishes `dist/client/browser` relative to that directory. Preserve the SPA rewrite to `/index.html`.
@@ -15,7 +19,7 @@ The application checks investment defaults before listening and fails with a saf
 | `GET /health/live` | 200 with `Healthy` | Still 200 if the process responds |
 | `GET /health/ready` | 200 with `Healthy` | 503 with `Unhealthy` |
 
-Both are anonymous and uncacheable. Readiness issues a bounded `SELECT 1`. Observe cold-start behavior and do not create external keep-alive traffic. After the candidate is Live and the path exists, open the API service in Render, select **Settings → Health Checks → Edit**, set `/health/live`, then **Save Changes**, only after separate authorization. Use a manual `/health/ready` check as a release gate. Render also checks running instances and may restart them after sustained failures. Using liveness avoids restart cycles during a Neon outage. If the team later selects readiness for traffic routing, first verify cold connections, the five-second host deadline and behavior during a controlled outage. [Render health checks](https://render.com/docs/health-checks)
+Both are anonymous and uncacheable. Readiness issues a bounded `SELECT 1`. Both returned HTTP 200 and `Healthy` during the production review. Observe cold-start behavior and do not create external keep-alive traffic. After the candidate is Live and the path exists, open the API service in Render, select **Settings → Health Checks → Edit**, set `/health/live`, then **Save Changes**, only after separate authorization. Use a manual `/health/ready` check as a release gate. Render also checks running instances and may restart them after sustained failures. Using liveness avoids restart cycles during a Neon outage. If the team later selects readiness for traffic routing, first verify cold connections, the five-second host deadline and behavior during a controlled outage. [Render health checks](https://render.com/docs/health-checks)
 
 Check Render deploy events and startup logs before debugging the client. For a failed API request, use the public trace ID to find the completion and error events. Record the route template, status and exception type. Do not copy raw tokens, transaction data or connection values into logs or tickets. Check whether Neon is available and whether the schema and runtime revision match. Investigate configuration mismatches by checking presence and format rather than printing values.
 
@@ -45,7 +49,7 @@ These counts confirm membership and eligibility. Use the existing bootstrap sett
 
 ## Angular static-site headers
 
-After separate approval, open the Angular static site in Render Dashboard and add the following HTTP headers with path `/*`. Verify root and direct SPA route responses before enabling CSP enforcement. [Render static-site headers](https://render.com/docs/static-site-headers)
+The four frontend headers and enforcing CSP are active at path `/*` on the Stage 6 release. The owner tested report-only before enforcement and confirmed 9/9 browser checks after the switch. Public HTTP closeout verified the root and direct SPA responses. Use the rollout guidance below for future policy changes. [Render static-site headers](https://render.com/docs/static-site-headers)
 
 | Header | Value | Rollout |
 |---|---|---|
@@ -60,7 +64,7 @@ After separate approval, open the Angular static site in Render Dashboard and ad
 default-src 'none'; script-src 'self'; script-src-attr 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self'; style-src-elem 'self' 'unsafe-inline'; style-src-attr 'none'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://betaware-api.onrender.com; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; object-src 'none'
 ```
 
-Angular adds inline style elements, so the exception applies only to style elements. The script attribute hash authorizes the exact generated `this.media='all'` stylesheet activation handler. Verify this hash again after an Angular builder change. The optimized local bundle requests font files from `fonts.gstatic.com`. Before enforcement check the actual Render HTML, external CSS/font dependencies, all route bundles and header values. The test enforced the policy locally on the production bundle, served the API's actual HTTPS origin through a loopback TLS gateway, and sent no requests to the production API. Keep other provider HSTS settings unchanged until independently verified. If an updated bundle violates CSP, revert CSP to report-only and keep the other headers while investigating.
+Angular adds inline style elements, so the exception applies only to style elements. The script attribute hash authorizes the exact generated `this.media='all'` stylesheet activation handler. Recalculate SHA-256 over the exact served `onload` attribute after Angular builder updates or other changes that affect generated HTML or CSS loading. Verify the generated and publicly served value before enforcement. If it changes or disappears, adjust the hash entry and rehearse the revised policy in Report-Only. Asset filename hashes do not identify this handler. The optimized local bundle requests font files from `fonts.gstatic.com`. Before enforcement check the actual Render HTML, external CSS/font dependencies, all route bundles and header values. The test enforced the policy locally on the production bundle, served the API's actual HTTPS origin through a loopback TLS gateway, and sent no requests to the production API. Keep other provider HSTS settings unchanged until independently verified. If an updated bundle violates CSP, revert CSP to report-only and keep the other headers while investigating.
 
 ## Database recovery and rollback
 

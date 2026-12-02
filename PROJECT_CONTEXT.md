@@ -27,7 +27,7 @@ BetAware is a portfolio and feedback application with limited usage. Push comple
 
 ## Production deployment
 
-The following settings come from previous development sessions. The local review confirmed the API Dockerfile and the Angular production API URL. Current Render and Neon settings, service health, and production migration state have not been independently rechecked.
+Both Render services are Live at `c3d5d34688034e197bcb0216763d01d63b35f514` per user confirmation. Both retain After CI Checks Pass. The API health check path is `/health/live`. Hosting and database details below reflect the documented deployment configuration. Production database state was not queried for this closeout.
 
 | Component | Historical configuration |
 |---|---|
@@ -58,7 +58,7 @@ All returns are illustrative and carry no guarantee. The startup seeder checks f
 
 ## Last development discussion
 
-Stage 3 remains production-verified at `6bc7414` with 19/19 manual smoke tests and Auto-Deploy set to On Commit. The user approved Task 4.3. All three Stage 4 tasks are implemented and verified locally. The final local review is recorded below. On 2026-12-02 the user confirmed Stage 4 deployment, catalog population and 21 production smoke checks. The user approved Stage 5 integration, and the merge into main completed locally. Production verification remains pending.
+The user confirmed Stage 6 deployment and completion of the agreed production verification scope on December 2, 2026. All six roadmap stages are complete. Ongoing operational follow-ups are recorded in the [Stage 6 completion record](docs/stage-6-release.md#production-completion-record).
 
 ## Known technical issues
 
@@ -115,6 +115,8 @@ Status: All six tasks and the final local regression review are complete. The us
 
 ### Stage 4 — Alternatives Integration
 
+Status: completed and production-verified within the tested scope at `a86a605`.
+
 - Replace static Angular catalog data
 - Integrate the existing backend API
 - Synchronize DTO models
@@ -136,7 +138,7 @@ Status: completed and production-verified within the scope of the user-confirmed
 
 ### Stage 6 — Production Hardening
 
-Status: local implementation and the documented local verification are complete on `stage-6-production-hardening`. Hosted CI, production release and provider verification remain pending separate approval. See [Stage 6 progress](docs/stage-6-progress.md) and [the baseline audit](docs/stage-6-audit.md).
+Status: completed and production-verified within the agreed scope at `c3d5d34`. See [production completion](docs/stage-6-release.md#production-completion-record) and [ongoing operations](docs/production-runbook.md).
 
 - Health checks
 - Logging
@@ -425,13 +427,21 @@ Full Previous/Next traversal with more than 20 records, the HTTP 400 response in
 
 The approved hardening work includes API liveness/readiness, safe correlated diagnostics, HS512 startup validation, HTTP headers, explicit-proxy enforcement, non-root Docker, serialized investment seeding, and local/CI documentation. Backend 110/110 passed with isolated PostgreSQL, including both existing migration tests. Angular passed 113/113, and 43/43 passed in UTC, Europe/Sofia, America/New_York and Asia/Tokyo separately. Debug, Release, publish, the Angular production build, Linux amd64 Docker runtime, and local browser verification passed. EF Core found no pending model changes. The permanent index remains deferred.
 
-The final verified application-code revision is `7b8cc9b35e9d7b6f1c31f842a979112988bd55ef`. Earlier candidate `ef29c59` already contains the HTTP 413 correction from ancestor `2dec96b`. The final rebuild, full suites and browser/container verification were repeated from the clean application revision. Trivy scanned the exact Linux amd64 image and found 35 medium and 5 low Ubuntu package findings, with no fixes reported. The scanned .NET manifests and production-only npm audit reported no findings. The full npm tree still reports 11 development-tool entries without a supported targeted update. Tablet Transactions overflow was fixed and verified at five viewport widths. The documented Angular security headers and CSP were tested locally with the production bundle and a loopback TLS gateway. Stage 6 remains unpublished. See the [engineering results](docs/stage-6-engineering.md) and [controlled release plan](docs/stage-6-release.md). Preserve all previously documented production follow-ups.
+The final verified application-code revision is `7b8cc9b35e9d7b6f1c31f842a979112988bd55ef`. Earlier candidate `ef29c59` already contains the HTTP 413 correction from ancestor `2dec96b`. The final rebuild, full suites and browser/container verification were repeated from the clean application revision. Trivy scanned the exact Linux amd64 image and found 35 medium and 5 low Ubuntu package findings, with no fixes reported. The scanned .NET manifests and production-only npm audit reported no findings. The full npm tree still reports 11 development-tool entries without a supported targeted update. Tablet Transactions overflow was fixed and verified at five viewport widths. The documented Angular security headers and CSP were tested locally with the production bundle and a loopback TLS gateway. Stage 6 was still unpublished at this local checkpoint. See the [engineering results](docs/stage-6-engineering.md) and [controlled release plan](docs/stage-6-release.md). Preserve all previously documented production follow-ups.
 
 ### Stage 6 CI release checkpoint
 
 CI correction `a00ba91` moves `BETAWARE_TEST_POSTGRES_PORT` into the environment of the Backend test and EF model steps. The original job-level context was invalid. The dynamically mapped PostgreSQL port uses the string property `job.services.postgres.ports['5432']`. Official actionlint 1.7.12 reproduced the original context error and passed the corrected workflow. All run blocks passed Bash syntax checks. The local Backend run against disposable PostgreSQL passed 110/110 with zero skipped, including both migration cases and persisted Identity integration. Debug and Release builds passed without warnings, Release publish succeeded, and EF Core found no pending model changes. Application code remains at `7b8cc9b`.
 
 The owner approved automatic Render deployment after successful CI checks and reported that both services are configured for it. The production startup compatibility gate and hosted CI results must be confirmed separately before recording release completion. Existing dependency advisories and production verification follow-ups remain recorded.
+
+### Stage 6 and overall project completion
+
+All six approved stages are complete within their documented scope. The Stage 6 release is `c3d5d34688034e197bcb0216763d01d63b35f514`. Both hosted jobs succeeded. The API deployed automatically, and Angular was deployed manually and became Live on December 2, 2026 at 15:34 according to the owner-reported Render Events screenshot. The public Angular build matched all 16 JS/CSS assets, and the owner confirmed the tablet fix at 768 px. Both health endpoints returned HTTP 200 with `Healthy`.
+
+The owner confirmed **20/21** production smoke checks with no reported failures, and **9/9** checks after CSP enforcement. The public HTTP verification confirmed the four frontend security headers, the exact enforcement policy and its HTML handler hash. The multi-page production pagination case remains unverified and passed locally. Physical mobile date-picker behavior, actual ingress and rate-limit partition separation, deliberate production lockout and independent verification of existing production Admin membership remain outside the completed verification scope. Keep After CI Checks Pass and observe Angular automation during the next legitimate frontend release. The exact Render-built image remains outside the local Trivy scan.
+
+The project has a separated Angular, ASP.NET Core and PostgreSQL architecture, explicit Identity and authorization controls, bounded health probes, structured diagnostics, a non-root runtime and reproducible verification. Cursor pagination and Dashboard query changes reduce work on bounded paths. Benchmark measurements remain local and the permanent index is deferred. Pinned CI actions, operating and rollback instructions, and the disclosed advisory and deployment follow-ups make the engineering work reviewable as a portfolio project. Routine dependency review, provider monitoring and release verification continue after roadmap completion.
 
 ## Documentation rules
 

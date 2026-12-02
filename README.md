@@ -79,7 +79,7 @@ npm run build -- --configuration production
 
 For the full backend suite, start a disposable local PostgreSQL 17 server with a `postgres` user accessible without credentials only from loopback, and set `BETAWARE_TEST_POSTGRES_PORT` to its port. The relevant tests create their own databases and exercise existing migrations. Never set the variable to the port of a shared or production server.
 
-The GitHub Actions CI definition verifies .NET builds, tests, EF model consistency and Release publish, plus Angular tests, timezone cases and the production build. Render rollout is managed separately. [Production runbook](docs/production-runbook.md) · [Stage 6 release plan](docs/stage-6-release.md)
+The six-stage engineering roadmap is complete within its documented scope. Both Render services are Live at `c3d5d34`. The two GitHub Actions jobs passed for that revision. The API deployed automatically after CI, and Angular was deployed manually. Both services retain **After CI Checks Pass**. Angular automatic deployment is an operational follow-up for the next legitimate frontend release. [Production runbook](docs/production-runbook.md) · [Stage 6 completion record](docs/stage-6-release.md#production-completion-record)
 
 ## Security and known limitations
 

@@ -8,15 +8,15 @@ Base: `32af0aebc721f416bc57cc37d2aa4585d2ed6ff2`. Local branch: `stage-6-product
 | 6.2 | Add independently testable liveness and bounded PostgreSQL readiness | Verified 4/4 against actual pipeline, isolated PostgreSQL and a local stalled socket. See health checkpoint below. |
 | 6.3 | Add safe correlated error and request diagnostics | Verified 7/7 combined health and diagnostics tests. See logging checkpoint below. |
 | 6.4 | Review and tighten security controls without changing JWT architecture | JWT, HTTP and CORS controls verified. Dependency and provider decisions remain open. |
-| 6.5 | Verify proxy trust and endpoint rate limiting | Local gates passed. Production ingress verification pending. |
+| 6.5 | Verify proxy trust and endpoint rate limiting | Local gates passed. Live ingress and independent partitions remain operational follow-ups. |
 | 6.6 | Harden runtime image and verify container behavior | Final Linux amd64 build and runtime rehearsal passed on Apple Silicon. |
 | 6.7 | Verify serialized seed behavior and recovery without schema edits | Verified 108/108 including fresh and existing schema, rollback and concurrent defaults. |
-| 6.8 | Add pinned CI with PostgreSQL and frontend verification | Workflow implemented and local equivalents passed. Hosted CI awaits authorization to push. |
+| 6.8 | Add pinned CI with PostgreSQL and frontend verification | Backend and Frontend succeeded on hosted CI for the deployed SHA. |
 | 6.9 | Review tracked artifacts and history and write portfolio and operational docs | Completed. See repository and documentation checkpoint. |
 | 6.10 | Full local verification and review | Local gates passed, including Trivy and the final pre-release browser checks. |
-| 6.11 | Prepare controlled release and rollback | Prepared. Awaiting separate approval for integration and rollout. |
+| 6.11 | Prepare controlled release and rollback | Deployed and verified within the agreed production scope. |
 
-Keep production data, infrastructure configuration, main and the Stage 5 branch untouched. Use isolated PostgreSQL for migrations and release rehearsals. Do not push. Record source commits in subsequent checkpoints.
+The checkpoint entries below preserve the pre-release sequence. The agreed release was subsequently integrated and pushed. This completion record stays local. Use isolated PostgreSQL for migrations and release rehearsals.
 
 ## 6.2 Health checkpoint (21a8f59)
 
@@ -81,3 +81,7 @@ The [runbook](production-runbook.md) has exact static-site header values and saf
 CI correction `a00ba91` moves `BETAWARE_TEST_POSTGRES_PORT` into the environment of the Backend test and EF model steps. The original job-level context was invalid. The dynamically mapped PostgreSQL port uses the string property `job.services.postgres.ports['5432']`. Official actionlint 1.7.12 reproduced the original context error and passed the corrected workflow. All run blocks passed Bash syntax checks. The local Backend run against disposable PostgreSQL passed 110/110 with zero skipped, including both migration cases and persisted Identity integration. Debug and Release builds passed without warnings, Release publish succeeded, and EF Core found no pending model changes. Application code remains at `7b8cc9b`.
 
 The owner approved automatic Render deployment after successful CI checks and reported that both services are configured for it. The production startup compatibility gate and hosted CI results must be confirmed separately before recording release completion. Existing dependency advisories and production verification follow-ups remain recorded.
+
+## Production closeout
+
+Stage 6 and the six-stage roadmap are complete within the agreed scope. Both Render services are Live at `c3d5d34688034e197bcb0216763d01d63b35f514` and the hosted Backend and Frontend jobs succeeded. The owner confirmed 20/21 production smoke checks with zero failures and 9/9 checks after CSP enforcement. Public response verification confirmed the exact enforcing policy and the handler hash. The [release record](stage-6-release.md#production-completion-record) preserves the Angular manual deploy evidence, accepted verification gaps and remaining operational work.

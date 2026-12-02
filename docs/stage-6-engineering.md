@@ -14,7 +14,7 @@ Baseline: `32af0aebc721f416bc57cc37d2aa4585d2ed6ff2`. Review the [baseline audit
 | Real API and database | Registration, login, anonymous 401, Admin 403/authorized catalog write, 413 request limit, filtered pages, Dashboard at 24 months and 400 for 25, Alternatives exact EUR, protected data and safe 500 on a locally isolated outage. |
 | Browser | Chrome with disposable accounts and PostgreSQL. Registration, login, protected route, CRUD, date/category filters, Previous/Next, charts, six icon mappings, single catalog GET, investment cards and cross-tab logout. Ran the unmodified Angular production bundle with enforcing CSP and the production API hostname mapped to a loopback TLS gateway. Verified 390, 768, 820, 1024 and 1440 px. |
 | Docker | Final Linux amd64 image built and ran under Apple Silicon emulation. UID 1654, PID 1, non-default PORT, authentication, healthy and degraded probes, and graceful SIGTERM exit 0 verified. |
-| CI | Workflow YAML parsed locally, official action SHAs checked, and equivalent CI commands passed. Hosted CI has no run yet. |
+| CI | Workflow YAML parsed locally, official action SHAs checked, and equivalent CI commands passed. Hosted CI was verified separately on the integrated release. |
 | Diff and scope | No change to migrations, model, backend NuGet manifest or deployment configuration. The pre-release Angular source change is limited to the approved Transactions CSS fix. Whitespace checks passed for the full diff with CRLF preserved. |
 
 ## Security and operational decisions
@@ -39,7 +39,7 @@ Three tracked Finder metadata files were removed from Git tracking. A targeted l
 
 - **Medium, production verification pending:** trusted Render ingress, live per-client quota behavior, real PostgreSQL-backed production lockout and membership/configuration verification. Local trusted proxy and persisted Identity checks passed.
 - **Low, resolved:** the Transactions heading wraps within its content width at tablet sizes. Browser checks cover five viewport widths and scrollable table actions.
-- **Low, verification limit:** Chrome viewport emulation does not cover a physical mobile device, and private provider dashboards and production logs were not queried. Checking the release in Render and GitHub remains mandatory.
+- **Low, verification limit:** Chrome viewport emulation does not cover a physical mobile device, and private provider dashboards and production logs were not queried. The owner confirmed Render deployment and GitHub status was independently checked for the release SHA.
 
 ## Revision provenance
 
@@ -103,3 +103,11 @@ Chrome ran the production bundle under the exact enforcing policy in the [runboo
 CI correction `a00ba91` moves `BETAWARE_TEST_POSTGRES_PORT` into the environment of the Backend test and EF model steps. The original job-level context was invalid. The dynamically mapped PostgreSQL port uses the string property `job.services.postgres.ports['5432']`. Official actionlint 1.7.12 reproduced the original context error and passed the corrected workflow. All run blocks passed Bash syntax checks. The local Backend run against disposable PostgreSQL passed 110/110 with zero skipped, including both migration cases and persisted Identity integration. Debug and Release builds passed without warnings, Release publish succeeded, and EF Core found no pending model changes. Application code remains at `7b8cc9b`.
 
 The owner approved automatic Render deployment after successful CI checks and reported that both services are configured for it. The production startup compatibility gate and hosted CI results must be confirmed separately before recording release completion. Existing dependency advisories and production verification follow-ups remain recorded.
+
+## Production evidence and operational limits
+
+The verified application revision remains `7b8cc9b35e9d7b6f1c31f842a979112988bd55ef`. The production release is `c3d5d34688034e197bcb0216763d01d63b35f514`. The [hosted Backend and Frontend jobs](https://github.com/LMilenov/BetAware/actions/runs/46888082111) succeeded. Their detailed logs returned HTTP 403, so the recorded 110/110 Backend, 113/113 Angular and 43/43 in each timezone are local counts. PostgreSQL integration and migration verification, Debug and Release builds with no warnings or errors, publish, EF model consistency, Angular production build, end-to-end flows and Linux amd64 runtime were verified locally. The container ran without root, handled the database outage probes and stopped gracefully. Actionlint also passed.
+
+The owner confirmed production smoke 20/21 with no reported failures and enforcing CSP 9/9. Public JS/CSS matched the verified build across all 16 assets. Separate public HTTP checks confirmed the enforcing policy and recomputed the handler hash. Multi-page pagination, physical mobile date-picker behavior, actual ingress and per-client rate-limit separation, production lockout, and current Admin membership remain outside independent production verification. Angular auto-deployment remains an operational follow-up for the next legitimate release.
+
+The local Trivy result was 0 Critical, 0 High, 35 Medium and 5 Low. The exact Render-built image was not independently scanned. The npm development audit showed one High and ten Moderate affected entries without an established compatible correction. Production-only npm and NuGet audits returned no advisories at verification time. The permanent transaction index remains deferred. Local benchmark timings do not characterize production latency. See the [production completion record](stage-6-release.md#production-completion-record).

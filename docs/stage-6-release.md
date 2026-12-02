@@ -1,12 +1,33 @@
 # Stage 6 controlled release
 
-**Status:** local pre-release checks complete. Integration, publishing, provider changes and production verification require separate approval.
+**Status:** Stage 6 is complete within the agreed production verification scope. Both Render services are Live at `c3d5d34688034e197bcb0216763d01d63b35f514` per user confirmation. Remaining items are operational follow-ups.
 
-- Verified application-code candidate: `7b8cc9b35e9d7b6f1c31f842a979112988bd55ef`. Subsequent documentation-only commits are release records. Use the exact integrated main SHA for both CI jobs and both Render services.
-- Last known good production revision: `68fcc416cc4b39b85494eba2a92c26eeda94d59d`.
+- Verified application-code candidate: `7b8cc9b35e9d7b6f1c31f842a979112988bd55ef`. The integrated production SHA adds the approved CI fix and release documentation. The completion record is documentation-only and remains local.
+- Previous rollback revision: `68fcc416cc4b39b85494eba2a92c26eeda94d59d`.
 - No migration, schema change, permanent index, dependency exception beyond the documented Angular tooling, or planned catalog or credential changes.
 - Trivy completed the local Linux amd64 scan. See [engineering results](stage-6-engineering.md) for the exact image index, runtime manifest, DB date and findings. Review findings again if Render uses a different base digest or advisories change.
-- GitHub workflow syntax and equivalent local steps passed. The first hosted run remains pending.
+- GitHub-hosted Backend and Frontend jobs succeeded for the deployed SHA. Detailed logs returned HTTP 403, so exact hosted test counts were unavailable. [GitHub CI run](https://github.com/LMilenov/BetAware/actions/runs/46888082111)
+
+## Production completion record
+
+On December 2, 2026, the owner confirmed both Render services Live at `c3d5d34688034e197bcb0216763d01d63b35f514`. The API deployed automatically after CI. Angular became Live at 15:34 as shown in the owner-reported Render Events screenshot, following **Deploy latest commit**. The screenshot records the previous `68fcc41` deployment as automatic and shows no skipped or failed automatic event for `c3d5d34`. The owner confirmed no Build Filters are configured and both services retain **After CI Checks Pass**. The reason Angular needed a manual deployment remains unconfirmed. Verify Angular Auto-Deploy during the next legitimate frontend release.
+
+The public asset comparison matched all 16 Angular JS/CSS files byte for byte with the verified build. The owner visually confirmed the Transactions tablet correction at 768 px. Both API health endpoints returned HTTP 200 with `Healthy`, and the owner configured Render Health Check Path to `/health/live`. Public checks also confirmed anonymous 401 with Bearer, expected CORS behavior and a safe empty 404 response.
+
+| Owner-confirmed production smoke group | Passed |
+|---|---:|
+| Authentication | 3/3 |
+| Transactions | 6/7 |
+| Dashboard | 5/5 |
+| Alternatives and Investments | 3/3 |
+| Technical checks | 3/3 |
+| **Total** | **20/21** |
+
+There were zero reported failures. Multi-page pagination is the single unverified production case and passed the local end-to-end test. Physical mobile date-picker behavior also remains outside the verified scope.
+
+The owner enabled the four frontend security headers and initially used CSP in Report-Only. After switching to enforcement with the same tested policy, the owner confirmed **9/9** clean browser checks: login, Dashboard and charts, Transactions, Alternatives and six icons, Investments, fonts and visual design, API requests, no CSP violations, and logout. Anonymous public HTTP checks of `/`, `/login` and `/transactions` independently confirmed the exact enforcing policy and the four headers. The recalculated stylesheet handler hash was `sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc=`. The report-only header was absent on those responses. [CSP policy and maintenance](production-runbook.md#angular-static-site-headers)
+
+Production ingress and independent rate-limit partitions remain unverified. Production lockout was not deliberately triggered, and existing production Admin membership was not independently reverified during Stage 6. The exact Render-built image was not independently scanned. See the [engineering results](stage-6-engineering.md) for the local container and dependency findings. These follow-ups remain operational work.
 
 ## Pre-push compatibility gate
 
