@@ -130,7 +130,7 @@ h1 {
 
 .investments-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(260px, calc(50% - 9px))), 1fr));
   gap: 18px;
 }
 
@@ -176,6 +176,18 @@ h1 {
   color: #aeb9b2;
   font-size: 11px;
   white-space: nowrap;
+}
+
+.scenario-badge:focus-visible {
+  outline: 2px solid #4ade80;
+  outline-offset: 3px;
+}
+
+.card-description {
+  color: #aeb9b2;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0 0 14px;
 }
 
 .investment-card h3 {
@@ -243,6 +255,7 @@ h1 {
 }
 
 .metric-row strong.positive { color: #4ade80; }
+.metric-row strong.negative { color: #fca5a5; }
 
 .scenario-note {
   margin-top: 14px;
@@ -314,10 +327,6 @@ h1 {
   margin-top: 36px;
   color: #718078;
   font-size: 11px;
-}
-
-@media (max-width: 900px) {
-  .investments-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 700px) {

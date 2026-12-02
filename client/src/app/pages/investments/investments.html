@@ -38,14 +38,13 @@
         <p class="summary-label">All-time recorded losses</p>
 
         <h2>
-          {{ (displayedBudget() ?? dashboard()?.totalLost ?? 0) | eurAmount }}
+          {{ (data()?.budget ?? '0.00') | eurAmount }}
         </h2>
 
         <p>
-          Explore illustrative scenarios showing how regular saving
-          and investing could contribute to future goals.
+          Explore how the same hypothetical budget changes across investment scenarios and time horizons.
         </p>
-        @if (dashboard()?.undatedTransactions) {
+        @if (data()?.undatedTransactions) {
         <p>All-time figures include transactions without a date. Dashboard date filters exclude them.</p>
         }
       </div>
@@ -54,11 +53,11 @@
     <div class="section-heading">
       <div>
         <h2>Investment scenarios</h2>
-        <p>Each illustrative scenario uses the same recorded loss amount independently.</p>
+        <p>Each scenario independently illustrates how the same amount of recorded gambling losses could have been allocated over time.</p>
       </div>
     </div>
 
-    @if ((dashboard()?.investmentPotential?.length ?? 0) === 0) {
+    @if (cards().length === 0) {
     <section class="empty-state">
       <div class="empty-icon">◇</div>
       <h2>No investment scenarios available</h2>
@@ -70,21 +69,35 @@
     </section>
     } @else {
     <section class="investments-grid">
-      @for (
-      scenario of dashboard()?.investmentPotential ?? [];
-      track scenario.investmentScenarioId
-      ) {
+      @for (card of cards(); track card.item.id) {
       <article class="investment-card">
         <div class="card-heading">
-          <div class="investment-icon">↗</div>
-          <span class="scenario-badge">
-            {{ scenario.years }}-year scenario
-          </span>
+          <div class="investment-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <path [attr.d]="card.icon" />
+            </svg>
+          </div>
+          <select class="scenario-badge"
+                  [attr.aria-label]="'Investment period for ' + card.item.name"
+                  [value]="card.years"
+                  (change)="selectYears(card.item.id, $any($event.target).value)">
+            @for (years of data()?.horizons ?? []; track years) {
+            <option [value]="years" [selected]="card.years === years">{{ years }} {{ years === 1 ? 'year' : 'years' }}</option>
+            }
+          </select>
         </div>
 
-        <h3>{{ scenario.investmentName }}</h3>
+        <h3>{{ card.item.name }}</h3>
+        @if (card.item.description) {
+        <p class="card-description">{{ card.item.description }}</p>
+        }
+        @if (card.item.risk) {
+        <p class="card-description">{{ card.item.risk }}</p>
+        }
 
-        @if (scenario.currency === currencyCode && scenario.isAvailable && scenario.presentation; as presentation) {
+        @let scenario = card.projection;
+        @if (scenario && scenario.currency === currencyCode && scenario.isAvailable && scenario.presentation; as presentation) {
         <div class="primary-metric">
           <span>Estimated future value</span>
           <strong>
@@ -113,7 +126,8 @@
 
           <div class="metric-row">
             <span>Estimated profit</span>
-            <strong [class.positive]="scenario.estimatedProfit > 0">
+            <strong [class.positive]="presentation.estimatedProfit !== '0.00' && !presentation.estimatedProfit.startsWith('-')"
+                    [class.negative]="presentation.estimatedProfit.startsWith('-')">
               {{ presentation.estimatedProfit | eurAmount }}
             </strong>
           </div>
@@ -126,7 +140,7 @@
           </div>
 
           <div class="metric-row">
-            <span>Annual return assumption</span>
+            <span>Assumed annual return</span>
             <strong>
               {{ scenario.annualReturnRate | number:'1.1-2' }}%
             </strong>
@@ -159,9 +173,9 @@
     }
 
     <p class="disclaimer">
-      Investment values are estimates based on the configured
-      scenarios and assumptions. Actual returns may be lower,
-      including negative, and are not guaranteed.
+      These projections are illustrative scenarios based on assumed annual returns. Actual returns may vary,
+      and losses are possible. Taxes, fees, inflation and currency fluctuations are not included.
+      This information is educational and does not constitute financial advice.
     </p>
     }
 

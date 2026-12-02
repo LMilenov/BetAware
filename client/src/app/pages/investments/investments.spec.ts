@@ -1,12 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
-import { vi } from 'vitest';
-import { Dashboard, InvestmentPotential, InvestmentProjectionPresentation } from '../../services/dashboard';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { InvestmentPotential, InvestmentProjectionPresentation } from '../../services/dashboard';
 import { Investments } from './investments';
 
 describe('Investments', () => {
-  const getDashboard = vi.fn();
+  const horizons = [1, 5, 10, 25, 50];
   function presentation(overrides: Partial<InvestmentProjectionPresentation> = {}): InvestmentProjectionPresentation {
     return {
       budget: '5.00',
@@ -45,29 +45,80 @@ describe('Investments', () => {
     };
   }
 
-  function render(item: InvestmentPotential, undatedTransactions = 0): HTMLElement {
-    getDashboard.mockReset();
-    getDashboard.mockReturnValue(of({ totalLost: item.totalLosses, undatedTransactions, investmentPotential: [item] }));
+  function setup() {
     TestBed.configureTestingModule({
       imports: [Investments],
-      providers: [
-        provideRouter([]),
-        { provide: Dashboard, useValue: {
-          getDashboard,
-        } },
-      ],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
+    const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(Investments);
+    fixture.detectChanges();
+    const request = http.expectOne(req => req.method === 'GET' && req.url.endsWith('/investments/horizons'));
+    expect(request.request.params.keys()).toEqual([]);
+    return { fixture, http, request };
+  }
+
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+  function render(item: InvestmentPotential, undatedTransactions = 0): HTMLElement {
+    const { fixture, request } = setup();
+    request.flush({
+      budget: item.currency === 'EUR' ? item.presentation?.budget ?? '0.00' : '5.00',
+      currency: 'EUR', undatedTransactions, horizons,
+      scenarios: [{ id: item.investmentScenarioId, name: item.investmentName, projections: [item] }],
+    });
     fixture.detectChanges();
     return fixture.nativeElement.querySelector('.investment-card');
   }
 
-  it('loads all-time losses without passing Dashboard date filters', () => {
+  it('loads one investment snapshot without Dashboard date filters', () => {
     const card = render(scenario(), 2);
-    expect(getDashboard).toHaveBeenCalledExactlyOnceWith(1);
     const summary = card.closest('main')?.querySelector('.summary-copy');
     expect(summary?.textContent).toContain('All-time recorded losses');
     expect(summary?.textContent).toContain('Dashboard date filters exclude them.');
+  });
+
+  it('changes the projections independently by ID with no additional requests', () => {
+    const { fixture, http, request } = setup();
+    expect(fixture.nativeElement.textContent).toContain('Loading investment scenarios');
+    const names = ['Emergency Savings', 'Savings Account', 'Government Bonds', 'Global ETF',
+      'S&P 500', 'Gold', 'NASDAQ-100', 'Real Estate ETF (REIT)'];
+    request.flush({
+      budget: '1,000.00', currency: 'EUR', undatedTransactions: 0, horizons,
+      scenarios: names.map((name, index) => ({
+        id: 100 - index, name, description: 'Risk information', risk: null,
+        projections: horizons.map(years => scenario({
+          investmentScenarioId: 100 - index, investmentName: name, years,
+          presentation: presentation({ estimatedValue: years === 50 ? '9,007,199,254,740,993.01' : years + '.00' })
+        })),
+      })),
+    });
+    fixture.detectChanges();
+    const cards: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.investment-card'));
+    expect(cards.map(card => card.querySelector('h3')?.textContent)).toEqual(names);
+    const selects = cards.map(card => card.querySelector('select')!);
+    expect(selects.map(select => select.value)).toEqual(names.map(() => '1'));
+    expect(Array.from(selects[4].options, option => option.value)).toEqual(horizons.map(String));
+    expect(selects[4].getAttribute('aria-label')).toBe('Investment period for S&P 500');
+    expect(new Set(cards.slice(4).map(card => card.querySelector('svg path')?.getAttribute('d'))).size).toBe(4);
+    for (const [index, years] of [[4, '25'], [5, '10'], [6, '50'], [4, '5'], [5, '5'], [4, '25']] as const) {
+      selects[index].value = years;
+      selects[index].dispatchEvent(new Event('change'));
+    }
+    fixture.detectChanges();
+    expect(selects.map(select => select.value)).toEqual(['1', '1', '1', '1', '25', '5', '50', '1']);
+    expect(cards[4].querySelector('.primary-metric')?.textContent).toContain('25.00 EUR');
+    expect(cards[6].querySelector('.primary-metric')?.textContent).toContain('9,007,199,254,740,993.01 EUR');
+    expect(fixture.nativeElement.textContent).toContain('does not constitute financial advice');
+    http.expectNone(() => true);
+  });
+
+  it('shows a safe error when the endpoint fails', () => {
+    const { fixture, request } = setup();
+    request.flush({ message: 'internal detail' }, { status: 500, statusText: 'Failure' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain('Unable to load investment data');
+    expect(fixture.nativeElement.textContent).not.toContain('internal detail');
   });
 
   it('shows the minimum and exact shortfall for a positive below-minimum budget', () => {
