@@ -49,6 +49,18 @@ describe('Transactions form', () => {
     }
   }
 
+  function expectPage(pageSize = 20, cursor?: string, category?: string) {
+    return http.expectOne(request => request.method === 'GET' &&
+      request.url === `${apiUrl}/page` &&
+      request.params.get('pageSize') === String(pageSize) &&
+      request.params.get('cursor') === (cursor ?? null) &&
+      request.params.get('category') === (category ?? null));
+  }
+
+  function flushPage(items: Transaction[], previousCursor: string | null = null, nextCursor: string | null = null) {
+    expectPage().flush({ items, pageSize: 20, previousCursor, nextCursor });
+  }
+
   beforeEach(async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 1, 16, 12));
@@ -60,7 +72,7 @@ describe('Transactions form', () => {
     fixture = TestBed.createComponent(Transactions);
     page = fixture.nativeElement;
     fixture.detectChanges();
-    http.expectOne({ method: 'GET', url: apiUrl }).flush([record]);
+    flushPage([record]);
     await fixture.whenStable();
     fixture.detectChanges();
   });
@@ -116,7 +128,7 @@ describe('Transactions form', () => {
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
       });
       request.flush({ message: 'Saved' });
-      http.expectOne({ method: 'GET', url: apiUrl }).flush([record]);
+      flushPage([record]);
     });
   }
 
@@ -127,7 +139,7 @@ describe('Transactions form', () => {
     const request = http.expectOne({ method: 'POST', url: apiUrl });
     expect(request.request.body.amount).toBe(expected);
     request.flush({ message: 'Saved' });
-    http.expectOne({ method: 'GET', url: apiUrl }).flush([record]);
+    flushPage([record]);
   });
 
   it('displays API errors by field, preserves data and allows a corrected edit', async () => {
@@ -165,7 +177,7 @@ describe('Transactions form', () => {
     const retry = http.expectOne({ method: 'PUT', url });
     expect(retry.request.body).toMatchObject({ amount: 15.25, note: 'Corrected note', transactionDate: '2026-02-14' });
     retry.flush({ message: 'Saved' });
-    http.expectOne({ method: 'GET', url: apiUrl }).flush([record]);
+    flushPage([record]);
     fixture.detectChanges();
     expect(page.querySelector('form')).toBeNull();
   });
@@ -186,16 +198,16 @@ describe('Transactions form', () => {
     const request = http.expectOne({ method: 'POST', url: apiUrl });
     expect(request.request.body.transactionDate).toBe('2024-02-29');
     request.flush({ message: 'Saved' });
-    http.expectOne({ method: 'GET', url: apiUrl }).flush([record]);
+    flushPage([record]);
   });
 
-  it('sorts and edits canonical days, placing undated records last in either direction', async () => {
-    page.querySelector<HTMLButtonElement>('button.refresh-button')!.click();
-    http.expectOne({ method: 'GET', url: apiUrl }).flush([
-      { ...record, id: 21, transactionDate: '9999-12-31T23:59:59Z', transactionDay: null },
+  it('renders server order and edits canonical days and undated records', async () => {
+    navigation('↻ Refresh').click();
+    flushPage([
       record,
       { ...record, id: 1, transactionDate: '2026-02-15T23:45:00Z', transactionDay: '2026-02-15', note: 'Same day' },
-      { ...record, id: 3, transactionDate: '2026-01-31T23:45:00Z', transactionDay: '2026-01-31' }
+      { ...record, id: 3, transactionDate: '2026-01-31T23:45:00Z', transactionDay: '2026-01-31' },
+      { ...record, id: 21, transactionDate: '9999-12-31T23:59:59Z', transactionDay: null }
     ]);
     fixture.detectChanges();
 
@@ -204,11 +216,7 @@ describe('Transactions form', () => {
     const rows = (): HTMLTableRowElement[] => [...page.querySelectorAll<HTMLTableRowElement>('tbody tr')];
     expect(dates()).toEqual(['15 Feb 2026', '15 Feb 2026', '31 Jan 2026', 'Date unavailable']);
     expect(rows()[0].textContent).toContain('Previous note');
-    enter('transaction-sort', 'date-asc');
-    expect(dates()).toEqual(['31 Jan 2026', '15 Feb 2026', '15 Feb 2026', 'Date unavailable']);
-    expect(rows()[1].textContent).toContain('Same day');
-
-    rows()[0].querySelector<HTMLButtonElement>('button.edit-button')!.click();
+    rows()[2].querySelector<HTMLButtonElement>('button.edit-button')!.click();
     fixture.detectChanges();
     await fixture.whenStable();
     expect(field('transactionDate').value).toBe('2026-01-31');
@@ -227,6 +235,80 @@ describe('Transactions form', () => {
     const repair = http.expectOne({ method: 'PUT', url: `${apiUrl}/21` });
     expect(repair.request.body.transactionDate).toBe('2026-01-31');
     repair.flush({ message: 'Saved' });
-    http.expectOne({ method: 'GET', url: apiUrl }).flush([record]);
+    flushPage([record]);
+  });
+  function navigation(label: string): HTMLButtonElement {
+    return [...page.querySelectorAll<HTMLButtonElement>('button')]
+      .find(button => button.textContent?.trim() === label)!;
+  }
+
+  it('navigates both ways and recovers from an empty cursor page', () => {
+    expect(navigation('Previous').disabled).toBe(true);
+    expect(navigation('Next').disabled).toBe(true);
+    navigation('↻ Refresh').click();
+    flushPage([record], null, 'next');
+    fixture.detectChanges();
+    navigation('Next').click();
+    expectPage(20, 'next').flush({ items: [record], pageSize: 20, previousCursor: 'prev', nextCursor: null });
+    fixture.detectChanges();
+    expect(navigation('Next').disabled).toBe(true);
+    navigation('Previous').click();
+    expectPage(20, 'prev').flush({ items: [], pageSize: 20, previousCursor: null, nextCursor: null });
+    flushPage([]);
+    fixture.detectChanges();
+    expect(page.textContent).toContain('No transactions yet');
+    expect(navigation('Previous').disabled).toBe(true);
+  });
+
+  it('resets the cursor on size or category changes and cancels obsolete loads', () => {
+    navigation('↻ Refresh').click();
+    flushPage([record], null, 'next');
+    fixture.detectChanges();
+    navigation('Next').click();
+    const obsolete = expectPage(20, 'next');
+    enter('transaction-page-size', '50');
+    expect(obsolete.cancelled).toBe(true);
+    const sized = expectPage(50);
+    const casino = [...page.querySelectorAll<HTMLButtonElement>('button.filter-chip')]
+      .find(button => button.textContent?.includes('Casino'))!;
+    casino.click();
+    expect(sized.cancelled).toBe(true);
+    const pending = expectPage(50, undefined, 'Casino');
+    fixture.destroy();
+    expect(pending.cancelled).toBe(true);
+  });
+
+  it('recovers invalid cursors and reports a 401 without requesting the legacy list', () => {
+    navigation('↻ Refresh').click();
+    flushPage([record], null, 'invalid');
+    fixture.detectChanges();
+    navigation('Next').click();
+    expectPage(20, 'invalid').flush({ errors: { cursor: ['Invalid cursor'] } },
+      { status: 400, statusText: 'Bad Request' });
+    expectPage().flush(null, { status: 401, statusText: 'Unauthorized' });
+    fixture.detectChanges();
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain('Please log in');
+    http.expectNone({ method: 'GET', url: apiUrl });
+  });
+  it('refreshes the first page after deleting the final displayed transaction', () => {
+    page.querySelector<HTMLButtonElement>('button.delete-button')!.click();
+    fixture.detectChanges();
+    page.querySelector<HTMLButtonElement>('button.confirm-delete-button')!.click();
+    http.expectOne({ method: 'DELETE', url: `${apiUrl}/${record.id}` }).flush({ message: 'Deleted' });
+    flushPage([]);
+    fixture.detectChanges();
+    expect(page.textContent).toContain('No transactions yet');
+  });
+
+  it('offers a fresh retry after a page request fails', () => {
+    navigation('↻ Refresh').click();
+    expectPage().flush(null, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain('Unable to load transactions');
+    navigation('Retry').click();
+    flushPage([record]);
+    fixture.detectChanges();
+    expect(page.querySelector('[role="alert"]')).toBeNull();
+    expect(page.querySelector('tbody')?.textContent).toContain('EUR');
   });
 });

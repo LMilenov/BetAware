@@ -64,23 +64,99 @@ public class TransactionsController(AppDbContext context, TimeProvider clock) : 
         var query = TransactionCalendar.ApplyRange(
             context.GamblingTransactions.Where(x => x.UserId == userId), dates.Start, dates.End);
 
-        var transactions = await query
-            .OrderByDescending(x => x.TransactionDate)
-            .Select(x => new TransactionDto
-            {
-                Id = x.Id,
-                Amount = x.Amount,
-                Type = x.Type,
-                Category = x.Category,
-                TransactionDate = x.TransactionDate,
-                Note = x.Note,
-                CreatedAt = x.CreatedAt,
-                UpdatedAt = x.UpdatedAt
-            })
-            .ToListAsync();
+        var transactions = await SelectTransactions(query.OrderByDescending(x => x.TransactionDate)).ToListAsync();
 
         return Ok(transactions);
     }
+
+    [HttpGet("page")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> GetPage(
+        [FromQuery] TransactionDateQuery dates, string? category, string? cursor,
+        int pageSize = 20, CancellationToken cancellationToken = default)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Unauthorized();
+        }
+
+        if (pageSize is not (20 or 50 or 100))
+        {
+            ModelState.AddModelError(nameof(pageSize), "Select a page size of 20, 50, or 100.");
+            return ValidationProblem(ModelState);
+        }
+
+        API.Enums.GamblingCategory? categoryFilter = null;
+        if (category is not null)
+        {
+            if (!Enum.TryParse<API.Enums.GamblingCategory>(category, true, out var selected) ||
+                !string.Equals(selected.ToString(), category, StringComparison.OrdinalIgnoreCase) ||
+                !Enum.IsDefined(selected))
+            {
+                ModelState.AddModelError(nameof(category), "Select a valid transaction category.");
+                return ValidationProblem(ModelState);
+            }
+            category = selected.ToString();
+            categoryFilter = selected;
+        }
+
+        var scope = TransactionPageCursor.CreateScope(userId, dates, category, pageSize);
+        var anchor = cursor is null ? null : TransactionPageCursor.Decode(cursor, scope);
+        if (Request.Query.ContainsKey(nameof(cursor)) && anchor is null)
+        {
+            ModelState.AddModelError(nameof(cursor), "The cursor is invalid for this transaction list.");
+            return ValidationProblem(ModelState);
+        }
+
+        var previous = anchor?.IsPrevious == true;
+        IQueryable<GamblingTransaction> source = context.GamblingTransactions;
+        if (anchor is not null)
+        {
+            // PostgreSQL can seek on both sort keys using a single row comparison.
+            source = previous
+                ? context.GamblingTransactions.FromSql($"""SELECT * FROM "GamblingTransactions" WHERE ("TransactionDate", "Id") > ({anchor.Date}, {anchor.Id})""")
+                : context.GamblingTransactions.FromSql($"""SELECT * FROM "GamblingTransactions" WHERE ("TransactionDate", "Id") < ({anchor.Date}, {anchor.Id})""");
+        }
+        var query = TransactionCalendar.ApplyRange(source.Where(x => x.UserId == userId), dates.Start, dates.End);
+        if (categoryFilter is { } filter)
+        {
+            query = query.Where(x => x.Category == filter);
+        }
+
+        var ordered = previous
+            ? query.OrderBy(x => x.TransactionDate).ThenBy(x => x.Id)
+            : query.OrderByDescending(x => x.TransactionDate).ThenByDescending(x => x.Id);
+        var rows = await SelectTransactions(ordered.Take(pageSize + 1)).ToListAsync(cancellationToken);
+        var hasMore = rows.Count > pageSize;
+        if (hasMore)
+        {
+            rows.RemoveAt(pageSize);
+        }
+        if (previous)
+        {
+            rows.Reverse();
+        }
+
+        var previousCursor = rows.Count > 0 && (previous ? hasMore : anchor is not null)
+            ? TransactionPageCursor.Encode(rows[0], scope, "previous") : null;
+        var nextCursor = rows.Count > 0 && (previous ? anchor is not null : hasMore)
+            ? TransactionPageCursor.Encode(rows[^1], scope, "next") : null;
+        return Ok(new TransactionPageDto(rows, pageSize, previousCursor, nextCursor));
+    }
+
+    private static IQueryable<TransactionDto> SelectTransactions(IQueryable<GamblingTransaction> query) =>
+        query.Select(x => new TransactionDto
+        {
+            Id = x.Id,
+            Amount = x.Amount,
+            Type = x.Type,
+            Category = x.Category,
+            TransactionDate = x.TransactionDate,
+            Note = x.Note,
+            CreatedAt = x.CreatedAt,
+            UpdatedAt = x.UpdatedAt
+        });
 
     [HttpGet("{id}")]
     public async Task<IActionResult> GetTransaction(int id)

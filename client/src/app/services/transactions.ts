@@ -1,6 +1,6 @@
 
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
@@ -15,6 +15,13 @@ export interface Transaction {
   note: string | null;
   createdAt: string;
   updatedAt: string | null;
+}
+
+export interface TransactionPage {
+  items: Transaction[];
+  pageSize: number;
+  previousCursor: string | null;
+  nextCursor: string | null;
 }
 
 export interface CreateTransactionRequest {
@@ -36,6 +43,17 @@ export class TransactionsService {
 
   getTransactions(): Observable<Transaction[]> {
     return this.http.get<Transaction[]>(this.apiUrl);
+  }
+
+  getPage(pageSize: number, category: string, cursor?: string): Observable<TransactionPage> {
+    let params = new HttpParams().set('pageSize', pageSize);
+    if (category !== 'All') {
+      params = params.set('category', category);
+    }
+    if (cursor) {
+      params = params.set('cursor', cursor);
+    }
+    return this.http.get<TransactionPage>(`${this.apiUrl}/page`, { params });
   }
 
   createTransaction(
