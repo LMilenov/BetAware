@@ -75,3 +75,7 @@ For an application regression, pause Auto-Deploy before changing versions. On a 
 ## CI
 
 GitHub Actions runs on PRs to main, pushes to main and manual dispatch with read-only repository permissions. Verify both jobs on the candidate SHA before any production deployment. Render **On Commit** does not wait for CI. For Stage 6 the release owner approved and confirmed **After CI Checks Pass** on both connected Render services. Complete the production compatibility gate before push and require successful hosted Backend and Frontend checks on the exact release SHA. If it is unavailable, keep manual deploy behind a verified SHA. Require backend and frontend checks on main if the GitHub plan supports it. [Render CI integration](https://render.com/docs/deploys#integrating-with-ci)
+
+## v1.1 investment release
+
+The local v1.1 candidate retains the Stage 6 policy and the exact Angular stylesheet handler hash. Recheck the actual served HTML and assets after deployment. The additive endpoint needs an API-first rollout because the v1.1 client relies on it. Keep After CI Checks Pass and confirm each provider deployment independently. The expansion uses a separately approved data-only PostgreSQL transaction with exact database targeting and an insert journal, and requires no migration. [v1.1 release, preflight and rollback](v1.1-investment-release.md)

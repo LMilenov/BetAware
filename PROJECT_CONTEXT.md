@@ -443,6 +443,14 @@ The owner confirmed **20/21** production smoke checks with no reported failures,
 
 The project has a separated Angular, ASP.NET Core and PostgreSQL architecture, explicit Identity and authorization controls, bounded health probes, structured diagnostics, a non-root runtime and reproducible verification. Cursor pagination and Dashboard query changes reduce work on bounded paths. Benchmark measurements remain local and the permanent index is deferred. Pinned CI actions, operating and rollback instructions, and the disclosed advisory and deployment follow-ups make the engineering work reviewable as a portfolio project. Routine dependency review, provider monitoring and release verification continue after roadmap completion.
 
+## BetAware v1.1 — Investment Expansion
+
+The v1.1 expansion is locally verified on `feature/investment-expansion` at application revision `3d9cdc7e6da4c30c677d041073508bd4171ad3c5`. The original engineering roadmap and production status are preserved. Eight catalog scenarios and five independent card horizons use a single authenticated API response, decimal server calculations and exact EUR strings. The four original catalog definitions and legacy API contracts remain compatible. The new S&P 500, Gold, NASDAQ-100 and listed REIT rates are provisional educational assumptions awaiting production approval.
+
+Backend tests passed 115/115 with isolated PostgreSQL, including both existing migration cases. Angular passed 115/115 and 43/43 in each of four timezones. Debug, Release, publish, Angular production build, local browser, Linux amd64 Docker and CSP compatibility checks passed. The EF model has no pending changes. No migration or permanent index was added. Stage 6 advisories and production verification follow-ups remain open as documented.
+
+The production branch and catalog are unchanged. The reviewed data scripts preserve existing rows and require explicit approval before execution. The release plan recommends gated API-first and Angular cutovers while retaining After CI Checks Pass. [Engineering and results](docs/v1.1-investment-engineering.md) · [Assumptions](docs/v1.1-investment-assumptions.md) · [Release and rollback](docs/v1.1-investment-release.md)
+
 ## Documentation rules
 
 - Maintain this file as the persistent project context and update it after completed and approved development tasks.

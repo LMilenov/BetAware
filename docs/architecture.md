@@ -33,3 +33,7 @@ The API uses one scoped EF Core context per normal request. Reporting, investmen
 - Identity bootstrap is disabled by default. When approved and enabled it may create only the first administrator. Default investment startup data is provisioned in a serialized transaction independent of catalog data.
 
 Render terminates HTTPS. The API container listens on the Render port. The static host and API have different origins. LocalStorage is the current client persistence mechanism, so client-side script execution remains a security boundary. [Production runbook](production-runbook.md)
+
+## v1.1 investment horizons
+
+The local v1.1 candidate adds `GET /api/investments/horizons`. One authenticated-user PostgreSQL aggregate and one active catalog read provide the inputs for the existing decimal calculator. Every scenario shares the same budget snapshot. The response includes 1-, 5-, 10-, 25- and 50-year projections and exact EUR presentation values. The Angular route keeps selection by stable scenario ID and chooses among server values locally. The Dashboard and existing Investments endpoints retain their contracts. [Engineering design and measurements](v1.1-investment-engineering.md)

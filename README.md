@@ -81,6 +81,10 @@ For the full backend suite, start a disposable local PostgreSQL 17 server with a
 
 The six-stage engineering roadmap is complete within its documented scope. Both Render services are Live at `c3d5d34`. The two GitHub Actions jobs passed for that revision. The API deployed automatically after CI, and Angular was deployed manually. Both services retain **After CI Checks Pass**. Angular automatic deployment is an operational follow-up for the next legitimate frontend release. [Production runbook](docs/production-runbook.md) · [Stage 6 completion record](docs/stage-6-release.md#production-completion-record)
 
+## BetAware v1.1 development
+
+The `feature/investment-expansion` branch adds eight independent scenarios with selectable 1-, 5-, 10-, 25- and 50-year horizons. The calculations and exact EUR presentation come from the API. In Development, set `InvestmentCatalog__SeedExpansion=true` to initialize the eight approved local examples in the configured disposable database. Production still runs the Stage 6 release and requires separate approval before publication or catalog updates. [Engineering](docs/v1.1-investment-engineering.md) · [Assumptions](docs/v1.1-investment-assumptions.md) · [Release plan](docs/v1.1-investment-release.md)
+
 ## Security and known limitations
 
 Bearer tokens are stored in browser localStorage and remain accessible to JavaScript on the frontend origin. Administrator bootstrap is opt-in. The API accepts forwarded client IPs only from explicitly trusted proxies or networks. Provider ingress and the resulting production rate-limit partitioning require controlled verification. There is no permanent pagination index added by Stage 5 or 6. The current deployment may experience free-tier cold starts.
