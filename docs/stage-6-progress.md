@@ -4,7 +4,7 @@ Base: `32af0aebc721f416bc57cc37d2aa4585d2ed6ff2`. Local branch: `stage-6-product
 
 | Step | Objective and sequence | Status / next action |
 |---|---|---|
-| 6.1 | Audit startup, security, database, client, deployment, tests and repository against existing contracts | Baseline findings recorded in [the audit](stage-6-audit.md). Continue dependency and history verification before release. |
+| 6.1 | Audit startup, security, database, client, deployment, tests and repository against existing contracts | Completed baseline audit (2ee00e0) and reviewed dependency and version history. See [the audit](stage-6-audit.md). |
 | 6.2 | Add independently testable liveness and bounded PostgreSQL readiness | Verified 4/4 against actual pipeline, isolated PostgreSQL and a local stalled socket. See health checkpoint below. |
 | 6.3 | Add safe correlated error and request diagnostics | Verified 7/7 combined health and diagnostics tests. See logging checkpoint below. |
 | 6.4 | Review and tighten security controls without changing JWT architecture | JWT, HTTP and CORS controls verified. Dependency and provider decisions remain open. |
@@ -13,8 +13,8 @@ Base: `32af0aebc721f416bc57cc37d2aa4585d2ed6ff2`. Local branch: `stage-6-product
 | 6.7 | Verify serialized seed behavior and recovery without schema edits | Verified 108/108 including fresh and existing schema, rollback and concurrent defaults. |
 | 6.8 | Add pinned CI with PostgreSQL and frontend verification | Workflow implemented and local equivalents passed. Hosted CI awaits authorization to push. |
 | 6.9 | Review tracked artifacts and history and write portfolio and operational docs | Completed. See repository and documentation checkpoint. |
-| 6.10 | Full local verification and review | Pending. Debug, Release, publish, Docker, dependency scans, browser journeys and timezones. |
-| 6.11 | Prepare controlled release and rollback | Pending. Record exact candidate and production gates. |
+| 6.10 | Full local verification and review | Local gates passed. Docker CVE scanning requires authentication. See final verification. |
+| 6.11 | Prepare controlled release and rollback | Prepared. Awaiting separate approval for integration and rollout. |
 
 Keep production data, infrastructure configuration, main and the Stage 5 branch untouched. Use isolated PostgreSQL for migrations and release rehearsals. Do not push. Record source commits in subsequent checkpoints.
 
@@ -58,6 +58,12 @@ NuGet reported no direct or transitive advisories. npm initially identified 20 a
 
 `.github/workflows/ci.yml` defines two read-only jobs for main and PRs, plus manual dispatch. The three official Actions are pinned to verified release commit SHAs. The backend uses PostgreSQL 17 in an ephemeral job service. The frontend uses Node 24, the npm lockfile and timezone checks for UTC, Europe/Sofia, New York and Tokyo. YAML was parsed locally and equivalent build, test, publish and model commands passed. Hosted CI has no run yet because publishing requires separate approval. Render currently deploys On Commit. Use manual deploy for the first release and consider CI-gated Auto-Deploy after verifying provider capability and the first hosted result. Next: finalize release criteria.
 
-## 6.6 Docker checkpoint
+## 6.6 Docker checkpoint (ef29c59)
 
 `Dockerfile` and `.dockerignore` restrict the build context to API sources and exclude local secrets and outputs. The final Linux amd64 image built and ran on Apple Silicon through Docker Desktop emulation. UID 1654, `dotnet` PID 1 and a non-default PORT were verified. With a private disposable PostgreSQL container, registration, JWT login, protected API, liveness and readiness worked. Stopping PostgreSQL left liveness at 200 and readiness at 503. SIGTERM reached .NET and exited 0. No production service was accessed. Scan status is recorded in the engineering report. Next: release documentation.
+
+## Final verification and continuation
+
+Verified code candidate: `ef29c59597b3f44734011f77aab87a2bef970f99`. Both Debug and Release builds passed without warnings, backend 110/110 including both isolated migration cases, Angular 113/113, 43/43 in each of four timezones, Release publish, Angular production build and no pending EF model changes. The final image and real Kestrel/PostgreSQL/Chrome journeys passed. At 768 px the existing Transactions page is 824 px wide in both the baseline and current client. The date controls fit. Reviewed representative screenshots using only synthetic data. Docker Scout required authorization and did not report advisory results. See [engineering results](stage-6-engineering.md) and [the controlled release plan](stage-6-release.md).
+
+No production services, data or settings were accessed or changed. Next authorized action is review of the proposed release strategy. Hosted CI, production checks and image CVE assessment remain open.

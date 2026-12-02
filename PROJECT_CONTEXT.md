@@ -136,7 +136,7 @@ Status: completed and production-verified within the scope of the user-confirmed
 
 ### Stage 6 — Production Hardening
 
-Status: local implementation approved and tracked on `stage-6-production-hardening`. Production release, provider changes and production verification require separate approval. See [Stage 6 progress](docs/stage-6-progress.md) and [the baseline audit](docs/stage-6-audit.md).
+Status: local implementation and the documented local verification are complete on `stage-6-production-hardening`. Hosted CI, production release and provider verification remain pending separate approval. See [Stage 6 progress](docs/stage-6-progress.md) and [the baseline audit](docs/stage-6-audit.md).
 
 - Health checks
 - Logging
@@ -420,6 +420,12 @@ The latest backend and expanded timezone runs were recorded for the UI follow-up
 The initial production smoke result was **22/26**, with zero reported failures and four initially unverified. The user confirmed **23/23** for the subsequent UI smoke run: Transactions 9/9, Dashboard 8/8 and Regression and Design 6/6. The supplied screenshot showed the frontend rejecting a 25-inclusive-month range with the expected message. The user confirmed correct 24-month behavior and all five final checks at the deployed revision. The [release record](docs/stage-5-release.md) lists all five and distinguishes local API verification from production evidence.
 
 Full Previous/Next traversal with more than 20 records, the HTTP 400 response in production for an excessive Dashboard range, and the native date picker on a physical mobile device were not verified in production. These are verification limits rather than reported failures. The corresponding pagination and API scenarios passed locally. Benchmark timings describe local workloads. At this Stage 5 checkpoint, Stage 6 implementation still required separate approval.
+
+### Stage 6 local verification
+
+The approved hardening work includes API liveness/readiness, safe correlated diagnostics, HS512 startup validation, HTTP headers, explicit-proxy enforcement, non-root Docker, serialized investment seeding, and local/CI documentation. Backend 110/110 passed with isolated PostgreSQL, including both existing migration tests. Angular passed 113/113, and 43/43 passed in UTC, Europe/Sofia, America/New_York and Asia/Tokyo separately. Debug, Release, publish, the Angular production build, Linux amd64 Docker runtime, and local browser verification passed. EF Core found no pending model changes. The permanent index remains deferred.
+
+The reviewed code candidate is `ef29c59597b3f44734011f77aab87a2bef970f99`. Stage 6 is unpublished. Docker CVE scanning requires an authenticated tool. Production-only npm and NuGet audits returned no advisories; remaining npm advisories affect development tools. Existing tablet Transactions overflow was reproduced against both the base and candidate. See the [engineering results](docs/stage-6-engineering.md) and [controlled release plan](docs/stage-6-release.md). Preserve all previously documented production follow-ups.
 
 ## Documentation rules
 
