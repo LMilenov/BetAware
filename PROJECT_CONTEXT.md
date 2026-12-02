@@ -393,6 +393,14 @@ The permanent composite transaction index is deferred given the current producti
 
 Render Auto-Deploy is On Commit for both services per user confirmation. The user accepted the temporary API/client version mismatch risk. A new client can encounter a paging error while the prior API is still live. The [Stage 5 release plan](docs/stage-5-release.md) records the deployment checks and rollback. Live revisions and mandatory production smoke tests remain pending verification.
 
+### Stage 5 production baseline and approved UI follow-up
+
+The user confirmed both production services Live at `1c4660c09165d08d63f950b7b292a360d98bd790` and Auto-Deploy On Commit. Reported smoke results for that revision were **22/26 passed, zero reported failures and four unverified checks**. The account used for testing had only two transactions, limiting production Previous/Next coverage.
+
+The user approved adding Transactions date filters, a 24-month preset and custom Dashboard ranges, and removing the UI PREVIEW badge. Transactions applies optional inclusive dates server-side with category and cursor scope, preserves dates across pagination and CRUD, and clears both dates and category while retaining page size. Dashboard preserves the default 12 months and 3/6/12 presets. Reset returns to 12 months. A custom range uses both dates and at most 24 inclusive calendar months. The combined Dashboard response drives totals and both charts. The monthly chart uses year/month identity and reduces label density on longer ranges while preserving all points. Backend contracts, the schema, investment calculations and authentication behavior retain their existing semantics. The optional index remains deferred.
+
+Local verification passed with 92/92 backend tests, including the two existing migration tests in isolated PostgreSQL, 112/112 Angular tests, and 43/43 targeted tests in each of UTC, Europe/Sofia, America/New_York and Asia/Tokyo. All production builds and the .NET Release publish passed, with no pending EF model changes. Local Kestrel/PostgreSQL and Chrome verified filtered pagination, CRUD, Dashboard bounds and charts, and Alternatives. Desktop 1440 × 1000 and mobile-width 390 × 844 captures were visually checked. The updated revision awaits production smoke verification. See [Stage 5 engineering results](docs/stage-5-engineering.md) and [release checklist](docs/stage-5-release.md).
+
 ## Documentation rules
 
 - Maintain this file as the persistent project context and update it after completed and approved development tasks.

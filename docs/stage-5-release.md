@@ -19,3 +19,15 @@
 ## Rollback
 
 If rollback is approved, coordinate or pause Auto-Deploy before changing either service so it cannot reapply the failed release. Restore the Stage 4 client at a86a605 before reverting the API. Confirm the previous bundle is actually served and test an already-open new tab after a reload. Stage 4 clients retain access to the legacy transaction array. If the problem is client-specific, the Stage 5 API can remain during diagnosis. Roll back Dashboard range or exact presentation by restoring the verified application version. No schema change is included here. Preserve user data and journal any disposable records used for verification.
+
+## Stage 5 UI follow-up
+
+The user confirmed production revision 1c4660c on both services with Auto-Deploy On Commit. Baseline smoke status is 22/26 passed, zero reported failures and four unverified. The two-record account could only cover the single-page state. The updated UI awaits independent production smoke confirmation. No migration or permanent index is part of this follow-up.
+
+1. After Auto-Deploy, verify both services show the final pushed revision. Open a freshly loaded tab and check login, protected navigation and normal error states.
+2. On desktop and mobile, apply Transactions start only, end only and both dates. Verify both boundaries are included, category combines with dates and reversed dates show validation before a request. Clear should reset dates and category while retaining page size. Inspect loading, empty and error states.
+3. With an approved fixture containing more than 20 records, verify Previous/Next under date and category filters. Change category and size and verify cursor reset. Create, edit and delete appropriate test records and verify filters remain applied. Where only two production records are available, record multi-page navigation as unverified. Do not populate production with synthetic transactions for this follow-up.
+4. Verify Dashboard's 3/6/12/24 presets and default, Custom field visibility, selected-period text and Reset. Apply a valid partial range spanning 24 calendar months and reject a 25-month range before a UI request. The API should still return 400 for 25. Check that overview, monthly points and categories use the same result and that UI PREVIEW is absent.
+5. Spot-check Investments all-time behavior and Alternatives items, quantities, exact EUR and one catalog GET. Record the revision and the outcome of each check.
+
+If rollback is approved, coordinate Auto-Deploy and restore Angular at 1c4660c first. Verify Transactions, Dashboard and Alternatives after a fresh load. Roll back API only if troubleshooting identifies an API release problem. No schema rollback is needed. The earlier Stage 5 rollback section covers a separate rollback of the complete Stage 5 release to Stage 4.
