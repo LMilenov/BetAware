@@ -427,6 +427,12 @@ The approved hardening work includes API liveness/readiness, safe correlated dia
 
 The final verified application-code revision is `7b8cc9b35e9d7b6f1c31f842a979112988bd55ef`. Earlier candidate `ef29c59` already contains the HTTP 413 correction from ancestor `2dec96b`. The final rebuild, full suites and browser/container verification were repeated from the clean application revision. Trivy scanned the exact Linux amd64 image and found 35 medium and 5 low Ubuntu package findings, with no fixes reported. The scanned .NET manifests and production-only npm audit reported no findings. The full npm tree still reports 11 development-tool entries without a supported targeted update. Tablet Transactions overflow was fixed and verified at five viewport widths. The documented Angular security headers and CSP were tested locally with the production bundle and a loopback TLS gateway. Stage 6 remains unpublished. See the [engineering results](docs/stage-6-engineering.md) and [controlled release plan](docs/stage-6-release.md). Preserve all previously documented production follow-ups.
 
+### Stage 6 CI release checkpoint
+
+CI correction `a00ba91` moves `BETAWARE_TEST_POSTGRES_PORT` into the environment of the Backend test and EF model steps. The original job-level context was invalid. The dynamically mapped PostgreSQL port uses the string property `job.services.postgres.ports['5432']`. Official actionlint 1.7.12 reproduced the original context error and passed the corrected workflow. All run blocks passed Bash syntax checks. The local Backend run against disposable PostgreSQL passed 110/110 with zero skipped, including both migration cases and persisted Identity integration. Debug and Release builds passed without warnings, Release publish succeeded, and EF Core found no pending model changes. Application code remains at `7b8cc9b`.
+
+The owner approved automatic Render deployment after successful CI checks and reported that both services are configured for it. The production startup compatibility gate and hosted CI results must be confirmed separately before recording release completion. Existing dependency advisories and production verification follow-ups remain recorded.
+
 ## Documentation rules
 
 - Maintain this file as the persistent project context and update it after completed and approved development tasks.

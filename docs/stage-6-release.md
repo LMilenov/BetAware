@@ -8,10 +8,22 @@
 - Trivy completed the local Linux amd64 scan. See [engineering results](stage-6-engineering.md) for the exact image index, runtime manifest, DB date and findings. Review findings again if Render uses a different base digest or advisories change.
 - GitHub workflow syntax and equivalent local steps passed. The first hosted run remains pending.
 
-## Preflight and CI after approval
+## Pre-push compatibility gate
 
-1. **Release owner in Render:** for each linked service, open **Settings → Auto-Deploy**, select **Off**, save and confirm both services still show the Stage 5 revision. Check the rollback choice, expected environment and recovery window without copying secret values. If either service is still on On Commit, stop before push. [Render deployment settings](https://render.com/docs/deploys)
-2. **Approved Git operator:** verify the actual remote SHA and a clean tree. With the expected ancestry below, fast-forward local main. Stop if remote main changes or fast-forward fails. Keep the Stage 5 and 6 branches.
+The release owner confirmed both Render services are configured for **After CI Checks Pass**. The approved strategy is automatic deployment of both services after the two CI jobs succeed for the same pushed SHA. The services can finish deployment independently. The older Angular uses the same API routes and contracts, and the candidate Angular changes only the Transactions heading layout in application source. Both API revisions use HS512 and honor Render's `PORT` or the default 10000. No schema or data migration is required.
+
+Before integrating or pushing, confirm both services are still Live at the expected Stage 5 revision and the following existing API settings are compatible. Record only the confirmation, never secret values.
+
+- Existing JWT signing key is at least 64 UTF-8 bytes. JWT issuer and audience are nonempty. Preserve the existing key and claims configuration. Preserve the current JWT lifetime and database connection.
+- Every configured CORS origin is canonical HTTP(S) with no wildcard, path, query, fragment or final slash. The allowed list includes `https://betaware-client.onrender.com`.
+- `ForwardedHeaders_Enabled`, `ASPNETCORE_FORWARDEDHEADERS_ENABLED` and `DOTNET_FORWARDEDHEADERS_ENABLED` are unset or false. Keep `TrustedProxyHeaders` empty unless explicit ingress entries and a finite positive hop limit have already been verified.
+- `Admin__BootstrapEnabled` is absent or false. `PORT` is valid for Render. Leave the existing TCP health check or previously verified anonymous HTTP check in place for the rollout.
+
+If any mandatory item is unknown or incompatible, stop before push. Address mismatches only with separate approval. See the [runbook](production-runbook.md).
+
+## Integration and automatic deployment
+
+1. **Approved Git operator:** verify the clean Stage 6 branch, expected local main and actual remote main. After the compatibility gate passes, run the fast-forward integration and verify the resulting revision before pushing.
 
    ```bash
    (
@@ -23,7 +35,10 @@
      git switch main
      git merge --ff-only stage-6-production-hardening
      release_sha="$(git rev-parse HEAD)"
-     git diff --exit-code 7b8cc9b35e9d7b6f1c31f842a979112988bd55ef "$release_sha" -- API API.Tests client Dockerfile .dockerignore .github
+     git diff --exit-code 7b8cc9b35e9d7b6f1c31f842a979112988bd55ef "$release_sha" -- API API.Tests client Dockerfile .dockerignore
+     git -c core.whitespace=cr-at-eol diff --check 68fcc416 "$release_sha"
+     remote_before_push="$(git ls-remote --exit-code origin refs/heads/main)"
+     test "$remote_before_push" = "$remote_before"
      git push origin main
      remote_after="$(git ls-remote --exit-code origin refs/heads/main)"
      test "$(printf '%s\n' "$remote_after" | cut -f1)" = "$release_sha"
@@ -31,16 +46,10 @@
    )
    ```
 
-3. **Release owner or approved Git operator:** verify the remote main ref equals the saved SHA. The push triggers the **CI** workflow. In GitHub **Actions → CI**, open the run for this exact SHA and require successful **Backend** and **Frontend** jobs. If it does not start, use **Run workflow → main** only after confirming main still equals the release SHA. Stop if either check fails, is skipped, or targets another commit. Keep both services off.
-4. **Release owner in Render:** compare existing JWT/DB configuration, explicit Angular CORS origin, bootstrap default, PORT and proxy switches against the [runbook](production-runbook.md). Keep startup values and the current proxy trust unchanged if compatible. Resolve any incompatible configuration with separate approval. No schema deployment is required.
-
-## API first, then Angular
-
-5. **Release owner in Render:** open API **Deploys → Manual Deploy → Deploy a specific commit** and use the exact green SHA. After Live, confirm safe startup logs, the configured port, `GET /health/live` and `GET /health/ready` both HTTP 200 with body `Healthy`, no-store, anonymous 401 and the existing Angular flow. Compare the selected base image digest with the local scan if Render build evidence provides it. Stop if startup, readiness or compatibility fails.
-6. **Release owner in Render:** once the new path exists, open API **Settings → Health Checks → Edit**, set `/health/live` and save. Use readiness as a manual deployment gate. Confirm after a cold start when feasible. Do not induce a production outage. [Render health checks](https://render.com/docs/health-checks)
-7. **Release owner in Render:** deploy Angular at the same SHA via **Deploys → Manual Deploy → Deploy a specific commit**. Verify the SPA rewrite and existing cross-origin HTTPS calls. In the static site's headers configuration, add the recommended `/*` headers and the report-only CSP described in the runbook. Inspect root and direct-route headers, scripts, charts, SVGs, fonts and API network requests. Enable enforcing CSP only under the approved strategy after this succeeds. [Render static-site headers](https://render.com/docs/static-site-headers)
-8. **Release owner:** complete and record the smoke checklist below. Restore Auto-Deploy only after the release is stable. Render documents **After CI Checks Pass** for connected repos. Verify the option exists on both service dashboards and detects both hosted jobs. Render can count skipped or neutral checks as passed, so preserve required successful jobs in GitHub where available. If validation or the option is unavailable, keep Auto-Deploy Off and deploy only an explicitly verified green SHA. [Render CI conditions](https://render.com/docs/deploys#integrating-with-ci)
-9. **Approved Git operator:** record the deployed SHA, checks and any limitations in project documentation after user confirmation. Avoid redeployment solely for a documentation update only under approved workflow settings.
+2. Check **Actions → CI** for the exact release SHA. Require **Backend** and **Frontend** to finish successfully and inspect test counts, including PostgreSQL, migrations and timezone cases. GitHub-hosted success is separate from local actionlint and test results. Confirm neither job was skipped. Render can treat skipped or neutral checks as passed. If either job fails or is skipped, hold production verification and investigate. Do not manually trigger deployment or bypass the gate. [GitHub Actions](https://github.com/LMilenov/BetAware/actions) · [Render CI conditions](https://render.com/docs/deploys#integrating-with-ci)
+3. **Release owner:** after both services show the same release SHA as Live, verify safe startup, API and client compatibility, anonymous health and the smoke checklist. Compare the selected base image digest with the local scan if Render build evidence provides it. The locally scanned Docker image is not the Render build.
+4. **Release owner, with separate configuration approval:** once `/health/live` responds correctly on the new API, set it as the Render API health path. Keep readiness as a manual verification. Add the approved Angular `/*` headers and validate the Render-built bundle under report-only CSP before enforcement. Keep proxy trust unchanged until live ingress and partition evidence is verified. [Render health checks](https://render.com/docs/health-checks) · [Render static-site headers](https://render.com/docs/static-site-headers)
+5. Record the deployed SHA, CI evidence, smoke results and remaining follow-ups after user confirmation.
 
 ## Production smoke checklist
 

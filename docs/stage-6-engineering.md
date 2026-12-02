@@ -97,3 +97,9 @@ The 768 px case had a 413 px content row, while its nowrap heading row occupied 
 | 1440 | 1425 | 1425 |
 
 Chrome ran the production bundle under the exact enforcing policy in the [runbook](production-runbook.md#angular-static-site-headers), with zero main-tab CSP violations. The hashed stylesheet handler fired, the Dashboard gradient rendered, all catalog icons were present, and a Google font response succeeded. The real production API DNS name was mapped to a loopback TLS gateway for CORS, authentication and CRUD against an isolated Kestrel/PostgreSQL API. No request reached the production deployment. This verifies local Chromium compatibility. Confirm the Render-built HTML under report-only before enforcement.
+
+## Stage 6 CI release checkpoint
+
+CI correction `a00ba91` moves `BETAWARE_TEST_POSTGRES_PORT` into the environment of the Backend test and EF model steps. The original job-level context was invalid. The dynamically mapped PostgreSQL port uses the string property `job.services.postgres.ports['5432']`. Official actionlint 1.7.12 reproduced the original context error and passed the corrected workflow. All run blocks passed Bash syntax checks. The local Backend run against disposable PostgreSQL passed 110/110 with zero skipped, including both migration cases and persisted Identity integration. Debug and Release builds passed without warnings, Release publish succeeded, and EF Core found no pending model changes. Application code remains at `7b8cc9b`.
+
+The owner approved automatic Render deployment after successful CI checks and reported that both services are configured for it. The production startup compatibility gate and hosted CI results must be confirmed separately before recording release completion. Existing dependency advisories and production verification follow-ups remain recorded.
