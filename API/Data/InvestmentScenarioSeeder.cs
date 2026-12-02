@@ -9,7 +9,14 @@ public static class InvestmentScenarioSeeder
     // Stable application-specific key, scoped to this transaction and database.
     private const long SeedLock = 0x4265744177617265;
 
-    public static async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken = default)
+    public static Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken = default) =>
+        SeedCatalogAsync(services, includeExpansion: false, cancellationToken);
+
+    internal static Task SeedExpandedAsync(IServiceProvider services, CancellationToken cancellationToken = default) =>
+        SeedCatalogAsync(services, includeExpansion: true, cancellationToken);
+
+    private static async Task SeedCatalogAsync(
+        IServiceProvider services, bool includeExpansion, CancellationToken cancellationToken)
     {
         var context = services.GetRequiredService<AppDbContext>();
 
@@ -71,7 +78,66 @@ public static class InvestmentScenarioSeeder
             context.InvestmentScenarios.Add(scenario);
         }
 
+        if (includeExpansion)
+        {
+            await AddExpansionAsync(context, cancellationToken);
+        }
+
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
+
+    private static async Task AddExpansionAsync(AppDbContext context, CancellationToken cancellationToken)
+    {
+        var expansion = new[]
+        {
+            ExpandedScenario("S&P 500", 8m,
+                "Broad US large-company equity illustration. Equity, concentration and currency risks apply."),
+            ExpandedScenario("Gold", 4m,
+                "Hypothetical gold price appreciation. Gold pays no interest or dividends, and its price can fall."),
+            ExpandedScenario("NASDAQ-100", 10m,
+                "Large Nasdaq-listed non-financial companies. Concentrated equity exposure can amplify losses."),
+            ExpandedScenario("Real Estate ETF (REIT)", 6m,
+                "Listed real estate equities. Property markets, equity markets and interest rates affect results.")
+        };
+
+        var names = expansion.Select(x => x.Name.ToLowerInvariant()).ToArray();
+        var existing = await context.InvestmentScenarios
+            .Where(x => names.Contains(x.Name.Trim().ToLower()))
+            .ToListAsync(cancellationToken);
+
+        foreach (var scenario in expansion)
+        {
+            var matches = existing.Where(x =>
+                string.Equals(x.Name.Trim(), scenario.Name, StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (matches.Length == 0)
+            {
+                context.InvestmentScenarios.Add(scenario);
+                continue;
+            }
+
+            if (matches.Length != 1 || !MatchesDefinition(matches[0], scenario))
+            {
+                throw new InvalidOperationException("The investment expansion conflicts with an existing scenario.");
+            }
+        }
+    }
+
+    private static bool MatchesDefinition(InvestmentScenario existing, InvestmentScenario expected) =>
+        existing.Name == expected.Name &&
+        existing.Description == expected.Description &&
+        existing.AnnualReturnRate == expected.AnnualReturnRate &&
+        existing.MinimumAmount == expected.MinimumAmount &&
+        existing.InvestmentIncrement == expected.InvestmentIncrement &&
+        existing.Currency == expected.Currency &&
+        existing.IsActive == expected.IsActive;
+
+    private static InvestmentScenario ExpandedScenario(string name, decimal rate, string description) => new()
+    {
+        Name = name,
+        Description = description,
+        AnnualReturnRate = rate,
+        MinimumAmount = 25m,
+        Currency = ApplicationCurrency.Code
+    };
 }

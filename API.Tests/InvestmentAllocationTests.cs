@@ -514,6 +514,151 @@ public class InvestmentAllocationTests
             CreatedAt = DateTime.UtcNow
         };
 
+    [PostgresFact]
+    public async Task ExpandedCatalogIsAtomicIdempotentAndPreservesLegacyValues()
+    {
+        await using var services = CreateServices(NewConnection());
+        await using var scope = services.CreateAsyncScope();
+        var database = await CreateSchemaAndSeedAsync(scope.ServiceProvider);
+        var original = await database.InvestmentScenarios.OrderBy(x => x.Id).ToListAsync();
+        original[0].Description = "Existing custom description";
+        await database.SaveChangesAsync();
+
+        await using var first = services.CreateAsyncScope();
+        await using var second = services.CreateAsyncScope();
+        await Task.WhenAll(InvestmentScenarioSeeder.SeedExpandedAsync(first.ServiceProvider),
+            InvestmentScenarioSeeder.SeedExpandedAsync(second.ServiceProvider));
+        await InvestmentScenarioSeeder.SeedExpandedAsync(scope.ServiceProvider);
+
+        var expanded = await database.InvestmentScenarios.AsNoTracking().OrderBy(x => x.Id).ToListAsync();
+        Assert.Equal(8, expanded.Count);
+        Assert.Equal(8, expanded.Select(x => x.Name).Distinct().Count());
+        Assert.Equivalent(original, expanded.Take(4));
+        Assert.False(database.Database.HasPendingModelChanges());
+    }
+
+    [PostgresFact]
+    public async Task ExpandedSeedOnEmptyDatabaseWritesEightRows()
+    {
+        await using var services = CreateServices(NewConnection());
+        await using var scope = services.CreateAsyncScope();
+        var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await database.Database.EnsureCreatedAsync();
+        await InvestmentScenarioSeeder.SeedExpandedAsync(scope.ServiceProvider);
+        Assert.Equal(8, await database.InvestmentScenarios.CountAsync());
+    }
+
+    [PostgresFact]
+    public async Task ExpandedSeedRollsBackWhenADatabaseWriteFails()
+    {
+        await using var services = CreateServices(NewConnection());
+        await using var scope = services.CreateAsyncScope();
+        var database = await CreateSchemaAndSeedAsync(scope.ServiceProvider);
+        await database.Database.ExecuteSqlRawAsync(
+            """ALTER TABLE "InvestmentScenarios" ADD CHECK ("Name" <> 'Gold')""");
+        await Assert.ThrowsAsync<DbUpdateException>(() => InvestmentScenarioSeeder.SeedExpandedAsync(scope.ServiceProvider));
+        Assert.Equal(4, await database.InvestmentScenarios.CountAsync());
+    }
+
+    [PostgresFact]
+    public async Task ExpandedSeedRefusesConflictingExistingScenario()
+    {
+        await using var services = CreateServices(NewConnection());
+        await using var scope = services.CreateAsyncScope();
+        var database = await CreateSchemaAndSeedAsync(scope.ServiceProvider);
+        database.InvestmentScenarios.Add(new InvestmentScenario { Name = " gold ", MinimumAmount = 20m });
+        await database.SaveChangesAsync();
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => InvestmentScenarioSeeder.SeedExpandedAsync(scope.ServiceProvider));
+        Assert.Equal(5, await database.InvestmentScenarios.CountAsync());
+        Assert.Equal(20m, (await database.InvestmentScenarios.SingleAsync(x => x.Name == " gold ")).MinimumAmount);
+    }
+
+    [PostgresFact]
+    public async Task HorizonEndpointUsesOneBudgetSnapshotAndPreservesLegacyHorizons()
+    {
+        var counter = new ProjectionQueryCounter();
+        await using var app = await AccountLockoutTests.StartAsync(builder =>
+        {
+            builder.Configuration["ConnectionStrings:DefaultConnection"] = NewConnection();
+            builder.Services.ConfigureDbContext<AppDbContext>(options => options.AddInterceptors(counter));
+        });
+        var owner = await AccountLockoutTests.CreateUserAsync(app, "projection-owner@example.test");
+        var other = await AccountLockoutTests.CreateUserAsync(app, "projection-other@example.test");
+        using var anonymous = app.GetTestClient();
+        using var denied = await anonymous.GetAsync("/api/investments/horizons");
+        Assert.Equal(System.Net.HttpStatusCode.Unauthorized, denied.StatusCode);
+
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var database = await CreateSchemaAndSeedAsync(scope.ServiceProvider);
+            await InvestmentScenarioSeeder.SeedExpandedAsync(scope.ServiceProvider);
+            database.GamblingTransactions.AddRange(Transaction(owner, 1000m, TransactionType.Loss),
+                Transaction(owner, -50m, TransactionType.Loss), Transaction(owner, 250m, TransactionType.Win),
+                Transaction(other, 50m, TransactionType.Loss));
+            await database.SaveChangesAsync();
+        }
+
+        using var client = await TransactionValidationTests.SignInAsync(app, owner);
+        counter.Reads = 0;
+        using var response = await client.GetAsync("/api/investments/horizons");
+        response.EnsureSuccessStatusCode();
+        Assert.Equal(2, counter.Reads);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        var snapshot = await response.Content.ReadFromJsonAsync<InvestmentHorizonsDto>();
+        Assert.NotNull(snapshot);
+        Assert.Equal("1,000.00", snapshot.Budget);
+        Assert.Equal("EUR", snapshot.Currency);
+        Assert.Equal(new[] { 1, 5, 10, 25, 50 }, snapshot.Horizons);
+        string[][] expected =
+        [
+            ["Emergency Savings", "1,000.00", "1,000.00", "1,000.00", "1,000.00", "1,000.00"],
+            ["Savings Account", "1,015.00", "1,077.28", "1,160.54", "1,450.95", "2,105.24"],
+            ["Government Bonds", "1,025.00", "1,131.41", "1,280.08", "1,853.94", "3,437.11"],
+            ["Global ETF", "1,060.00", "1,338.23", "1,790.85", "4,291.87", "18,420.15"],
+            ["S&P 500", "1,080.00", "1,469.33", "2,158.92", "6,848.48", "46,901.61"],
+            ["Gold", "1,040.00", "1,216.65", "1,480.24", "2,665.84", "7,106.68"],
+            ["NASDAQ-100", "1,100.00", "1,610.51", "2,593.74", "10,834.71", "117,390.85"],
+            ["Real Estate ETF (REIT)", "1,060.00", "1,338.23", "1,790.85", "4,291.87", "18,420.15"],
+        ];
+        Assert.Equal(expected.Select(row => row[0]), snapshot.Scenarios.Select(row => row.Name));
+        Assert.Equal(8, snapshot.Scenarios.Select(row => row.Id).Distinct().Count());
+        foreach (var (card, index) in snapshot.Scenarios.Select((card, index) => (card, index)))
+        {
+            Assert.Equal(expected[index].Skip(1), card.Projections.Select(x => x.Presentation!.EstimatedValue));
+            Assert.All(card.Projections, x =>
+            {
+                Assert.Equal(card.Id, x.InvestmentScenarioId);
+                Assert.Equal(1000m, x.InvestedAmount);
+                Assert.Equal(0m, x.UninvestedAmount);
+                Assert.Equal(x.EstimatedValue - x.InvestedAmount, x.EstimatedProfit);
+            });
+        }
+
+        using var otherClient = await TransactionValidationTests.SignInAsync(app, other);
+        var otherSnapshot = await otherClient.GetFromJsonAsync<InvestmentHorizonsDto>("/api/investments/horizons");
+        Assert.Equal("50.00", otherSnapshot!.Budget);
+        Assert.Equal(0m, otherSnapshot.Scenarios[2].Projections[0].InvestedAmount);
+        var legacy = await client.GetFromJsonAsync<List<InvestmentPotentialDto>>("/api/investments/potential?years=3");
+        Assert.All(legacy!, projection => Assert.Equal(3, projection.Years));
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest,
+            (await client.GetAsync("/api/investments/potential?years=51")).StatusCode);
+    }
+
+    private sealed class ProjectionQueryCounter : Microsoft.EntityFrameworkCore.Diagnostics.DbCommandInterceptor
+    {
+        public int Reads { get; set; }
+        public override ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<System.Data.Common.DbDataReader>>
+            ReaderExecutingAsync(System.Data.Common.DbCommand command,
+                Microsoft.EntityFrameworkCore.Diagnostics.CommandEventData eventData,
+                Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<System.Data.Common.DbDataReader> result,
+                CancellationToken cancellationToken = default)
+        {
+            Reads++;
+            return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        }
+    }
+
     private static async Task<AppDbContext> CreateSchemaAndSeedAsync(IServiceProvider services)
     {
         var database = services.GetRequiredService<AppDbContext>();

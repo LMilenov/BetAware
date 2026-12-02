@@ -66,6 +66,50 @@ public class InvestmentsService(AppDbContext context, ILogger<InvestmentsService
         return scenarios.Select(scenario => CalculateProjection(scenario, budget, years)).ToList();
     }
 
+    private static readonly IReadOnlyList<int> Horizons = Array.AsReadOnly(new[] { 1, 5, 10, 25, 50 });
+
+    public async Task<InvestmentHorizonsDto?> GetInvestmentHorizonsAsync(
+        string userId, CancellationToken cancellationToken)
+    {
+        var summary = await context.GamblingTransactions
+            .Where(x => x.UserId == userId)
+            .GroupBy(_ => 1)
+            .Select(group => new
+            {
+                Budget = group.Sum(x => x.Type == TransactionType.Loss && x.Amount > 0 ? x.Amount : 0m).ToString(),
+                Undated = group.Count(x => x.TransactionDate == DateTime.MinValue || x.TransactionDate == DateTime.MaxValue)
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        var budget = 0m;
+        if (summary is not null &&
+            !decimal.TryParse(summary.Budget, NumberStyles.Number, CultureInfo.InvariantCulture, out budget))
+        {
+            return null;
+        }
+
+        var scenarios = await context.InvestmentScenarios.AsNoTracking()
+            .Where(x => x.IsActive)
+            .OrderBy(x => x.Id)
+            .ToListAsync(cancellationToken);
+
+        var results = scenarios.Select(scenario => new InvestmentHorizonScenario(
+            scenario.Id, scenario.Name, scenario.Description, ExistingRisk(scenario.Name),
+            Horizons.Select(years => CalculateProjection(scenario, budget, years)).ToArray())).ToArray();
+
+        return new InvestmentHorizonsDto(
+            ApplicationCurrency.Code, FormatMoney(RoundToCent(budget)), summary?.Undated ?? 0, Horizons, results);
+    }
+
+    private static string? ExistingRisk(string name) => name switch
+    {
+        "Emergency Savings" => "Inflation can reduce purchasing power.",
+        "Savings Account" => "Rates and account terms can change.",
+        "Government Bonds" => "Bond values can fluctuate with maturity, yields and interest rates.",
+        "Global ETF" => "Equity and currency risk, with possible overlap with other equity scenarios.",
+        _ => null
+    };
+
     private InvestmentPotentialDto CalculateProjection(InvestmentScenario scenario, decimal budget, int years)
     {
         var projection = new InvestmentPotentialDto

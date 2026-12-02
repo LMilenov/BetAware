@@ -24,7 +24,14 @@ try
     var services = scope.ServiceProvider;
     app.Logger.LogInformation("Checking application startup data.");
     await IdentitySeeder.SeedAsync(services, builder.Configuration);
-    await InvestmentScenarioSeeder.SeedAsync(services);
+    if (app.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("InvestmentCatalog:SeedExpansion"))
+    {
+        await InvestmentScenarioSeeder.SeedExpandedAsync(services);
+    }
+    else
+    {
+        await InvestmentScenarioSeeder.SeedAsync(services);
+    }
     app.Logger.LogInformation("Application startup data checks complete.");
 }
 catch (Exception exception)

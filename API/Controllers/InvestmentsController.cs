@@ -41,6 +41,25 @@ public class InvestmentsController(
         return Ok(scenario);
     }
 
+    [HttpGet("horizons")]
+    public async Task<ActionResult<InvestmentHorizonsDto>> GetInvestmentHorizons(CancellationToken cancellationToken)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Unauthorized();
+        }
+
+        var horizons = await investmentsService.GetInvestmentHorizonsAsync(userId, cancellationToken);
+        if (horizons is null)
+        {
+            return Problem(statusCode: StatusCodes.Status422UnprocessableEntity,
+                title: "Recorded losses exceed the supported calculation range.");
+        }
+
+        return Ok(horizons);
+    }
+
     [HttpGet("potential")]
     public async Task<ActionResult<List<InvestmentPotentialDto>>>GetInvestmentPotential(int years = 1)
     {
