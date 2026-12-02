@@ -1,0 +1,43 @@
+.date-range-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+  margin-bottom: 16px;
+  color-scheme: dark;
+}
+
+.date-range-controls label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: #aab8c5;
+  font-size: 12px;
+}
+
+.date-range-controls input {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid #34404c;
+  border-radius: 6px;
+  background: #10191e;
+  color: #edf4ef;
+  font: inherit;
+}
+
+.date-range-controls :is(input, button):focus-visible {
+  outline: 2px solid #4ade80;
+  outline-offset: 2px;
+}
+
+.date-range-error,
+.date-range-status {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+}
+
+.date-range-error { color: #fca5a5; }
+.date-range-status { color: #aab8c5; }

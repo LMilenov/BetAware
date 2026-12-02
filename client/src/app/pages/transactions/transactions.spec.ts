@@ -30,7 +30,7 @@ describe('Transactions form', () => {
   }
 
   function submitButton(): HTMLButtonElement {
-    return page.querySelector('form button[type="submit"]')!;
+    return page.querySelector('.transaction-modal form button[type="submit"]')!;
   }
 
   function submit(): void {
@@ -49,12 +49,14 @@ describe('Transactions form', () => {
     }
   }
 
-  function expectPage(pageSize = 20, cursor?: string, category?: string) {
+  function expectPage(pageSize = 20, cursor?: string, category?: string, startDate?: string, endDate?: string) {
     return http.expectOne(request => request.method === 'GET' &&
       request.url === `${apiUrl}/page` &&
       request.params.get('pageSize') === String(pageSize) &&
       request.params.get('cursor') === (cursor ?? null) &&
-      request.params.get('category') === (category ?? null));
+      request.params.get('category') === (category ?? null) &&
+      request.params.get('startDate') === (startDate ?? null) &&
+      request.params.get('endDate') === (endDate ?? null));
   }
 
   function flushPage(items: Transaction[], previousCursor: string | null = null, nextCursor: string | null = null) {
@@ -179,7 +181,7 @@ describe('Transactions form', () => {
     retry.flush({ message: 'Saved' });
     flushPage([record]);
     fixture.detectChanges();
-    expect(page.querySelector('form')).toBeNull();
+    expect(page.querySelector('.transaction-modal form')).toBeNull();
   });
 
   it('initializes the local day at midnight, rejects future days and sends leap days as calendar dates', async () => {
@@ -310,5 +312,88 @@ describe('Transactions form', () => {
     fixture.detectChanges();
     expect(page.querySelector('[role="alert"]')).toBeNull();
     expect(page.querySelector('tbody')?.textContent).toContain('EUR');
+  });
+  it.each([
+    ['2024-02-29', ''], ['', '2024-02-29'], ['2024-02-29', '2024-02-29']
+  ])('passes canonical dates %s through %s to the API', (start, end) => {
+    enter('transactions-start-date', start);
+    enter('transactions-end-date', end);
+    navigation('Apply filters').click();
+    expectPage(20, undefined, undefined, start || undefined, end || undefined)
+      .flush({ items: [record], pageSize: 20, previousCursor: null, nextCursor: null });
+    fixture.detectChanges();
+    expect(page.querySelectorAll('tbody tr')).toHaveLength(1);
+  });
+
+  it('rejects reversed dates without sending a request', () => {
+    enter('transactions-start-date', '2024-03-01');
+    enter('transactions-end-date', '2024-02-29');
+    navigation('Apply filters').click();
+    fixture.detectChanges();
+    expect(page.querySelector('#transactions-date-error')?.textContent).toContain('on or after');
+    http.expectNone(() => true);
+  });
+
+  it('keeps dates with category, page size and both cursors, and clears all filters without resetting size', () => {
+    const start = '2024-02-29';
+    const end = '2025-01-02';
+    enter('transactions-start-date', start);
+    enter('transactions-end-date', end);
+    navigation('Apply filters').click();
+    const obsolete = expectPage(20, undefined, undefined, start, end);
+    const casino = [...page.querySelectorAll<HTMLButtonElement>('button.filter-chip')]
+      .find(button => button.textContent?.includes('Casino'))!;
+    casino.click();
+    expect(obsolete.cancelled).toBe(true);
+    const filtered = expectPage(20, undefined, 'Casino', start, end);
+    enter('transaction-page-size', '50');
+    expect(filtered.cancelled).toBe(true);
+    expectPage(50, undefined, 'Casino', start, end)
+      .flush({ items: [record], pageSize: 50, previousCursor: null, nextCursor: 'next' });
+    fixture.detectChanges();
+    navigation('Next').click();
+    expectPage(50, 'next', 'Casino', start, end)
+      .flush({ items: [record], pageSize: 50, previousCursor: 'previous', nextCursor: null });
+    fixture.detectChanges();
+    navigation('Previous').click();
+    expectPage(50, 'previous', 'Casino', start, end)
+      .flush({ items: [record], pageSize: 50, previousCursor: null, nextCursor: 'next' });
+    fixture.detectChanges();
+    navigation('Clear filters').click();
+    expectPage(50).flush({ items: [], pageSize: 50, previousCursor: null, nextCursor: null });
+    fixture.detectChanges();
+    expect(field('transactions-start-date').value).toBe('');
+    expect(field('transactions-end-date').value).toBe('');
+    expect(page.textContent).toContain('No transactions yet');
+    navigation('Clear filters').click();
+    http.expectNone(() => true);
+  });
+
+  it('refreshes active dates after creating, editing and deleting a transaction', async () => {
+    const start = '2024-02-29';
+    enter('transactions-start-date', start);
+    navigation('Apply filters').click();
+    const refresh = (items: Transaction[]) => {
+      expectPage(20, undefined, undefined, start)
+        .flush({ items, pageSize: 20, previousCursor: null, nextCursor: null });
+      fixture.detectChanges();
+    };
+    refresh([record]);
+    await open('create');
+    enter('amount', '25');
+    submit();
+    http.expectOne({ method: 'POST', url: apiUrl }).flush({ message: 'Created' });
+    refresh([record]);
+    await open('edit');
+    enter('amount', '26');
+    submit();
+    http.expectOne({ method: 'PUT', url: `${apiUrl}/${record.id}` }).flush({ message: 'Updated' });
+    refresh([record]);
+    page.querySelector<HTMLButtonElement>('.delete-button')!.click();
+    fixture.detectChanges();
+    page.querySelector<HTMLButtonElement>('.confirm-delete-button')!.click();
+    http.expectOne({ method: 'DELETE', url: `${apiUrl}/${record.id}` }).flush({ message: 'Deleted' });
+    refresh([]);
+    expect(page.textContent).toContain('No recorded wins or losses match these filters.');
   });
 });

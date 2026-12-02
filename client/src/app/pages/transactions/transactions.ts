@@ -49,7 +49,7 @@ function parseTransactionAmount(value: string): number | null {
   selector: 'app-transactions',
   imports: [EurAmountPipe, RouterLink, FormsModule],
   templateUrl: './transactions.html',
-  styleUrl: './transactions.css'
+  styleUrls: ['./transactions.css', '../date-range-controls.css']
 })
 export class Transactions implements OnInit {
   protected readonly currencyCode = EUR_CODE;
@@ -67,6 +67,7 @@ export class Transactions implements OnInit {
 
   private readonly destroyRef = inject(DestroyRef);
   private pageRequest?: Subscription;
+  private requestedCursor?: string;
   protected readonly pageSize = signal(20);
   protected readonly previousCursor = signal<string | null>(null);
   protected readonly nextCursor = signal<string | null>(null);
@@ -131,6 +132,44 @@ export class Transactions implements OnInit {
     }
   }
 
+  protected filterStartDate = '';
+  protected filterEndDate = '';
+  protected readonly dateFilterError = signal('');
+  protected readonly appliedDates = signal({ startDate: '', endDate: '' });
+
+  protected applyDateFilters(): void {
+    const startDate = this.filterStartDate;
+    const endDate = this.filterEndDate;
+    if ([startDate, endDate].some(date => date && !isSupportedCalendarDate(date))) {
+      this.dateFilterError.set('Enter valid calendar dates.');
+      return;
+    }
+    if (startDate && endDate && startDate > endDate) {
+      this.dateFilterError.set('End date must be on or after start date.');
+      return;
+    }
+    this.dateFilterError.set('');
+    const current = this.appliedDates();
+    if (current.startDate === startDate && current.endDate === endDate) {
+      return;
+    }
+    this.appliedDates.set({ startDate, endDate });
+    this.loadTransactions();
+  }
+
+  protected clearFilters(): void {
+    const reload = this.selectedCategory() !== 'All' || !!this.appliedDates().startDate ||
+      !!this.appliedDates().endDate || !!this.requestedCursor || !!this.error();
+    this.filterStartDate = '';
+    this.filterEndDate = '';
+    this.dateFilterError.set('');
+    this.appliedDates.set({ startDate: '', endDate: '' });
+    this.selectedCategory.set('All');
+    if (reload) {
+      this.loadTransactions();
+    }
+  }
+
   protected changeCategory(category: string): void {
     this.selectedCategory.set(category);
     this.loadTransactions();
@@ -152,13 +191,14 @@ export class Transactions implements OnInit {
       return;
     }
     this.pageRequest?.unsubscribe();
+    this.requestedCursor = cursor;
     this.loading.set(true);
     this.error.set('');
     this.transactions.set([]);
     this.previousCursor.set(null);
     this.nextCursor.set(null);
 
-    this.pageRequest = this.transactionsService.getPage(this.pageSize(), this.selectedCategory(), cursor)
+    this.pageRequest = this.transactionsService.getPage(this.pageSize(), this.selectedCategory(), cursor, this.appliedDates())
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: page => {
           if (cursor && page.items.length === 0) {

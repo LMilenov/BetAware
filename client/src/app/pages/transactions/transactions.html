@@ -40,6 +40,25 @@
                 }
             </div>
 
+            <form class="date-range-controls" aria-label="Filter transactions by date"
+                (submit)="$event.preventDefault(); applyDateFilters()">
+                <label>Start date
+                    <input id="transactions-start-date" type="date" [value]="filterStartDate"
+                        (input)="filterStartDate = $any($event.target).value; dateFilterError.set('')"
+                        [attr.aria-describedby]="dateFilterError() ? 'transactions-date-error' : null">
+                </label>
+                <label>End date
+                    <input id="transactions-end-date" type="date" [value]="filterEndDate"
+                        (input)="filterEndDate = $any($event.target).value; dateFilterError.set('')"
+                        [attr.aria-describedby]="dateFilterError() ? 'transactions-date-error' : null">
+                </label>
+                <button type="submit" class="refresh-button">Apply filters</button>
+                <button type="button" class="refresh-button" (click)="clearFilters()">Clear filters</button>
+                @if (dateFilterError()) {
+                <p id="transactions-date-error" class="date-range-error" role="alert">{{ dateFilterError() }}</p>
+                }
+            </form>
+
             <div class="transaction-summary">
                 <article class="summary-card">
                     <span class="summary-label">Transactions on page</span>
@@ -199,7 +218,9 @@
             <div class="empty-icon">↕</div>
             <h2>No transactions yet</h2>
             <p>
-                {{ selectedCategory() === 'All' ? 'Your recorded wins and losses will appear here when you add them.' : 'No recorded wins or losses match this category.' }}
+                {{ selectedCategory() === 'All' && !appliedDates().startDate && !appliedDates().endDate
+                    ? 'Your recorded wins and losses will appear here when you add them.'
+                    : 'No recorded wins or losses match these filters.' }}
             </p>
         </div>
         } @else if (transactions().length > 0) {

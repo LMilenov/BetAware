@@ -45,10 +45,16 @@ export class TransactionsService {
     return this.http.get<Transaction[]>(this.apiUrl);
   }
 
-  getPage(pageSize: number, category: string, cursor?: string): Observable<TransactionPage> {
+  getPage(pageSize: number, category: string, cursor?: string, dates?: { startDate: string; endDate: string }): Observable<TransactionPage> {
     let params = new HttpParams().set('pageSize', pageSize);
     if (category !== 'All') {
       params = params.set('category', category);
+    }
+    if (dates?.startDate) {
+      params = params.set('startDate', dates.startDate);
+    }
+    if (dates?.endDate) {
+      params = params.set('endDate', dates.endDate);
     }
     if (cursor) {
       params = params.set('cursor', cursor);
