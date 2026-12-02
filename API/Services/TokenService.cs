@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using System.Text;
 using API.Entities;
 using API.Interfaces;
 using Microsoft.AspNetCore.Identity;
@@ -9,7 +8,8 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace API.Services;
 
-public class TokenService(IConfiguration configuration, UserManager<AppUser> userManager, TimeSpan lifetime)
+public class TokenService(UserManager<AppUser> userManager, SymmetricSecurityKey signingKey,
+    string issuer, string audience, TimeSpan lifetime)
     : ITokenService
 {
     internal static TimeSpan ReadLifetime(IConfiguration configuration)
@@ -50,23 +50,14 @@ public class TokenService(IConfiguration configuration, UserManager<AppUser> use
             );
         }
 
-        var key = new SymmetricSecurityKey(
-            Encoding.UTF8.GetBytes(
-                configuration["Jwt:Key"]!
-            )
-        );
-
-        var credentials = new SigningCredentials(
-            key,
-            SecurityAlgorithms.HmacSha512Signature
-        );
+        var credentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha512);
 
         var tokenDescriptor = new SecurityTokenDescriptor
         {
             Subject = new ClaimsIdentity(claims),
             Expires = DateTime.UtcNow.Add(lifetime),
-            Issuer = configuration["Jwt:Issuer"],
-            Audience = configuration["Jwt:Audience"],
+            Issuer = issuer,
+            Audience = audience,
             SigningCredentials = credentials
         };
 

@@ -90,6 +90,17 @@ public class AccountRateLimitingTests
         Assert.True(error is FormatException or InvalidOperationException, error?.ToString());
     }
 
+    [Theory]
+    [InlineData("ForwardedHeaders_Enabled")]
+    [InlineData("ASPNETCORE_FORWARDEDHEADERS_ENABLED")]
+    [InlineData("DOTNET_FORWARDEDHEADERS_ENABLED")]
+    public void BlanketForwardedHeadersAreRejected(string key)
+    {
+        var builder = CreateBuilder();
+        builder.Configuration[key] = "true";
+        Assert.Throws<InvalidOperationException>(() => Program.BuildApplication(builder));
+    }
+
     [Fact]
     public async Task EmptyProxyAllowlistIgnoresForwardedHeaders()
     {
@@ -194,6 +205,8 @@ public class AccountRateLimitingTests
         builder.Configuration.AddInMemoryCollection();
         builder.Configuration["Jwt:Key"] = Convert.ToHexString(
             System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+        builder.Configuration["Jwt:Issuer"] = "rate-limit-test-issuer";
+        builder.Configuration["Jwt:Audience"] = "rate-limit-test-audience";
         builder.WebHost.UseTestServer();
         builder.Services.Configure<MvcOptions>(options => options.Filters.Add(new StubAccountAction()));
         return builder;

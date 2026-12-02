@@ -7,8 +7,8 @@ Base: `32af0aebc721f416bc57cc37d2aa4585d2ed6ff2`. Local branch: `stage-6-product
 | 6.1 | Audit startup, security, database, client, deployment, tests and repository against existing contracts | Baseline findings recorded in [the audit](stage-6-audit.md). Continue dependency and history verification before release. |
 | 6.2 | Add independently testable liveness and bounded PostgreSQL readiness | Verified 4/4 against actual pipeline, isolated PostgreSQL and a local stalled socket. See health checkpoint below. |
 | 6.3 | Add safe correlated error and request diagnostics | Verified 7/7 combined health and diagnostics tests. See logging checkpoint below. |
-| 6.4 | Review and tighten security controls without changing JWT architecture | Pending. Resolve compatible dependency fixes and document provider-specific decisions. |
-| 6.5 | Verify proxy trust and endpoint rate limiting | Pending. Reuse local trust tests and preserve production allowlist default. |
+| 6.4 | Review and tighten security controls without changing JWT architecture | JWT, HTTP and CORS controls verified. Dependency and provider decisions remain open. |
+| 6.5 | Verify proxy trust and endpoint rate limiting | Local gates passed. Production ingress verification pending. |
 | 6.6 | Harden runtime image and verify container behavior | Pending. Verify container engine access and target architecture. |
 | 6.7 | Verify serialized seed behavior and recovery without schema edits | Pending. Run isolated startup and migration tests. |
 | 6.8 | Add pinned CI with PostgreSQL and frontend verification | Pending. Validate equivalent local commands. |
@@ -24,8 +24,14 @@ Keep production data, infrastructure configuration, main and the Stage 5 branch 
 
 `API.Tests/HealthEndpointTests.cs`: 4/4 passed with disposable local PostgreSQL. Covered success, dependency failure, timeout, cancellation, safe response, no-store and liveness outside authentication quotas. Render configuration remains unchanged. See [Render health checks](https://render.com/docs/health-checks). Next: structured logging and error handling.
 
-## 6.3 Logging checkpoint
+## 6.3 Logging checkpoint (ce9d6f8)
 
 `API/Operations/ApiRequestDiagnostics.cs` and `API/Program.cs` now emit one completion event using a route template, bounded method label, status, elapsed time and trace ID. Unhandled failures emit the exception type and the same trace ID, with a generic 500 ProblemDetails. Client cancellation is recorded separately. Production suppresses raw EF and Npgsql diagnostics. Safe startup status is logged without including connection configuration.
 
 Health and diagnostics regression tests passed 7/7, including malformed JSON, protected anonymous requests, cancellation, trace correlation and a private sentinel absent from the returned error and structured application logs. No new dependencies. Next: security and trusted proxy review.
+
+## 6.4 and 6.5 Security and proxy checkpoint
+
+`API/Program.cs`, `API/Services/TokenService.cs`, `API/Controllers/AccountController.cs` and `API/Security/AccountRateLimiting.cs`: fail fast on invalid signing configuration, issue and accept the existing HS512 algorithm using one stable configuration per process, suppress bearer challenge details, require explicit CORS origins, add a 16 KiB account request limit and set protective API headers and no-store for controller responses. No key change, new cookie, schema change or authentication redesign. Existing 10/minute and 5/10-minute policies remain unchanged. Reject the framework's blanket forwarded-header switch, while preserving the explicit Stage 2 IP/CIDR allowlist and transport-address fallback. Forwarded scheme is not required by the current production pipeline. Render terminates TLS.
+
+Backend passed 107/107 with isolated PostgreSQL, including JWT and account-lockout compatibility, the explicit proxy chain, spoofed headers, separate quotas, challenges and header tests. Kestrel request-size validation and final regression remain release gates. Verify Render's actual ingress and prevent automatic forwarding before altering the allowlist. Production Identity persistence and administrator membership checks still require authorized verification. See [ASP.NET Core proxy guidance](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/proxy-load-balancer?view=aspnetcore-10.0). Next: Docker hardening.

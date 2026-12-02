@@ -62,6 +62,9 @@ public class ApiRequestDiagnosticsTests
         using var denied = await client.GetAsync("/api/alternatives/catalog");
         Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
         Assert.Equal("Bearer", Assert.Single(denied.Headers.WwwAuthenticate).Scheme);
+        Assert.True(denied.Headers.CacheControl?.NoStore);
+        Assert.Equal("nosniff", Assert.Single(denied.Headers.GetValues("X-Content-Type-Options")));
+        Assert.Equal("no-referrer", Assert.Single(denied.Headers.GetValues("Referrer-Policy")));
     }
 
     [Fact]

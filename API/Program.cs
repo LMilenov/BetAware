@@ -43,6 +43,20 @@ internal partial class Program
     {
         var jwtLifetime = TokenService.ReadLifetime(builder.Configuration);
         var proxyOptions = AccountRateLimiting.ReadTrustedProxyOptions(builder.Configuration);
+        var signingKey = builder.Configuration["Jwt:Key"];
+        var issuer = builder.Configuration["Jwt:Issuer"];
+        var audience = builder.Configuration["Jwt:Audience"];
+        if (string.IsNullOrWhiteSpace(signingKey) || Encoding.UTF8.GetByteCount(signingKey) < 64)
+        {
+            throw new InvalidOperationException("Jwt:Key must contain at least 64 UTF-8 bytes for HS512.");
+        }
+
+        if (string.IsNullOrWhiteSpace(issuer) || string.IsNullOrWhiteSpace(audience))
+        {
+            throw new InvalidOperationException("Jwt:Issuer and Jwt:Audience must be configured.");
+        }
+
+        var issuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));
 
         // Provider exceptions may contain addresses, SQL or values. Log safe diagnostics at the application boundary.
         if (builder.Environment.IsProduction())
@@ -65,6 +79,13 @@ internal partial class Program
         var allowedOrigins = builder.Configuration
             .GetSection("Cors:AllowedOrigins")
             .Get<string[]>() ?? new[] { "http://localhost:4200" };
+        if (allowedOrigins.Any(origin =>
+                !Uri.TryCreate(origin, UriKind.Absolute, out var uri) ||
+                uri.Scheme is not ("http" or "https") || !string.IsNullOrEmpty(uri.UserInfo) ||
+                origin.Contains('*') || uri.GetLeftPart(UriPartial.Authority) != origin))
+        {
+            throw new InvalidOperationException("Cors:AllowedOrigins must contain explicit HTTP or HTTPS origins.");
+        }
 
         builder.Services.AddCors(options =>
         {
@@ -95,7 +116,7 @@ internal partial class Program
             .AddSignInManager();
 
         builder.Services.AddScoped<ITokenService>(services => new TokenService(
-            builder.Configuration, services.GetRequiredService<UserManager<AppUser>>(), jwtLifetime));
+            services.GetRequiredService<UserManager<AppUser>>(), issuerSigningKey, issuer, audience, jwtLifetime));
         builder.Services.AddScoped<IDashboardService, DashboardService>();
         builder.Services.AddScoped<IAlternativesService, AlternativesService>();
         builder.Services.AddScoped<IInvestmentsService, InvestmentsService>();
@@ -103,21 +124,19 @@ internal partial class Program
         builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {
+                options.IncludeErrorDetails = false;
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuerSigningKey = true,
 
-                    IssuerSigningKey = new SymmetricSecurityKey(
-                        Encoding.UTF8.GetBytes(
-                            builder.Configuration["Jwt:Key"]!
-                        )
-                    ),
+                    IssuerSigningKey = issuerSigningKey,
+                    ValidAlgorithms = [SecurityAlgorithms.HmacSha512],
 
                     ValidateIssuer = true,
-                    ValidIssuer = builder.Configuration["Jwt:Issuer"],
+                    ValidIssuer = issuer,
 
                     ValidateAudience = true,
-                    ValidAudience = builder.Configuration["Jwt:Audience"],
+                    ValidAudience = audience,
 
                     ValidateLifetime = true,
 
@@ -150,6 +169,21 @@ internal partial class Program
 
         app.UseMiddleware<ApiRequestDiagnostics>();
         app.UseRouting();
+        app.Use(async (context, next) =>
+        {
+            context.Response.OnStarting(() =>
+            {
+                context.Response.Headers.TryAdd("X-Content-Type-Options", "nosniff");
+                context.Response.Headers.TryAdd("Referrer-Policy", "no-referrer");
+                if (context.GetEndpoint()?.Metadata.GetMetadata<Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor>()
+                    is not null)
+                {
+                    context.Response.Headers.CacheControl = "no-store";
+                }
+                return Task.CompletedTask;
+            });
+            await next(context);
+        });
         app.UseCors("AngularClient");
         app.UseRateLimiter();
 

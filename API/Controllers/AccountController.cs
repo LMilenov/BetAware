@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace API.Controllers;
 
 [ApiController]
+[RequestSizeLimit(16 * 1024)]
 [Route("api/[controller]")]
 public class AccountController(
     UserManager<AppUser> userManager,

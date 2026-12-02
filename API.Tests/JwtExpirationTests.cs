@@ -63,6 +63,7 @@ public class JwtExpirationTests
     [InlineData("previously-issued", HttpStatusCode.OK)]
     [InlineData("expired", HttpStatusCode.Unauthorized)]
     [InlineData("unsigned", HttpStatusCode.Unauthorized)]
+    [InlineData("wrong-algorithm", HttpStatusCode.Unauthorized)]
     [InlineData("malformed", HttpStatusCode.Unauthorized)]
     [InlineData("missing", HttpStatusCode.Unauthorized)]
     public async Task BearerPipelineEnforcesJwtValidity(string kind, HttpStatusCode expected)
@@ -79,6 +80,21 @@ public class JwtExpirationTests
 
         using var response = await client.SendAsync(request);
         Assert.Equal(expected, response.StatusCode);
+        if (expected == HttpStatusCode.Unauthorized)
+        {
+            Assert.Null(Assert.Single(response.Headers.WwwAuthenticate).Parameter);
+        }
+    }
+
+    [Theory]
+    [InlineData("Jwt:Key", "short")]
+    [InlineData("Jwt:Issuer", null)]
+    [InlineData("Jwt:Audience", " ")]
+    [InlineData("Cors:AllowedOrigins:0", "*")]
+    public async Task UnsafeConfigurationFailsStartup(string name, string? value)
+    {
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            AccountLockoutTests.StartAsync(builder => builder.Configuration[name] = value));
     }
 
     private static string CreateToken(IConfiguration configuration, string kind)
@@ -86,7 +102,7 @@ public class JwtExpirationTests
         var now = DateTime.UtcNow;
         var credentials = kind == "unsigned" ? null : new SigningCredentials(
             new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuration["Jwt:Key"]!)),
-            SecurityAlgorithms.HmacSha512Signature);
+            kind == "wrong-algorithm" ? SecurityAlgorithms.HmacSha256Signature : SecurityAlgorithms.HmacSha512Signature);
         var expires = kind switch
         {
             "expired" => now.AddSeconds(-1),

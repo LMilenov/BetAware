@@ -42,6 +42,15 @@ public static class AccountRateLimiting
 
     internal static ForwardedHeadersOptions? ReadTrustedProxyOptions(IConfiguration configuration)
     {
+        if (new[] { configuration["ForwardedHeaders_Enabled"],
+                configuration["ASPNETCORE_FORWARDEDHEADERS_ENABLED"], configuration["DOTNET_FORWARDEDHEADERS_ENABLED"],
+                Environment.GetEnvironmentVariable("ASPNETCORE_FORWARDEDHEADERS_ENABLED"),
+                Environment.GetEnvironmentVariable("DOTNET_FORWARDEDHEADERS_ENABLED") }
+            .Any(value => string.Equals(value, "true", StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new InvalidOperationException("Blanket forwarded headers are disabled. Configure TrustedProxyHeaders instead.");
+        }
+
         var config = configuration.GetSection("TrustedProxyHeaders");
         var proxies = config.GetSection("KnownProxies").Get<string[]>() ?? [];
         var networks = config.GetSection("KnownNetworks").Get<string[]>() ?? [];
