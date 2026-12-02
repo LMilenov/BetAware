@@ -15,10 +15,17 @@ export interface AlternativeResponse {
   totalCost: number;
   percentageOfLoss: number;
   remainingAmount: number;
+  presentation?: {
+    price: string;
+    totalCost: string;
+    remainingAmount: string;
+    priceBelowOneCent: boolean;
+  };
 }
 
 export interface AlternativesCatalogResponse {
   totalLost: number;
+  totalLostDisplay?: string;
   currency: string;
   items: readonly AlternativeResponse[];
 }

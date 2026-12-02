@@ -178,4 +178,26 @@ describe('Alternatives', () => {
     expect(invalidateSession).not.toHaveBeenCalled();
     http.verify();
   });
+  it('uses the exact server presentation and flags positive sub-cent prices', () => {
+    const { fixture, http, page, catalog } = render();
+    catalog.flush({
+      totalLost: 9007199254740993.01,
+      totalLostDisplay: '9,007,199,254,740,993.01',
+      currency: 'EUR',
+      items: [
+        { ...item, price: 9007199254740993.01, presentation: {
+          price: '9,007,199,254,740,993.01', totalCost: '9,007,199,254,740,993.01',
+          remainingAmount: '0.00', priceBelowOneCent: false
+        } },
+        { ...item, id: 22, price: 0.004, presentation: {
+          price: '0.00', totalCost: '0.00', remainingAmount: '0.01', priceBelowOneCent: true
+        } }
+      ]
+    });
+    fixture.detectChanges();
+    expect(page.querySelector('.summary-copy h2')?.textContent?.trim()).toBe('9,007,199,254,740,993.01 EUR');
+    expect([...page.querySelectorAll('.price')].map(price => price.textContent?.trim()))
+      .toEqual(['9,007,199,254,740,993.01 EUR', 'Less than 0.01 EUR']);
+    http.verify();
+  });
 });

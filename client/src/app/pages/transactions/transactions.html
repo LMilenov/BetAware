@@ -20,7 +20,7 @@
                 <span>＋</span> Add transaction
             </button>
             <div class="total-badge">
-                {{ filteredTransactions().length }} records
+                {{ transactions().length }} records on this page
             </div>
         </div>
 
@@ -28,13 +28,13 @@
         <section class="transaction-overview">
             <div class="transaction-filters">
                 <button type="button" class="filter-chip" [class.active]="selectedCategory() === 'All'"
-                    (click)="selectedCategory.set('All')">
+                    (click)="changeCategory('All')">
                     All categories
                 </button>
 
                 @for (item of categories; track item.value) {
                 <button type="button" class="filter-chip" [class.active]="selectedCategory() === item.value"
-                    (click)="selectedCategory.set(item.value)">
+                    (click)="changeCategory(item.value)">
                     {{ item.label }}
                 </button>
                 }
@@ -42,26 +42,26 @@
 
             <div class="transaction-summary">
                 <article class="summary-card">
-                    <span class="summary-label">Transactions</span>
+                    <span class="summary-label">Transactions on page</span>
                     <strong>{{ transactionSummary().count }}</strong>
                 </article>
 
                 <article class="summary-card">
-                    <span class="summary-label">Total won</span>
+                    <span class="summary-label">Won on page</span>
                     <strong class="positive">
                         {{ transactionSummary().totalWon | eurAmount }}
                     </strong>
                 </article>
 
                 <article class="summary-card">
-                    <span class="summary-label">Total lost</span>
+                    <span class="summary-label">Lost on page</span>
                     <strong class="negative">
                         {{ transactionSummary().totalLost | eurAmount }}
                     </strong>
                 </article>
 
                 <article class="summary-card">
-                    <span class="summary-label">Net result</span>
+                    <span class="summary-label">Page net result</span>
                     <strong [class.positive]="transactionSummary().netResult >= 0"
                         [class.negative]="transactionSummary().netResult < 0">
                         {{ transactionSummary().netResult | eurAmount }}
@@ -69,14 +69,16 @@
                 </article>
             </div>
             <div class="transaction-toolbar">
-                <label for="transaction-sort">Sort by</label>
-
-                <select id="transaction-sort" [value]="sortBy()" (change)="sortBy.set($any($event.target).value)">
-                    <option value="date-desc">Newest first</option>
-                    <option value="date-asc">Oldest first</option>
-                    <option value="amount-desc">Highest amount</option>
-                    <option value="amount-asc">Lowest amount</option>
+                <label for="transaction-page-size">Rows per page</label>
+                <select id="transaction-page-size" [value]="pageSize()" (change)="changePageSize($any($event.target).value)">
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
                 </select>
+                <button type="button" class="refresh-button" (click)="navigatePage(previousCursor())"
+                    [disabled]="loading() || !previousCursor()">Previous</button>
+                <button type="button" class="refresh-button" (click)="navigatePage(nextCursor())"
+                    [disabled]="loading() || !nextCursor()">Next</button>
             </div>
         </section>
 
@@ -187,6 +189,7 @@
 
         @if (error()) {
         <div class="message error" role="alert">{{ error() }}</div>
+        <button type="button" class="refresh-button" (click)="loadTransactions()">Retry</button>
         }
 
         @if (loading()) {
@@ -196,7 +199,7 @@
             <div class="empty-icon">↕</div>
             <h2>No transactions yet</h2>
             <p>
-                Your recorded wins and losses will appear here when you add them.
+                {{ selectedCategory() === 'All' ? 'Your recorded wins and losses will appear here when you add them.' : 'No recorded wins or losses match this category.' }}
             </p>
         </div>
         } @else if (transactions().length > 0) {
@@ -228,7 +231,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @for (transaction of sortedTransactions(); track transaction.id) {
+                        @for (transaction of transactions(); track transaction.id) {
                         <tr>
                             <td>
                                 <span class="type-badge" [class.win]="transaction.type === 'Win'"

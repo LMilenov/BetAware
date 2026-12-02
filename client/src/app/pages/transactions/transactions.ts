@@ -1,10 +1,13 @@
 import {
   Component,
+  DestroyRef,
   computed,
   inject,
   OnInit,
   signal
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ToastService } from '../../services/toast';
@@ -62,23 +65,14 @@ export class Transactions implements OnInit {
 
   protected readonly selectedCategory = signal('All');
 
-  protected readonly filteredTransactions = computed(() => {
-    const category = this.selectedCategory();
-    const records = this.transactions();
-
-    if (category === 'All') {
-      return records;
-    }
-
-    return records.filter(
-      transaction => transaction.category === category
-    );
-  });
-
-
+  private readonly destroyRef = inject(DestroyRef);
+  private pageRequest?: Subscription;
+  protected readonly pageSize = signal(20);
+  protected readonly previousCursor = signal<string | null>(null);
+  protected readonly nextCursor = signal<string | null>(null);
 
   protected readonly transactionSummary = computed(() => {
-    const records = this.filteredTransactions();
+    const records = this.transactions();
 
     const totalWon = records
       .filter(transaction => transaction.type === 'Win')
@@ -95,37 +89,6 @@ export class Transactions implements OnInit {
       netResult: totalWon - totalLost
     };
   });
-
-  sortBy = signal<
-    'date-desc' | 'date-asc' | 'amount-desc' | 'amount-asc'
-  >('date-desc');
-
-  sortedTransactions = computed(() => {
-    const items = [...this.filteredTransactions()];
-    const sort = this.sortBy();
-
-    return items.sort((a, b) => {
-      switch (sort) {
-        case 'amount-desc':
-          return Number(b.amount) - Number(a.amount);
-
-        case 'amount-asc':
-          return Number(a.amount) - Number(b.amount);
-
-        case 'date-asc':
-        case 'date-desc':
-          if (!a.transactionDay || !b.transactionDay) {
-            return Number(!a.transactionDay) - Number(!b.transactionDay) || a.id - b.id;
-          }
-          const byDay = a.transactionDay === b.transactionDay
-            ? a.id - b.id
-            : a.transactionDay < b.transactionDay ? -1 : 1;
-          return sort === 'date-asc' ? byDay : -byDay;
-      }
-    });
-  });
-
-
 
   protected readonly showForm = signal(false);
   protected readonly showDeleteConfirm = signal(false);
@@ -168,27 +131,57 @@ export class Transactions implements OnInit {
     }
   }
 
-  protected loadTransactions(): void {
-    this.loading.set(true);
-    this.error.set('');
-
-    this.transactionsService.getTransactions().subscribe({
-      next: (data) => {
-        this.transactions.set(data);
-        this.loading.set(false);
-      },
-      error: (err) => {
-        console.error('Failed to load transactions:', err);
-        this.error.set(
-          err.status === 401
-            ? 'Please log in to view your transactions.'
-            : 'Unable to load transactions. Please try again.'
-        );
-        this.loading.set(false);
-      }
-    });
+  protected changeCategory(category: string): void {
+    this.selectedCategory.set(category);
+    this.loadTransactions();
   }
 
+  protected changePageSize(value: string): void {
+    this.pageSize.set(Number(value));
+    this.loadTransactions();
+  }
+
+  protected navigatePage(cursor: string | null): void {
+    if (cursor && !this.loading()) {
+      this.loadTransactions(cursor);
+    }
+  }
+
+  protected loadTransactions(cursor?: string): void {
+    if (this.destroyRef.destroyed) {
+      return;
+    }
+    this.pageRequest?.unsubscribe();
+    this.loading.set(true);
+    this.error.set('');
+    this.transactions.set([]);
+    this.previousCursor.set(null);
+    this.nextCursor.set(null);
+
+    this.pageRequest = this.transactionsService.getPage(this.pageSize(), this.selectedCategory(), cursor)
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: page => {
+          if (cursor && page.items.length === 0) {
+            this.loadTransactions();
+            return;
+          }
+          this.transactions.set(page.items);
+          this.previousCursor.set(page.previousCursor);
+          this.nextCursor.set(page.nextCursor);
+          this.loading.set(false);
+        },
+        error: err => {
+          if (cursor && err.status === 400 && err.error?.errors?.cursor) {
+            this.loadTransactions();
+            return;
+          }
+          this.error.set(err.status === 401
+            ? 'Please log in to view your transactions.'
+            : 'Unable to load transactions. Please try again.');
+          this.loading.set(false);
+        }
+      });
+  }
 
   protected openForm(): void {
     this.clearFormErrors();

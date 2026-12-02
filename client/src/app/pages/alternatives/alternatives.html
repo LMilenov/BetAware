@@ -34,7 +34,7 @@
       <div class="summary-icon">↗</div>
       <div class="summary-copy">
         <p class="summary-label">YOUR RECORDED LOSSES</p>
-        <h2>{{ catalog.totalLost | eurAmount }}</h2>
+        <h2>{{ (catalog.totalLostDisplay ?? catalog.totalLost) | eurAmount }}</h2>
         @if (catalog.totalLost === 0) {
         <p>You have no recorded losses.</p>
         } @else {
@@ -61,7 +61,11 @@
       <article class="alternative-card">
         <div class="card-top">
           <div class="alternative-icon" aria-hidden="true">◇</div>
-          <span class="price">{{ item.price | eurAmount }}</span>
+          <span class="price">@if (item.presentation?.priceBelowOneCent ?? (item.price > 0 && item.price < 0.01)) {
+            Less than 0.01 EUR
+          } @else {
+            {{ (item.presentation?.price ?? item.price) | eurAmount }}
+          }</span>
         </div>
 
         <h3>{{ item.name }}</h3>
