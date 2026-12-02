@@ -23,16 +23,16 @@ describe('Dashboard', () => {
     };
   }
 
-  function expectPeriod(startDate: string) {
+  function expectPeriod(startDate: string, endDate = '2026-02-15') {
     const request = http.expectOne(req => req.method === 'GET' && req.url === apiUrl);
     expect(request.request.params.keys()).toEqual(['years', 'startDate', 'endDate']);
     expect(request.request.params.get('years')).toBe('1');
     expect(request.request.params.get('startDate')).toBe(startDate);
-    expect(request.request.params.get('endDate')).toBe('2026-02-15');
+    expect(request.request.params.get('endDate')).toBe(endDate);
     return request;
   }
 
-  function selectPeriod(months: number): void {
+  function selectPeriod(months: number | 'custom'): void {
     const select = page.querySelector('select')!;
     select.value = String(months);
     select.dispatchEvent(new Event('change'));
@@ -145,5 +145,94 @@ describe('Dashboard', () => {
     expectPeriod('2025-09-01').flush(data());
     fixture.detectChanges();
     expect(page.textContent).toContain('No recorded transactions in this period.');
+  });
+  function customDates(start: string, end: string): void {
+    page.querySelector<HTMLInputElement>('#dashboard-start-date')!.value = start;
+    page.querySelector<HTMLInputElement>('#dashboard-end-date')!.value = end;
+    page.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    fixture.detectChanges();
+  }
+
+  it('requests exactly 24 local calendar months and gives months distinct positions across years', () => {
+    expectPeriod('2025-03-01').flush(data());
+    selectPeriod(24);
+    const months = Array.from({ length: 24 }, (_, i) => {
+      const month = new Date(2024, 2 + i, 1);
+      return {
+        currency: 'EUR', year: month.getFullYear(), month: month.getMonth() + 1,
+        totalLost: 10, totalWon: 0, netResult: -10
+      };
+    });
+    expectPeriod('2024-03-01').flush(data({ monthlyStatistics: months }));
+    fixture.detectChanges();
+    expect(page.querySelectorAll('.net-chart circle')).toHaveLength(24);
+    const labels = [...page.querySelectorAll('.net-chart-label')].map(element => element.textContent?.trim());
+    expect(labels).toHaveLength(12);
+    expect(labels[0]).toBe("Mar '24");
+    expect(labels.at(-1)).toBe("Feb '26");
+  });
+
+  it('applies one custom range to totals and both charts and resets to the default preset', () => {
+    expectPeriod('2025-03-01').flush(data());
+    selectPeriod('custom');
+    http.expectNone(() => true);
+    customDates('2024-02-29', '2026-01-03');
+    expectPeriod('2024-02-29', '2026-01-03').flush(data({
+      totalLost: 37, netResult: -37, totalTransactions: 1,
+      monthlyStatistics: [{ currency: 'EUR', year: 2024, month: 2, totalLost: 37, totalWon: 0, netResult: -37 }],
+      categoryStatistics: [{ currency: 'EUR', category: 'Casino', totalTransactions: 1, totalLost: 37, totalWon: 0, netResult: -37 }]
+    }));
+    fixture.detectChanges();
+    expect(page.querySelector('.date-range-status')?.textContent).toContain('29 Feb 2024 – 03 Jan 2026');
+    expect(page.querySelector('.stats-grid')?.textContent).toContain('37.00 EUR');
+    expect(page.querySelector('.negative-point title')?.textContent).toContain('-37.00 EUR');
+    expect(page.querySelector('.category-details')?.textContent).toContain('37.00 EUR');
+    customDates('2024-02-29', '2026-01-03');
+    http.expectNone(() => true);
+    [...page.querySelectorAll('form button')].find(button => button.textContent?.trim() === 'Reset')
+      ?.dispatchEvent(new MouseEvent('click'));
+    fixture.detectChanges();
+    expect(page.querySelector('select')?.value).toBe('12');
+    expect(page.querySelector('#dashboard-start-date')).toBeNull();
+    expectPeriod('2025-03-01').flush(data());
+  });
+
+  it.each([
+    ['', '2024-02-29', 'Enter a valid'],
+    ['2023-02-29', '2024-02-29', 'Enter a valid'],
+    ['2024-03-01', '2024-02-29', 'on or after'],
+    ['2024-02-29', '2026-02-01', 'at most 24']
+  ])('does not request invalid custom dates %s through %s', (start, end, message) => {
+    expectPeriod('2025-03-01').flush(data());
+    selectPeriod('custom');
+    customDates(start, end);
+    expect(page.querySelector('#dashboard-date-error')?.textContent).toContain(message);
+    http.expectNone(() => true);
+  });
+
+  it('shows API validation and cancels pending requests across custom and preset modes', () => {
+    const initial = expectPeriod('2025-03-01');
+    selectPeriod('custom');
+    expect(initial.cancelled).toBe(true);
+    customDates('2024-02-29', '2024-03-01');
+    expectPeriod('2024-02-29', '2024-03-01').flush({
+      errors: { EndDate: ['Server rejected this range.'] }
+    }, { status: 400, statusText: 'Bad Request' });
+    fixture.detectChanges();
+    expect(page.querySelector('#dashboard-date-error')?.textContent).toContain('Server rejected this range.');
+    customDates('2024-03-01', '2024-04-01');
+    const obsolete = expectPeriod('2024-03-01', '2024-04-01');
+    selectPeriod(6);
+    expect(obsolete.cancelled).toBe(true);
+    expectPeriod('2025-09-01').flush(data());
+    fixture.detectChanges();
+    expect(page.querySelector('#dashboard-date-error')).toBeNull();
+  });
+  it('keeps the financial overview without the preview badge', () => {
+    expectPeriod('2025-03-01').flush(data());
+    fixture.detectChanges();
+    expect(page.textContent).toContain('Financial overview');
+    expect(page.textContent).toContain('Your recorded gambling activity');
+    expect(page.textContent).not.toContain('UI PREVIEW');
   });
 });

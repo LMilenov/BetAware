@@ -187,15 +187,6 @@ h1 {
   font-size: 11px;
 }
 
-.demo-badge {
-  padding: 6px 9px;
-  border: 1px solid #34404c;
-  border-radius: 6px;
-  color: #8f9baa;
-  font-size: 9px;
-  letter-spacing: 1px;
-}
-
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

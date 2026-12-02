@@ -15,7 +15,7 @@ import {
 } from '../../services/dashboard';
 import { Auth } from '../../services/auth';
 import { ToastService } from '../../services/toast';
-import { localCalendarDate } from '../../utils/calendar-date';
+import { formatCalendarDate, isSupportedCalendarDate, localCalendarDate } from '../../utils/calendar-date';
 import { EUR_CODE, EurAmountPipe } from '../../utils/eur-amount.pipe';
 import { Subscription } from 'rxjs';
 
@@ -23,7 +23,7 @@ import { Subscription } from 'rxjs';
   selector: 'app-dashboard',
   imports: [DecimalPipe, EurAmountPipe, RouterLink],
   templateUrl: './dashboard.html',
-  styleUrl: './dashboard.css'
+  styleUrls: ['./dashboard.css', '../date-range-controls.css']
 })
 export class Dashboard implements OnInit, OnDestroy {
   protected readonly currencyCode = EUR_CODE;
@@ -83,18 +83,59 @@ export class Dashboard implements OnInit, OnDestroy {
   protected readonly loading = signal(true);
   protected readonly error = signal('');
 
-  protected readonly selectedPeriod = signal<3 | 6 | 12>(12);
+  protected readonly selectedPeriod = signal<3 | 6 | 12 | 24 | 'custom'>(12);
+
+  protected readonly customRangeError = signal('');
+  protected readonly appliedCustomRange = signal<string | null>(null);
 
   protected changePeriod(event: Event): void {
-    const value = Number(
-      (event.target as HTMLSelectElement).value
-    );
-
-    if (value !== 3 && value !== 6 && value !== 12) {
+    const value = (event.target as HTMLSelectElement).value;
+    if (value === 'custom') {
+      this.selectedPeriod.set(value);
+      this.dashboardRequest?.unsubscribe();
+      this.loading.set(false);
+      this.error.set('');
+      this.dashboard.set(null);
+      this.appliedCustomRange.set(null);
       return;
     }
 
-    this.selectedPeriod.set(value);
+    const months = Number(value);
+    if (months === 3 || months === 6 || months === 12 || months === 24) {
+      this.customRangeError.set('');
+      this.selectedPeriod.set(months);
+      this.loadDashboardForSelectedPeriod();
+    }
+  }
+
+  protected applyCustomRange(start: string, end: string): void {
+    if (!isSupportedCalendarDate(start) || !isSupportedCalendarDate(end)) {
+      this.customRangeError.set('Enter a valid start date and end date.');
+      return;
+    }
+    if (start > end) {
+      this.customRangeError.set('End date must be on or after start date.');
+      return;
+    }
+    const months = (Number(end.slice(0, 4)) - Number(start.slice(0, 4))) * 12
+      + Number(end.slice(5, 7)) - Number(start.slice(5, 7)) + 1;
+    if (months > 24) {
+      this.customRangeError.set('Select a range of at most 24 calendar months.');
+      return;
+    }
+
+    this.customRangeError.set('');
+    const range = `${formatCalendarDate(start)} – ${formatCalendarDate(end)}`;
+    if (this.appliedCustomRange() === range && !this.error()) {
+      return;
+    }
+    this.appliedCustomRange.set(range);
+    this.loadDashboard(start, end);
+  }
+
+  protected resetCustomRange(): void {
+    this.customRangeError.set('');
+    this.selectedPeriod.set(12);
     this.loadDashboardForSelectedPeriod();
   }
 
@@ -208,9 +249,13 @@ export class Dashboard implements OnInit, OnDestroy {
       ? (right - left) / (selectedMonths.length - 1)
       : 0;
 
+    const labelStride = Math.max(1, Math.ceil(selectedMonths.length / 12));
+    const lastIndex = selectedMonths.length - 1;
+
     return selectedMonths.map((item, index) => ({
       ...item,
       label: `${this.monthLabels[item.month - 1]} '${String(item.year).slice(-2)}`,
+      showLabel: index === lastIndex || (index % labelStride === 0 && lastIndex - index >= labelStride),
       x: left + index * step,
       y: centerY - (item.netResult / maxAbsValue) * maxOffset
     }));
@@ -306,17 +351,22 @@ export class Dashboard implements OnInit, OnDestroy {
   }
 
   private loadDashboardForSelectedPeriod(): void {
+    const months = this.selectedPeriod();
+    if (months === 'custom') {
+      return;
+    }
     const now = new Date();
 
     const startDate = new Date(
       now.getFullYear(),
-      now.getMonth() - this.selectedPeriod() + 1,
+      now.getMonth() - months + 1,
       1
     );
 
-    const startDateString = localCalendarDate(startDate);
-    const endDateString = localCalendarDate(now);
+    this.loadDashboard(localCalendarDate(startDate), localCalendarDate(now));
+  }
 
+  private loadDashboard(startDate: string, endDate: string): void {
     this.dashboardRequest?.unsubscribe();
     this.loading.set(true);
     this.error.set('');
@@ -324,15 +374,25 @@ export class Dashboard implements OnInit, OnDestroy {
 
     this.dashboardRequest = this.dashboardService.getDashboard(
       1,
-      startDateString,
-      endDateString
+      startDate,
+      endDate
     ).subscribe({
       next: (data) => {
         this.dashboard.set(data);
         this.loading.set(false);
       },
       error: (err) => {
-        console.error('Failed to load dashboard:', err);
+        if (this.selectedPeriod() === 'custom' && err.status === 400 &&
+            err.error?.errors && typeof err.error.errors === 'object') {
+          const message = Object.values(err.error.errors).flat()
+            .find(value => typeof value === 'string');
+          if (typeof message === 'string') {
+            this.customRangeError.set(message);
+            this.appliedCustomRange.set(null);
+            this.loading.set(false);
+            return;
+          }
+        }
 
         this.error.set(
           err.status === 401

@@ -42,8 +42,33 @@
           <option value="3">Last 3 months</option>
           <option value="6">Last 6 months</option>
           <option value="12">Last 12 months</option>
+          <option value="24">Last 24 months</option>
+          <option value="custom">Custom date range</option>
         </select>
       </div>
+
+      @if (selectedPeriod() === 'custom') {
+      <form class="date-range-controls" aria-label="Dashboard custom date range"
+        (submit)="$event.preventDefault(); applyCustomRange(start.value, end.value)">
+        <label>Start date
+          <input #start id="dashboard-start-date" type="date" (input)="customRangeError.set('')"
+            [attr.aria-describedby]="customRangeError() ? 'dashboard-date-error' : null">
+        </label>
+        <label>End date
+          <input #end id="dashboard-end-date" type="date" (input)="customRangeError.set('')"
+            [attr.aria-describedby]="customRangeError() ? 'dashboard-date-error' : null">
+        </label>
+        <button type="submit" class="period-button">Apply</button>
+        <button type="button" class="period-button" (click)="resetCustomRange()">Reset</button>
+        <p class="date-range-status" aria-live="polite">
+          @if (appliedCustomRange(); as range) { Selected period: {{ range }} }
+          @else { Choose both dates and apply to load this period. }
+        </p>
+        @if (customRangeError()) {
+        <p id="dashboard-date-error" class="date-range-error" role="alert">{{ customRangeError() }}</p>
+        }
+      </form>
+      }
 
       <div class="welcome-banner">
         <div>
@@ -62,7 +87,6 @@
           <h2>Financial overview</h2>
           <p>Your recorded gambling activity</p>
         </div>
-        <span class="demo-badge">UI PREVIEW</span>
       </div>
 
 
@@ -176,7 +200,7 @@
                   [class.negative-segment]="segment.type === 'negative'" />
                 }
 
-                @for (month of chartMonths(); track month.month) {
+                @for (month of chartMonths(); track month.year * 12 + month.month) {
                 <circle [attr.cx]="month.x" [attr.cy]="month.y" r="4" [class.positive-point]="month.netResult > 0"
                   [class.negative-point]="month.netResult < 0" [class.neutral-point]="month.netResult === 0">
                   <title>
@@ -184,9 +208,11 @@
                   </title>
                 </circle>
 
+                @if (month.showLabel) {
                 <text class="net-chart-label" [attr.x]="month.x" y="235" text-anchor="middle">
                   {{ month.label }}
                 </text>
+                }
                 }
               </svg>
             </div>
