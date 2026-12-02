@@ -13,7 +13,7 @@ Base: `32af0aebc721f416bc57cc37d2aa4585d2ed6ff2`. Local branch: `stage-6-product
 | 6.7 | Verify serialized seed behavior and recovery without schema edits | Verified 108/108 including fresh and existing schema, rollback and concurrent defaults. |
 | 6.8 | Add pinned CI with PostgreSQL and frontend verification | Workflow implemented and local equivalents passed. Hosted CI awaits authorization to push. |
 | 6.9 | Review tracked artifacts and history and write portfolio and operational docs | Completed. See repository and documentation checkpoint. |
-| 6.10 | Full local verification and review | Local gates passed. Docker CVE scanning requires authentication. See final verification. |
+| 6.10 | Full local verification and review | Local gates passed, including Trivy and the final pre-release browser checks. |
 | 6.11 | Prepare controlled release and rollback | Prepared. Awaiting separate approval for integration and rollout. |
 
 Keep production data, infrastructure configuration, main and the Stage 5 branch untouched. Use isolated PostgreSQL for migrations and release rehearsals. Do not push. Record source commits in subsequent checkpoints.
@@ -64,6 +64,14 @@ NuGet reported no direct or transitive advisories. npm initially identified 20 a
 
 ## Final verification and continuation
 
-Verified code candidate: `ef29c59597b3f44734011f77aab87a2bef970f99`. Both Debug and Release builds passed without warnings, backend 110/110 including both isolated migration cases, Angular 113/113, 43/43 in each of four timezones, Release publish, Angular production build and no pending EF model changes. The final image and real Kestrel/PostgreSQL/Chrome journeys passed. At 768 px the existing Transactions page is 824 px wide in both the baseline and current client. The date controls fit. Reviewed representative screenshots using only synthetic data. Docker Scout required authorization and did not report advisory results. See [engineering results](stage-6-engineering.md) and [the controlled release plan](stage-6-release.md).
+Verified code candidate: `ef29c59597b3f44734011f77aab87a2bef970f99`. Both Debug and Release builds passed without warnings, backend 110/110 including both isolated migration cases, Angular 113/113, 43/43 in each of four timezones, Release publish, Angular production build and no pending EF model changes. The final image and real Kestrel/PostgreSQL/Chrome journeys passed. At 768 px the existing Transactions page is 824 px wide in both the baseline and current client. The date controls fit. Reviewed representative screenshots using only synthetic data. Docker Scout required sign-in at this historical checkpoint. The final Trivy scan below supersedes that limitation. See [engineering results](stage-6-engineering.md) and [the controlled release plan](stage-6-release.md).
 
-No production services, data or settings were accessed or changed. Next authorized action is review of the proposed release strategy. Hosted CI, production checks and image CVE assessment remain open.
+No production services, data or settings were accessed or changed. Next authorized action is review of the proposed release strategy. Hosted CI and production checks remain open.
+
+## Final pre-release closure
+
+`7b8cc9b35e9d7b6f1c31f842a979112988bd55ef` is the final verified application revision. The isolated Transactions CSS correction changed the 768 px document from 824 px to the 753 px available width after scrollbars. Browser checks passed at 390, 768, 820, 1024 and 1440 px, including accessible scrollable table columns. The Angular production bundle passed the enforcing CSP rehearsal with no main-tab violations.
+
+The full backend passed 110/110 including PostgreSQL and both migration cases. Angular passed 113/113 and 43/43 in each of four timezones. Debug/Release, publish, EF model check and production build passed. The clean Linux amd64 Docker build and matching runtime rehearsal passed. Aqua Security Trivy 0.77.0 scanned image index `sha256:903a9215cb80671c1dcfb7f8a1690101b588d77cc4b14d1f31b5e123e491de72`, and reported 35 medium and 5 low Ubuntu findings, with no fixed versions reported. npm repeated 11 development-tool entries and zero production entries. See the [engineering results](stage-6-engineering.md) for advisories and revision provenance.
+
+The [runbook](production-runbook.md) has exact static-site header values and safe operator-only proxy and Identity procedures. The [release plan](stage-6-release.md) records the exact approval and CI gates. No merge, push or production operation was performed.

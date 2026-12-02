@@ -21,3 +21,9 @@ This audit is against `32af0ae`. Findings describe repository behavior. Render i
 | Informational | EF and Angular deployment, `API/Program.cs:62–82`, `API/Data/AppDbContext.cs:9–17`, `client/src/environments/environment.production.ts:1–4`. Scoped EF services and separate Angular static origin. | Preserve existing schema and explicit EF migration process. Browser security headers belong on the Angular host. | EF model comparison, disposable migration tests, isolated local browser. |
 
 Review lens: [OWASP API Security Top 10](https://api-security.owasp.org/editions/2023/en/0x00-header/), especially object and function authorization, broken authentication, resource consumption and configuration. This mapping is not a penetration test. Dependency scans, history review and runtime verification are separate gates, tracked in the progress file.
+
+## Final pre-release disposition
+
+The stage corrected health, API diagnostics, cache policy, JWT startup validation and algorithm pinning, Docker runtime, startup seed concurrency and CI gaps. The remaining production-specific checks are actual Render ingress and partitions, existing Identity membership and lockout, and deployment settings. The secure empty trust default remains where ingress is unconfirmed. Registration-based enumeration and deliberate lockouts remain product/architecture limitations subject to separate review.
+
+The final pre-release closure fixed the existing Transactions tablet overflow and verified the Angular static-site header policy locally. Trivy resolved the local image-scan blocker. Its current Ubuntu scan contains only medium and low package findings with no reported fixed versions. The production-only npm audit reports no affected entries. The remaining development toolchain warnings require dependency review and isolated CI. See [final engineering evidence](stage-6-engineering.md) and [release gates](stage-6-release.md).

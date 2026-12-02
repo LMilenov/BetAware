@@ -1,41 +1,57 @@
 # Stage 6 controlled release
 
-**Status:** implementation and local verification completed within the documented environment. Production release and verification are pending separate approval.
+**Status:** local pre-release checks complete. Integration, publishing, provider changes and production verification require separate approval.
 
-- Verified code candidate: `ef29c59597b3f44734011f77aab87a2bef970f99`. The closeout documentation commit follows this candidate. After integration, use the exact resulting main SHA for both CI jobs and both Render services.
-- Last known good production revision: `68fcc416cc4b39b85494eba2a92c26eeda94d59d`. Stage 5 user-confirmed checks are documented separately.
-- Schema: no new EF migration, schema change or permanent index. No production catalog population or administrator changes.
-- Dependencies: no NuGet changes. Angular CLI toolchain lock updates and build-scoped Vite and undici overrides only.
-- Runtime: non-root Linux amd64 image, graceful SIGTERM shutdown and Render PORT support verified locally.
-- CI: GitHub workflow syntax and equivalent local steps passed. The first GitHub-hosted run remains pending.
+- Verified application-code candidate: `7b8cc9b35e9d7b6f1c31f842a979112988bd55ef`. Subsequent documentation-only commits are release records. Use the exact integrated main SHA for both CI jobs and both Render services.
+- Last known good production revision: `68fcc416cc4b39b85494eba2a92c26eeda94d59d`.
+- No migration, schema change, permanent index, dependency exception beyond the documented Angular tooling, or planned catalog or credential changes.
+- Trivy completed the local Linux amd64 scan. See [engineering results](stage-6-engineering.md) for the exact image index, runtime manifest, DB date and findings. Review findings again if Render uses a different base digest or advisories change.
+- GitHub workflow syntax and equivalent local steps passed. The first hosted run remains pending.
 
-## Preflight after approval
+## Preflight and CI after approval
 
-1. Reverify GitHub main and the exact code candidate. Review the current Render revisions, Auto-Deploy, rollbacks available on the current plan and startup/environment configuration without recording secret values. Pause Auto-Deploy on both services before publishing a release commit.
-2. Keep the existing JWT key, issuer, audience and lifetime, verify a 64-byte-or-longer HS512 key, confirm explicit HTTPS CORS origin and keep bootstrap disabled. Preserve the PostgreSQL settings and confirm the documented four-migration state. Keep forwarding default until actual ingress is verified. Record the current eligible recovery reference and retention window before any separately approved production write.
-3. Review the final Linux amd64 image with an authorized scanner. Docker Scout required authentication locally. Review remaining dev-only archive-tool warnings and confirm the approved build flow uses the reviewed lockfile.
-4. Integrate with history preserved. Verify **Backend** and **Frontend** GitHub checks on the exact candidate SHA. Prefer required checks if repository capabilities allow and retain least-privilege permissions. If a hosted step fails, keep both deployments paused.
+1. **Release owner in Render:** for each linked service, open **Settings → Auto-Deploy**, select **Off**, save and confirm both services still show the Stage 5 revision. Check the rollback choice, expected environment and recovery window without copying secret values. If either service is still on On Commit, stop before push. [Render deployment settings](https://render.com/docs/deploys)
+2. **Approved Git operator:** verify the actual remote SHA and a clean tree. With the expected ancestry below, fast-forward local main. Stop if remote main changes or fast-forward fails. Keep the Stage 5 and 6 branches.
 
-## Deploy API, verify, then Angular
+   ```bash
+   (
+     set -eu
+     test -z "$(git status --porcelain)"
+     remote_before="$(git ls-remote --exit-code origin refs/heads/main)"
+     test "$(printf '%s\n' "$remote_before" | cut -f1)" = 68fcc416cc4b39b85494eba2a92c26eeda94d59d
+     test "$(git rev-parse main)" = 32af0aebc721f416bc57cc37d2aa4585d2ed6ff2
+     git switch main
+     git merge --ff-only stage-6-production-hardening
+     release_sha="$(git rev-parse HEAD)"
+     git diff --exit-code 7b8cc9b35e9d7b6f1c31f842a979112988bd55ef "$release_sha" -- API API.Tests client Dockerfile .dockerignore .github
+     git push origin main
+     remote_after="$(git ls-remote --exit-code origin refs/heads/main)"
+     test "$(printf '%s\n' "$remote_after" | cut -f1)" = "$release_sha"
+     printf 'Release SHA: %s\n' "$release_sha"
+   )
+   ```
 
-1. Manually deploy the approved API revision. Confirm Live, safe startup logs, configured port, database startup and absence of unexpected seeder writes. Verify `GET /health/live` and `GET /health/ready` both return HTTP 200 with only `Healthy`, and no-store.
-2. With the new path already available and configuration approval granted, set the API's Render HTTP health check to `/health/live`. Keep readiness as a manual deployment gate. Confirm after a cold start. A database outage can return 503 readiness while liveness stays healthy. Do not induce a production outage.
-3. Verify existing Angular compatibility against the new API, then deploy Angular at the same approved SHA. Confirm the SPA rewrite and cross-origin HTTPS requests.
-4. Complete and record smoke verification. Add static-site header changes only as an independently approved and compatibility-tested change. Restore automatic deployment after success only under the approved strategy. Render documents **After CI Checks Pass** for connected repos. If the setting or required GitHub checks are unavailable, leave deploy manual and deploy only an exact green SHA. [Render deployment and CI](https://render.com/docs/deploys#integrating-with-ci)
+3. **Release owner or approved Git operator:** verify the remote main ref equals the saved SHA. The push triggers the **CI** workflow. In GitHub **Actions → CI**, open the run for this exact SHA and require successful **Backend** and **Frontend** jobs. If it does not start, use **Run workflow → main** only after confirming main still equals the release SHA. Stop if either check fails, is skipped, or targets another commit. Keep both services off.
+4. **Release owner in Render:** compare existing JWT/DB configuration, explicit Angular CORS origin, bootstrap default, PORT and proxy switches against the [runbook](production-runbook.md). Keep startup values and the current proxy trust unchanged if compatible. Resolve any incompatible configuration with separate approval. No schema deployment is required.
 
-API-first rollout is recommended because host settings, startup validation and health-path sequencing affect the backend. Angular source and wire contracts are compatible with Stage 5, so the existing client can remain live during API validation. Simultaneous On Commit rollout leaves no opportunity to verify configuration before traffic switches.
+## API first, then Angular
+
+5. **Release owner in Render:** open API **Deploys → Manual Deploy → Deploy a specific commit** and use the exact green SHA. After Live, confirm safe startup logs, the configured port, `GET /health/live` and `GET /health/ready` both HTTP 200 with body `Healthy`, no-store, anonymous 401 and the existing Angular flow. Compare the selected base image digest with the local scan if Render build evidence provides it. Stop if startup, readiness or compatibility fails.
+6. **Release owner in Render:** once the new path exists, open API **Settings → Health Checks → Edit**, set `/health/live` and save. Use readiness as a manual deployment gate. Confirm after a cold start when feasible. Do not induce a production outage. [Render health checks](https://render.com/docs/health-checks)
+7. **Release owner in Render:** deploy Angular at the same SHA via **Deploys → Manual Deploy → Deploy a specific commit**. Verify the SPA rewrite and existing cross-origin HTTPS calls. In the static site's headers configuration, add the recommended `/*` headers and the report-only CSP described in the runbook. Inspect root and direct-route headers, scripts, charts, SVGs, fonts and API network requests. Enable enforcing CSP only under the approved strategy after this succeeds. [Render static-site headers](https://render.com/docs/static-site-headers)
+8. **Release owner:** complete and record the smoke checklist below. Restore Auto-Deploy only after the release is stable. Render documents **After CI Checks Pass** for connected repos. Verify the option exists on both service dashboards and detects both hosted jobs. Render can count skipped or neutral checks as passed, so preserve required successful jobs in GitHub where available. If validation or the option is unavailable, keep Auto-Deploy Off and deploy only an explicitly verified green SHA. [Render CI conditions](https://render.com/docs/deploys#integrating-with-ci)
+9. **Approved Git operator:** record the deployed SHA, checks and any limitations in project documentation after user confirmation. Avoid redeployment solely for a documentation update only under approved workflow settings.
 
 ## Production smoke checklist
 
-- Match both Render service revisions and successful GitHub checks. Verify cold startup, liveness, readiness, safe body and production log correlation.
-- Login and Logout with an authorized account, protected routes, bearer challenge for an anonymous request, CORS for the actual client origin, no-store and the applicable security headers.
-- Confirm actual ingress trust through provider evidence and an authorized controlled setup. Observe isolated clients and safe 429 handling without flooding production, exhausting a shared quota or repeatedly failing logins. Record proxy partitioning, stored Identity lockout and Admin membership separately as pending if they cannot be safely demonstrated. Confirm the bootstrap setting is disabled before any authorized cleanup of obsolete variables.
-- Check transactions, pagination, date and category filters and Dashboard range/statistics. Exercise CRUD only on approved disposable records and clean up those exact IDs. Use local evidence for any pagination, authorization or outage case that cannot be reproduced safely live.
-- Check the six approved Alternatives records, exact EUR rendering, icons and one catalog GET. Verify Investments and non-guaranteed illustrative estimates. Inspect browser Console and Network for regressions without recording private request data.
-- Confirm database connectivity, current schema history and rollback availability. Record which checks were manual, automated, observed and unverified.
+- Match Render revisions and GitHub checks. Verify cold startup, health bodies, no-store and safe logs.
+- Verify login, logout, protected routes, anonymous bearer challenge, explicit CORS and applicable client/API headers. Follow the [proxy and Identity procedure](production-runbook.md#proxy-rate-limiting-and-identity). Do not intentionally cause 429 or lockout in production.
+- Verify transaction list, pagination, date and category filters, Dashboard custom ranges and statistics. Test writes only under separate approval on disposable records and clean up those exact IDs.
+- Verify six approved Alternatives records, exact EUR rendering, SVG icons, one catalog GET, and Investments. Inspect Console and Network without recording tokens or private payloads.
+- Confirm database connectivity, schema status, recovery reference and rollback availability. Record which checks were manual, automated, observed and still unverified.
 
 ## Rollback
 
-1. Pause Auto-Deploy on both services and capture safe failure evidence. Check whether Render retains the known good deploy. Free-tier rollback history can limit which historical deploys are directly available. Rebuild the known good revision through an approved history-preserving deployment if required. [Render free plan and rollback](https://render.com/docs/free)
-2. For a client-only issue, restore the previous Angular bundle and verify against the new API. For an API issue, restore the previous health-check configuration before returning the API to `68fcc416cc4b39b85494eba2a92c26eeda94d59d`. Restore Angular too if the coordinated rollout requires it. Restore only provider settings changed during the release and keep signing values stable.
-3. Perform read-only smoke tests after rollback. A Stage 6 application rollback requires no schema rollback. Consider database recovery only after actual data damage and separate approval, preserving writes after the recovery point. See [production runbook](production-runbook.md).
+1. Set both services to Auto-Deploy Off and capture safe failure evidence. Check whether Render retains the known good deploy. Free-tier rollback history can limit available releases. An approved rebuild of the known good SHA remains an option. [Render free plan and rollback](https://render.com/docs/free)
+2. If the failure is client-only, restore previous Angular, remove or revert any newly enforced CSP as appropriate, and verify against the new API. For API failures, restore the previous health-check configuration before returning the API to `68fcc416cc4b39b85494eba2a92c26eeda94d59d`. Restore Angular as needed. Keep signing values and restore only the settings changed during release.
+3. Repeat read-only smoke tests. An application rollback needs no schema rollback. Consider database recovery only after actual data damage and separate approval, with a plan to preserve writes after the recovery point.

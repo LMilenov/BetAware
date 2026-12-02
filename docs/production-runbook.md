@@ -19,17 +19,48 @@ Both are anonymous and uncacheable. Readiness issues a bounded `SELECT 1`. Obser
 
 Check Render deploy events and startup logs before debugging the client. For a failed API request, use the public trace ID to find the completion and error events. Record the route template, status and exception type. Do not copy raw tokens, transaction data or connection values into logs or tickets. Check whether Neon is available and whether the schema and runtime revision match. Investigate configuration mismatches by checking presence and format rather than printing values.
 
-## Proxy and frontend headers
+## Proxy, rate limiting and Identity
 
-Obtain confirmation of Render ingress peer IPs or CIDRs, forwarding-chain length, and handling of caller-provided X-Forwarded-For from Render or an authorized controlled deployment. Egress or private outbound lists are insufficient evidence. Use `TrustedProxyHeaders__KnownProxies__0` or `TrustedProxyHeaders__KnownNetworks__0`, plus `TrustedProxyHeaders__ForwardLimit` for verified hops only. Keep the explicit empty default until verified. A shared ingress transport address can cause shared quotas. Confirm spoof resistance and distinct real-client partitions with controlled tests and a separate approval. [ASP.NET Core proxy guidance](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/proxy-load-balancer?view=aspnetcore-10.0)
+The release owner performs these read-only checks after authorization. Keep credentials and JWTs in the existing secret store or in browser memory. Record a commit, UTC time, status and trace ID only. Do not copy raw request headers or use an account's data as test evidence.
 
-Proposed Render static-site headers, subject to approval and a compatible browser run: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`. Start with a report-only CSP and capture browser violations for navigation, fonts, charts, SVGs, forms and cross-origin API. Initial policy candidate:
+1. In the API service's **Environment** and **Settings**, check the presence of the existing database and JWT settings, a signing key of at least 64 UTF-8 bytes, the explicit Angular HTTPS origin, the startup port, and `Admin__BootstrapEnabled=false` or unset. Keep the framework blanket forwarding switches unset or false. Verify safe startup events and both health endpoints on the candidate. Keep the current signing material and database settings.
+2. Ask Render to identify the immediate ingress peers seen by Kestrel, stable ingress IPs/CIDRs if available, the hop order, and which edge replaces or appends X-Forwarded-For when a caller supplies it. Render's outbound published ranges describe traffic leaving a service and cannot establish this trust. The ASP.NET Core middleware starts at the transport peer and walks from right to left within the explicit allowlist and hop limit. If evidence is insufficient, keep `TrustedProxyHeaders` empty. An ignored header can lead to shared transport-IP quotas. [Render ingress architecture](https://render.com/articles/how-render-handles-ddos-attacks) · [Render outbound ranges](https://render.com/docs/outbound-ip-addresses) · [ASP.NET Core proxy guidance](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/proxy-load-balancer?view=aspnetcore-10.0)
+3. Rehearse trusted and untrusted forwarding, 429/Retry-After, client separation, independent 10/minute Login and 5/10-minute Register policies and account lockout in the isolated tests or a separately approved staging environment. If provider evidence confirms the exact chain, configure only the smallest verified `TrustedProxyHeaders__KnownProxies__0` or `KnownNetworks__0` entries and a finite `TrustedProxyHeaders__ForwardLimit` in a separately approved change. Establish partition separation with controlled staging evidence. Two ordinary production logins succeeding does not prove distinct buckets. Do not intentionally exhaust a production quota or provoke lockout. Record any naturally observed 429 with route, time and Retry-After availability, leaving definitive live partition verification open until safe evidence exists.
+4. Sign in once with the approved existing administrator and once with a regular smoke-test account if available. Verify successful login and logout, a protected read and anonymous 401. The owner can confirm the existing role claim locally in memory and discard the token. No role writes, new accounts, password resets or repeated failed logins are required. The persisted role and lockout transitions are already tested locally. Real persisted production lockout remains unexercised unless a separately approved staging fixture is suitable.
+5. Where a production database read is separately approved, the owner can verify aggregate membership and lockout eligibility in Neon using a read-only transaction. Check the expected project, branch and database first. Keep only the aggregate counts and never include user identifiers.
 
-```text
-default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://betaware-api.onrender.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+```sql
+BEGIN READ ONLY;
+SELECT COUNT(DISTINCT user_roles."UserId") AS administrator_count
+FROM "AspNetUserRoles" AS user_roles
+JOIN "AspNetRoles" AS roles ON roles."Id" = user_roles."RoleId"
+WHERE roles."NormalizedName" = 'ADMIN';
+SELECT COUNT(*) FILTER (WHERE "LockoutEnabled") AS lockout_enabled,
+       COUNT(*) FILTER (WHERE NOT "LockoutEnabled") AS lockout_disabled
+FROM "AspNetUsers";
+COMMIT;
 ```
 
-Keep the report-only policy separate from enforcement. Build assets can include optimized font CSS and Angular runtime styles. Validate the served production bundle before tightening inline styles or blocking frames. Confirm provider TLS and HSTS handling at each origin before configuring a new HSTS policy. [Render static sites](https://render.com/docs/static-sites)
+These counts confirm membership and eligibility. Use the existing bootstrap setting check separately. Missing expected Admin membership or unexpected bootstrap enablement blocks release until the owner investigates. Do not remove obsolete bootstrap environment variables in the same verification step.
+
+## Angular static-site headers
+
+After separate approval, open the Angular static site in Render Dashboard and add the following HTTP headers with path `/*`. Verify root and direct SPA route responses before enabling CSP enforcement. [Render static-site headers](https://render.com/docs/static-site-headers)
+
+| Header | Value | Rollout |
+|---|---|---|
+| X-Content-Type-Options | `nosniff` | Recommended |
+| Referrer-Policy | `no-referrer` | Recommended |
+| X-Frame-Options | `DENY` | Recommended. This also covers the report-only period. |
+| Permissions-Policy | `camera=(), microphone=(), geolocation=()` | Optional. The current client does not use these features. |
+| Content-Security-Policy-Report-Only | Policy below | Recommended first step. Inspect the browser Console and the served HTML. |
+| Content-Security-Policy | Same policy | Enable only after the actual Render-built bundle and smoke tests pass. Replace the report-only entry. |
+
+```text
+default-src 'none'; script-src 'self'; script-src-attr 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self'; style-src-elem 'self' 'unsafe-inline'; style-src-attr 'none'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://betaware-api.onrender.com; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; object-src 'none'
+```
+
+Angular adds inline style elements, so the exception applies only to style elements. The script attribute hash authorizes the exact generated `this.media='all'` stylesheet activation handler. Verify this hash again after an Angular builder change. The optimized local bundle requests font files from `fonts.gstatic.com`. Before enforcement check the actual Render HTML, external CSS/font dependencies, all route bundles and header values. The test enforced the policy locally on the production bundle, served the API's actual HTTPS origin through a loopback TLS gateway, and sent no requests to the production API. Keep other provider HSTS settings unchanged until independently verified. If an updated bundle violates CSP, revert CSP to report-only and keep the other headers while investigating.
 
 ## Database recovery and rollback
 
