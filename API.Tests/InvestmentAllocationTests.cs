@@ -106,6 +106,26 @@ public class InvestmentAllocationTests
     }
 
     [PostgresFact]
+    public async Task ConcurrentStartupSeedersCreateOneSetOfDefaults()
+    {
+        await using var services = CreateServices(NewConnection());
+        await using var first = services.CreateAsyncScope();
+        await using var second = services.CreateAsyncScope();
+        var database = first.ServiceProvider.GetRequiredService<AppDbContext>();
+        await database.Database.EnsureCreatedAsync();
+
+        await Task.WhenAll(InvestmentScenarioSeeder.SeedAsync(first.ServiceProvider),
+            InvestmentScenarioSeeder.SeedAsync(second.ServiceProvider));
+
+        var rowCounts = await database.InvestmentScenarios
+            .GroupBy(scenario => scenario.Name)
+            .Select(group => group.Count())
+            .ToListAsync();
+        Assert.Equal(4, rowCounts.Count);
+        Assert.All(rowCounts, count => Assert.Equal(1, count));
+    }
+
+    [PostgresFact]
     public async Task AllocationMatchesApprovedBudgetMatrixAndCentBoundaries()
     {
         await using var services = CreateServices(NewConnection());

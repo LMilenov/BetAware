@@ -1,3 +1,4 @@
+using System.Data;
 using API.Entities.Investments;
 using Microsoft.EntityFrameworkCore;
 
@@ -5,7 +6,10 @@ namespace API.Data;
 
 public static class InvestmentScenarioSeeder
 {
-    public static async Task SeedAsync(IServiceProvider services)
+    // Stable application-specific key, scoped to this transaction and database.
+    private const long SeedLock = 0x4265744177617265;
+
+    public static async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken = default)
     {
         var context = services.GetRequiredService<AppDbContext>();
 
@@ -51,17 +55,23 @@ public static class InvestmentScenarioSeeder
             }
         };
 
-        foreach (var scenario in scenarios)
-        {
-            var exists = await context.InvestmentScenarios
-                .AnyAsync(x => x.Name == scenario.Name);
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.ReadCommitted, cancellationToken);
+        await context.Database.ExecuteSqlRawAsync("SET LOCAL lock_timeout = '5s'", cancellationToken);
+        await context.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock({SeedLock})", cancellationToken);
 
-            if (!exists)
-            {
-                context.InvestmentScenarios.Add(scenario);
-            }
+        var defaultNames = scenarios.Select(scenario => scenario.Name).ToArray();
+        var existingNames = await context.InvestmentScenarios
+            .Where(scenario => defaultNames.Contains(scenario.Name))
+            .Select(scenario => scenario.Name)
+            .ToListAsync(cancellationToken);
+        foreach (var scenario in scenarios.Where(scenario => !existingNames.Contains(scenario.Name)))
+        {
+            context.InvestmentScenarios.Add(scenario);
         }
 
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 }

@@ -10,7 +10,7 @@ Base: `32af0aebc721f416bc57cc37d2aa4585d2ed6ff2`. Local branch: `stage-6-product
 | 6.4 | Review and tighten security controls without changing JWT architecture | JWT, HTTP and CORS controls verified. Dependency and provider decisions remain open. |
 | 6.5 | Verify proxy trust and endpoint rate limiting | Local gates passed. Production ingress verification pending. |
 | 6.6 | Harden runtime image and verify container behavior | Pending. Verify container engine access and target architecture. |
-| 6.7 | Verify serialized seed behavior and recovery without schema edits | Pending. Run isolated startup and migration tests. |
+| 6.7 | Verify serialized seed behavior and recovery without schema edits | Verified 108/108 including fresh and existing schema, rollback and concurrent defaults. |
 | 6.8 | Add pinned CI with PostgreSQL and frontend verification | Pending. Validate equivalent local commands. |
 | 6.9 | Review tracked artifacts and history and write portfolio and operational docs | Pending. Keep Stage 1–5 records. |
 | 6.10 | Full local verification and review | Pending. Debug, Release, publish, Docker, dependency scans, browser journeys and timezones. |
@@ -30,8 +30,14 @@ Keep production data, infrastructure configuration, main and the Stage 5 branch 
 
 Health and diagnostics regression tests passed 7/7, including malformed JSON, protected anonymous requests, cancellation, trace correlation and a private sentinel absent from the returned error and structured application logs. No new dependencies. Next: security and trusted proxy review.
 
-## 6.4 and 6.5 Security and proxy checkpoint
+## 6.4 and 6.5 Security and proxy checkpoint (ee8a087)
 
 `API/Program.cs`, `API/Services/TokenService.cs`, `API/Controllers/AccountController.cs` and `API/Security/AccountRateLimiting.cs`: fail fast on invalid signing configuration, issue and accept the existing HS512 algorithm using one stable configuration per process, suppress bearer challenge details, require explicit CORS origins, add a 16 KiB account request limit and set protective API headers and no-store for controller responses. No key change, new cookie, schema change or authentication redesign. Existing 10/minute and 5/10-minute policies remain unchanged. Reject the framework's blanket forwarded-header switch, while preserving the explicit Stage 2 IP/CIDR allowlist and transport-address fallback. Forwarded scheme is not required by the current production pipeline. Render terminates TLS.
 
 Backend passed 107/107 with isolated PostgreSQL, including JWT and account-lockout compatibility, the explicit proxy chain, spoofed headers, separate quotas, challenges and header tests. Kestrel request-size validation and final regression remain release gates. Verify Render's actual ingress and prevent automatic forwarding before altering the allowlist. Production Identity persistence and administrator membership checks still require authorized verification. See [ASP.NET Core proxy guidance](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/proxy-load-balancer?view=aspnetcore-10.0). Next: Docker hardening.
+
+## 6.7 Seeder checkpoint
+
+`API/Data/InvestmentScenarioSeeder.cs` uses one PostgreSQL Read Committed transaction and a database-scoped transaction advisory lock for cooperating startup instances. One name query and one save follow the lock. A five-second lock timeout bounds contention, and rollback releases the lock. Existing rows, including custom configurations, retain their prior values. Ordinary writes have no new retry behavior. An unavailable or incompatible database fails startup with a safe diagnostic so a later process start can retry; automatic migrations remain off.
+
+`API.Tests/InvestmentAllocationTests.cs` exercises concurrent seeding with two independent PostgreSQL contexts. Full backend passed 108/108, including both existing isolated migration tests, existing administrator concurrency/rollback tests and the new concurrency case. No new migrations. Next: CI and validated recovery instructions.
