@@ -336,6 +336,7 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.015); }
 .transaction-toolbar select:focus-visible { outline: 2px solid #4ade80; outline-offset: 3px; }
 
 @media (max-width: 900px) {
+  .page-heading { flex-wrap: wrap; }
   .transaction-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
