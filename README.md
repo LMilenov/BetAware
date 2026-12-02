@@ -1,142 +1,88 @@
 # BetAware
 
-**BetAware** is a web application for tracking gambling activity and understanding its financial impact. It helps users record wins and losses, review their activity over time, identify categories associated with losses, and explore illustrative alternatives for saving and investing.
+BetAware helps people see the financial impact of their recorded gambling activity. It combines a private wins-and-losses ledger with a period-based dashboard and illustrative comparisons for spending, saving and investing.
 
-> BetAware is an awareness and tracking tool. It does not provide betting recommendations or financial advice. Investment projections are illustrative and are not guaranteed.
+[Open BetAware](https://betaware-client.onrender.com)
 
-## Features
+## What it does
 
-- **Account authentication** — user registration and login with token-based authentication.
-- **Transaction management** — create, view, edit, and delete recorded wins and losses.
-- **Transaction categories** — Sports Betting, Casino, Slots, Poker, and Other.
-- **Filtering and sorting** — filter transactions by category and sort by date or amount.
-- **Financial dashboard** — review total winnings, total losses, net result, and win rate for a selected period.
-- **Period selection** — view monthly performance and dashboard statistics for the last 3, 6, or 12 months.
-- **Monthly performance chart** — visualize positive and negative monthly results.
-- **Losses by category** — see how recorded losses are distributed across categories for the selected period.
-- **Alternatives** — compare recorded losses with illustrative everyday purchases and experiences.
-- **Investment scenarios** — explore hypothetical investment projections based on configurable scenarios.
-- **Euro currency support** — monetary values are represented in EUR.
-- **Responsive dark interface** — shared navigation and layouts for the main application pages.
+- **Transactions** — record, edit and delete wins and losses. Filter by category and inclusive calendar dates, and navigate 20, 50 or 100 rows at a time with cursor pagination. The original list endpoint remains available.
+- **Dashboard** — review wins, losses, net result, win rate, monthly activity and category breakdowns using the same filtered records. Choose a 3-, 6-, 12- or 24-month preset or a custom range of up to 24 inclusive calendar months.
+- **Alternatives** — compare recorded losses with an API-driven EUR catalog. Cards show realistic quantities for the illustrative prices. Administrators maintain catalog entries through authenticated API endpoints.
+- **Investments** — compare independent, educational scenarios using an entry minimum, optional investment increment and annual compounding. The Dashboard uses the selected period. The Investments page uses the all-time budget.
 
-## Tech Stack
+## Architecture and stack
 
-### Frontend
+Angular 21, TypeScript and RxJS power the client. The API uses ASP.NET Core and .NET 10, ASP.NET Core Identity, EF Core and Npgsql. PostgreSQL stores the data. A Render static site serves Angular, a separate Render web service runs the Dockerized API, and Neon hosts PostgreSQL. [Architecture](docs/architecture.md)
 
-- Angular
-- TypeScript
-- HTML and CSS
-- RxJS
+Login issues an expiring HS512 JWT. The API validates the signature, issuer, audience and lifetime, enforces ownership of financial data, and requires the Admin role for catalog writes. The client handles local expiry, cross-tab session changes and current-session HTTP 401 responses. Login and registration have separate rate limits and Identity tracks account lockout.
 
-### Backend
+## Run locally
 
-- ASP.NET Core Web API
-- C# / .NET 10
-- Entity Framework Core
-- ASP.NET Core Identity
-- JWT authentication
+Use the .NET 10 SDK, Node.js 24 and npm, PostgreSQL 17, and the .NET 10 EF CLI. Create a dedicated local database such as `betaware_dev`. Set local development values through .NET User Secrets or environment variables.
 
-### Database
+| Environment variable | Development value |
+|---|---|
+| `ConnectionStrings__DefaultConnection` | `Host=127.0.0.1;Database=betaware_dev;Username=<local-user>;Password=<local-password>` |
+| `Jwt__Key` | Unique random signing material of at least 64 UTF-8 bytes |
+| `Jwt__Issuer` | `betaware-local` |
+| `Jwt__Audience` | `betaware-client-local` |
+| `Jwt__LifetimeMinutes` | Optional. Defaults to 60. Supported range 1–1440. |
+| `Cors__AllowedOrigins__0` | `http://localhost:4200` |
+| `Admin__BootstrapEnabled` | Optional. Defaults to false. |
 
-- PostgreSQL
-
-## Project Structure
-
-The repository is organized into a frontend client and a backend API:
-
-```text
-BetAware/
-├── client/          # Angular application
-└── backend/
-    └── API/         # ASP.NET Core Web API
-```
-
-## Prerequisites
-
-Install the following before running the application:
-
-- .NET 10 SDK
-- Node.js and npm
-- PostgreSQL
-
-## Getting Started
-
-### 1. Clone the repository
+With those values configured, from the repository root:
 
 ```bash
-git clone <https://github.com/LMilenov/BetAware>
-cd BetAware
+dotnet restore BetAware.sln
+dotnet tool install --global dotnet-ef --version 10.0.8 # if not already installed
+dotnet ef database update --project API
+dotnet run --project API --launch-profile http
 ```
 
-### 2. Configure the backend
-
-Create or update the API's local development configuration with your PostgreSQL connection string and the JWT settings required by the application.
-
-Keep passwords, signing keys, and other secrets in local configuration or .NET User Secrets. Do not commit credentials to the repository.
-
-Create the PostgreSQL database configured for the API. From the backend API project directory, restore the packages and apply the Entity Framework Core migrations:
-
-```bash
-cd backend/API
-dotnet restore
-dotnet ef database update
-```
-
-Start the API:
-
-```bash
-dotnet run
-```
-
-The development API is configured to run at:
-
-```text
-http://localhost:5194
-```
-
-### 3. Run the Angular frontend
-
-Open a second terminal from the repository root and run:
+Open another terminal:
 
 ```bash
 cd client
-npm install
-npx ng serve
+npm ci
+npm start
 ```
 
-Open the application at:
+The client opens at [localhost:4200](http://localhost:4200) and calls the API at [localhost:5194](http://localhost:5194). The database update command is for the local database selected above. The API does not apply schema migrations at startup. Startup can create missing investment defaults. The Alternatives catalog is empty on a fresh database until an administrator creates entries.
 
-```text
-http://localhost:4200
+### Docker
+
+Build from the repository root with `docker build -t betaware-api .`. Store the same local-only values in an ignored file such as `/tmp/betaware-local.env`. On Docker Desktop, use `host.docker.internal` for a developer PostgreSQL instance reachable from Docker, or put the API and a disposable PostgreSQL container on the same network.
+
+```bash
+docker run --rm --env-file /tmp/betaware-local.env \
+  -p 127.0.0.1:10000:10000 betaware-api
 ```
 
-Make sure the backend is running and its database and authentication settings are configured before using the frontend.
+From a second terminal:
 
-## API Overview
+```bash
+curl -fsS http://127.0.0.1:10000/health/live
+curl -fsS http://127.0.0.1:10000/health/ready
+```
 
-The backend exposes authenticated endpoints for account management, transactions, and dashboard statistics.
+The image uses the provided `PORT` or defaults to 10000 and runs as an unprivileged user. To use the local Angular client with a Docker API, set `PORT=5194` and map host port 5194 to container port 5194.
 
-| Area | Method | Endpoint | Purpose |
-|---|---|---|---|
-| Account | POST | `/api/Account/register` | Register a user |
-| Account | POST | `/api/Account/login` | Log in |
-| Transactions | GET | `/api/Transactions` | Retrieve the current user's transactions |
-| Transactions | POST | `/api/Transactions` | Create a transaction |
-| Transactions | PUT | `/api/Transactions/{id}` | Update a transaction |
-| Transactions | DELETE | `/api/Transactions/{id}` | Delete a transaction |
-| Dashboard | GET | `/api/Dashboard` | Retrieve financial summary data; supports date and other filters |
-| Dashboard | GET | `/api/Dashboard/monthly?year={year}` | Retrieve monthly statistics for a year |
-| Dashboard | GET | `/api/Dashboard/categories` | Retrieve loss and transaction statistics by category; supports date filters |
+## Tests and delivery
 
-Authenticated endpoints require a valid access token.
+```bash
+dotnet test API.Tests/API.Tests.csproj
+cd client
+npm test -- --watch=false
+npm run build -- --configuration production
+```
 
-## Notes on Financial Estimates
+For the full backend suite, start a disposable local PostgreSQL 17 server with a `postgres` user accessible without credentials only from loopback, and set `BETAWARE_TEST_POSTGRES_PORT` to its port. The relevant tests create their own databases and exercise existing migrations. Never set the variable to the port of a shared or production server.
 
-- Transaction amounts are user-recorded values displayed in EUR.
-- Alternative purchase prices are illustrative comparisons, not spending recommendations.
-- Investment scenarios use configurable assumptions such as duration and annual return rate.
-- Actual investment returns can be lower than projected, including negative. No return is guaranteed.
+The GitHub Actions CI definition verifies .NET builds, tests, EF model consistency and Release publish, plus Angular tests, timezone cases and the production build. Render rollout is managed separately. [Production runbook](docs/production-runbook.md) · [Stage 6 release plan](docs/stage-6-release.md)
 
-## Project Status
+## Security and known limitations
 
-BetAware is a portfolio project under active development. Features and implementation details may change as the application evolves.
+Bearer tokens are stored in browser localStorage and remain accessible to JavaScript on the frontend origin. Administrator bootstrap is opt-in. The API accepts forwarded client IPs only from explicitly trusted proxies or networks. Provider ingress and the resulting production rate-limit partitioning require controlled verification. There is no permanent pagination index added by Stage 5 or 6. The current deployment may experience free-tier cold starts.
+
+BetAware is a portfolio and awareness tool. Alternative prices and investment projections are illustrative. This application does not provide betting recommendations, guarantee returns, or give investment advice.

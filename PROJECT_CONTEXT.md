@@ -136,6 +136,8 @@ Status: completed and production-verified within the scope of the user-confirmed
 
 ### Stage 6 — Production Hardening
 
+Status: local implementation approved and tracked on `stage-6-production-hardening`. Production release, provider changes and production verification require separate approval. See [Stage 6 progress](docs/stage-6-progress.md) and [the baseline audit](docs/stage-6-audit.md).
+
 - Health checks
 - Logging
 - Data Protection
@@ -417,7 +419,7 @@ The latest backend and expanded timezone runs were recorded for the UI follow-up
 
 The initial production smoke result was **22/26**, with zero reported failures and four initially unverified. The user confirmed **23/23** for the subsequent UI smoke run: Transactions 9/9, Dashboard 8/8 and Regression and Design 6/6. The supplied screenshot showed the frontend rejecting a 25-inclusive-month range with the expected message. The user confirmed correct 24-month behavior and all five final checks at the deployed revision. The [release record](docs/stage-5-release.md) lists all five and distinguishes local API verification from production evidence.
 
-Full Previous/Next traversal with more than 20 records, the HTTP 400 response in production for an excessive Dashboard range, and the native date picker on a physical mobile device were not verified in production. These are verification limits rather than reported failures. The corresponding pagination and API scenarios passed locally. Benchmark timings describe local workloads. Stage 6 requires explicit approval before implementation begins.
+Full Previous/Next traversal with more than 20 records, the HTTP 400 response in production for an excessive Dashboard range, and the native date picker on a physical mobile device were not verified in production. These are verification limits rather than reported failures. The corresponding pagination and API scenarios passed locally. Benchmark timings describe local workloads. At this Stage 5 checkpoint, Stage 6 implementation still required separate approval.
 
 ## Documentation rules
 

@@ -445,3 +445,6 @@ client/dist/
 
 # Angular cache
 client/.angular/cache/
+
+# macOS Finder metadata
+.DS_Store

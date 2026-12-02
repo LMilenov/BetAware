@@ -1,0 +1,35 @@
+# BetAware architecture
+
+```mermaid
+flowchart LR
+    Browser["Browser / Angular 21"]
+    Static["Render static site"]
+    API["Render web service / ASP.NET Core 10"]
+    DB["Neon / PostgreSQL"]
+    CI["GitHub Actions"]
+    TestDb["Disposable PostgreSQL"]
+    Static -->|Serves Angular assets| Browser
+    Browser -->|HTTPS JSON and bearer| API
+    API -->|EF Core / Npgsql| DB
+    CI -->|Uses isolated test databases| TestDb
+```
+
+## Request and auth flow
+
+1. Angular submits login to the account controller. Its request opts out of authenticated session handling.
+2. Identity checks the password and account lockout. The token service issues a signed, expiring JWT with the user identifier and assigned roles.
+3. Angular restores usable tokens, handles local expiration and synchronizes session changes across tabs. Its interceptor attaches a token only for the configured API origin and path. A 401 ends only the current authenticated session.
+4. The API validates JWTs and role authorization independently of client guards. Transaction queries constrain IDs and cursor positions to the authenticated user. Response headers prevent caching API controller data.
+5. The startup pipeline applies explicitly trusted forwarding before route-based controls, CORS before authentication rate limiting, and authentication before authorization. Structured diagnostics use constant route templates, status and trace IDs.
+
+The API uses one scoped EF Core context per normal request. Reporting, investment and Alternatives services are scoped; shared time is provided by a singleton TimeProvider. Projection reads operate on user-scoped data. The readiness check owns a short-lived PostgreSQL connection. Existing schema migrations are applied separately from process startup.
+
+## Business boundaries
+
+- Calendar dates represent a user-selected date. Created and updated timestamps remain UTC. Legacy UTC noon inputs remain compatible.
+- Monetary calculations are EUR-only. Cursor pagination preserves the legacy list endpoint and avoids using a cursor as an authorization credential.
+- Dashboard uses a common filtered transaction scope. Investment allocation uses the minimum and optional increment before decimal annual compounding.
+- Alternatives compares recorded positive losses with active, compatible catalog prices and exposes exact display values. Admin rights govern catalog writes.
+- Identity bootstrap is disabled by default. When approved and enabled it may create only the first administrator. Default investment startup data is provisioned in a serialized transaction independent of catalog data.
+
+Render terminates HTTPS. The API container listens on the Render port. The static host and API have different origins. LocalStorage is the current client persistence mechanism, so client-side script execution remains a security boundary. [Production runbook](production-runbook.md)

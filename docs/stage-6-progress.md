@@ -45,3 +45,7 @@ Backend passed 107/107 with isolated PostgreSQL, including JWT and account-locko
 ## 6.10 HTTP boundary regression checkpoint
 
 Real Kestrel rejected an oversized account request, but the diagnostic middleware initially mapped that rejection to 500. `ApiRequestDiagnostics` now preserves the selected 4xx status without returning internal details. A malformed PostgreSQL probe configuration also returns safe 503 rather than 500. Added regressions in `API.Tests/ApiRequestDiagnosticsTests.cs` and `API.Tests/HealthEndpointTests.cs`. Backend passed 110/110 including isolated PostgreSQL migrations, and Release publish succeeded. Next: final container, browser and release checks.
+
+## 6.9 Repository and documentation checkpoint
+
+`README.md`, `docs/architecture.md`, `docs/production-runbook.md` and `PROJECT_CONTEXT.md` now describe the actual repository, tested startup, ownership, business contracts and deployment boundaries. Removed three Finder metadata files from Git tracking while retaining local copies and added a matching ignore rule. A location-only heuristic review inspected 408 historical text objects for common key, provider-token, URL credential and literal JSON-secret shapes and returned no candidates. It did not establish the absence of all secrets. No history or existing branches changed. Next: final engineering and release records.
