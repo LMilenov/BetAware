@@ -9,7 +9,7 @@ Base: `32af0aebc721f416bc57cc37d2aa4585d2ed6ff2`. Local branch: `stage-6-product
 | 6.3 | Add safe correlated error and request diagnostics | Verified 7/7 combined health and diagnostics tests. See logging checkpoint below. |
 | 6.4 | Review and tighten security controls without changing JWT architecture | JWT, HTTP and CORS controls verified. Dependency and provider decisions remain open. |
 | 6.5 | Verify proxy trust and endpoint rate limiting | Local gates passed. Production ingress verification pending. |
-| 6.6 | Harden runtime image and verify container behavior | Pending. Verify container engine access and target architecture. |
+| 6.6 | Harden runtime image and verify container behavior | Final Linux amd64 build and runtime rehearsal passed on Apple Silicon. |
 | 6.7 | Verify serialized seed behavior and recovery without schema edits | Verified 108/108 including fresh and existing schema, rollback and concurrent defaults. |
 | 6.8 | Add pinned CI with PostgreSQL and frontend verification | Workflow implemented and local equivalents passed. Hosted CI awaits authorization to push. |
 | 6.9 | Review tracked artifacts and history and write portfolio and operational docs | Completed. See repository and documentation checkpoint. |
@@ -54,6 +54,10 @@ Real Kestrel rejected an oversized account request, but the diagnostic middlewar
 
 NuGet reported no direct or transitive advisories. npm initially identified 20 affected package entries (one critical, six high and 13 moderate). Compatible lock updates and two scoped overrides for the Angular builder use Vite 7.3.8 and undici 7.30.1, the versions selected in the newer upstream 21.2.31 builder. Coordinated package upgrades hit existing peer resolution conflicts. No forced resolution or Angular runtime changes. The remaining 11 toolchain entries are assessed in the engineering record, including high-severity tar advisories. npm's production-only audit reported zero affected entries. Angular passed 113/113, production build and 43/43 in each of four timezones with the final lockfile. Next: review compatible upstream fixes when available and keep the development server local.
 
-## 6.8 CI checkpoint
+## 6.8 CI checkpoint (19df355)
 
 `.github/workflows/ci.yml` defines two read-only jobs for main and PRs, plus manual dispatch. The three official Actions are pinned to verified release commit SHAs. The backend uses PostgreSQL 17 in an ephemeral job service. The frontend uses Node 24, the npm lockfile and timezone checks for UTC, Europe/Sofia, New York and Tokyo. YAML was parsed locally and equivalent build, test, publish and model commands passed. Hosted CI has no run yet because publishing requires separate approval. Render currently deploys On Commit. Use manual deploy for the first release and consider CI-gated Auto-Deploy after verifying provider capability and the first hosted result. Next: finalize release criteria.
+
+## 6.6 Docker checkpoint
+
+`Dockerfile` and `.dockerignore` restrict the build context to API sources and exclude local secrets and outputs. The final Linux amd64 image built and ran on Apple Silicon through Docker Desktop emulation. UID 1654, `dotnet` PID 1 and a non-default PORT were verified. With a private disposable PostgreSQL container, registration, JWT login, protected API, liveness and readiness worked. Stopping PostgreSQL left liveness at 200 and readiness at 503. SIGTERM reached .NET and exited 0. No production service was accessed. Scan status is recorded in the engineering report. Next: release documentation.

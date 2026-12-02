@@ -6,7 +6,7 @@ COPY ["API/API.csproj", "API/"]
 
 RUN dotnet restore "API/API.csproj"
 
-COPY . .
+COPY API/ API/
 
 WORKDIR /src/API
 
@@ -25,5 +25,6 @@ COPY --from=build /app/publish .
 ENV ASPNETCORE_ENVIRONMENT=Production
 
 EXPOSE 10000
+USER $APP_UID
 
-ENTRYPOINT ["sh", "-c", "dotnet API.dll --urls http://0.0.0.0:${PORT:-10000}"]
+ENTRYPOINT ["sh", "-c", "exec dotnet API.dll --urls http://0.0.0.0:${PORT:-10000}"]
