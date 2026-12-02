@@ -6,7 +6,7 @@
 2. Stage 5 was merged on main at `eaf8ebb` without conflicts. The original branch remains at `24d99f7`.
 3. Integrated checks passed. Backend 92/92 including both isolated migration tests, Angular 98/98 and 29/29 in each of UTC, Europe/Sofia, America/New_York and Asia/Tokyo. The .NET build and Release publish, Angular production build, local browser rehearsal and EF pending-model check passed.
 4. The optional composite index is deferred. The preflight recorded 18 production transactions and the endpoint runs on the existing schema. The measured candidate added 7,774,208 bytes per 100,000 rows in the local fixture and increased the observed cost of batch inserts and indexed-date updates. Retain the [benchmark evidence](stage-5-index-benchmark.md) for a future workload-based review. This release adds no schema change or migration.
-5. The user approved pushing main with both Render services on Auto-Deploy On Commit and accepted the temporary API/client mismatch. Wait for both services to be Live at the final pushed SHA before running end-to-end production smoke. If Angular updates first, the Transactions page may temporarily fail to load because the prior API has no paging endpoint. Older Angular clients can still use the legacy array on the new API. Production deployment and smoke results remain pending verification.
+5. The user approved pushing main with both Render services on Auto-Deploy On Commit and accepted the temporary API/client mismatch. Wait for both services to be Live at the final pushed SHA before running end-to-end production smoke. If Angular updates first, the Transactions page may temporarily fail to load because the prior API has no paging endpoint. Older Angular clients can still use the legacy array on the new API. The final production results are recorded below.
 
 ## Deploy and verify
 
@@ -22,7 +22,7 @@ If rollback is approved, coordinate or pause Auto-Deploy before changing either 
 
 ## Stage 5 UI follow-up
 
-The user confirmed production revision 1c4660c on both services with Auto-Deploy On Commit. Baseline smoke status is 22/26 passed, zero reported failures and four unverified. The two-record account could only cover the single-page state. The updated UI awaits independent production smoke confirmation. No migration or permanent index is part of this follow-up.
+The user confirmed production revision 1c4660c on both services with Auto-Deploy On Commit. Baseline smoke status is 22/26 passed, zero reported failures and four unverified. The two-record account could only cover the single-page state. At this checkpoint, production smoke testing of the updated UI was still pending. No migration or permanent index is part of this follow-up.
 
 1. After Auto-Deploy, verify both services show the final pushed revision. Open a freshly loaded tab and check login, protected navigation and normal error states.
 2. On desktop and mobile, apply Transactions start only, end only and both dates. Verify both boundaries are included, category combines with dates and reversed dates show validation before a request. Clear should reset dates and category while retaining page size. Inspect loading, empty and error states.
@@ -34,4 +34,20 @@ If rollback is approved, coordinate Auto-Deploy and restore Angular at 1c4660c f
 
 ## Alternatives icon follow-up
 
-After Auto-Deploy, open Alternatives on desktop and mobile. Verify the six examples show dumbbell, open book, utensils, headphones, airplane and laptop, with the expected alignment and green accent. Confirm one catalog GET per page load and verify that quantities and prices match the catalog response. Local checks passed with 113/113 Angular tests, a production build and visual review in Chrome at 1440 × 1000 and 390 × 844. Production smoke verification is pending.
+After Auto-Deploy, open Alternatives on desktop and mobile. Verify the six examples show dumbbell, open book, utensils, headphones, airplane and laptop, with the expected alignment and green accent. Confirm one catalog GET per page load and verify that quantities and prices match the catalog response. Local checks passed with 113/113 Angular tests, a production build and visual review in Chrome at 1440 × 1000 and 390 × 844. The final production icon checks are recorded below.
+
+## Final production release record
+
+The user confirmed API and Angular Live at `68fcc416cc4b39b85494eba2a92c26eeda94d59d`, with Auto-Deploy On Commit. Stage 5 is complete and production-verified within the scope below. No new migration, schema change or production catalog change was required. The optional permanent index remains deferred given current production volume and the measured write and storage costs. Benchmark results are local.
+
+| Production checkpoint | User-confirmed outcome |
+|---|---|
+| Initial Stage 5 smoke | 22/26 passed, zero reported failures, four unverified |
+| UI smoke | Transactions 9/9, Dashboard 8/8, Regression and Design 6/6, total 23/23 |
+| Final checks | 5/5 passed at the final deployed revision |
+
+The five final checks confirmed both Render services at 68fcc41, all six Alternatives icons, catalog prices/descriptions/quantities, Login and Logout, and protected routes. The subsequent UI smoke covered the new date and range controls. The screenshot evidence supplied by the user shows the frontend validation message when a custom range spans 25 inclusive calendar months. The user separately confirmed correct 24-month behavior. The screenshot does not record an HTTP 400 from production.
+
+Local verification confirmed multipage Previous/Next with more than 20 records and the Backend HTTP 400 for an excessive range. The production account had insufficient records for full traversal. Native date-picker behavior on a physical mobile device remains unverified. These are verification limits, with no associated failures reported. No independent manual production run was performed for this closeout. The [engineering record](stage-5-engineering.md) records the automated results by revision, including 92/92 backend and 43/43 per timezone at 7bb1fb0, and 113/113 Angular plus the icon browser checks at 68fcc41.
+
+Stage 6 implementation awaits explicit approval.

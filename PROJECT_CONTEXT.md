@@ -121,6 +121,8 @@ Status: All six tasks and the final local regression review are complete. The us
 
 ### Stage 5 — Testing & Performance
 
+Status: completed and production-verified within the scope of the user-confirmed checks at `68fcc41`. See the final verification record below.
+
 - Backend unit tests
 - Integration tests
   - Low, Stage 2 review: add a bearer-pipeline integration test that compares Admin and regular-user access to an administrative operation.
@@ -391,7 +393,7 @@ Integrated verification passed with 92/92 backend tests, including both existing
 
 The permanent composite transaction index is deferred given the current production volume (18 transactions at the Stage 4 preflight), the ability to paginate with the existing schema, and the measured storage and write costs. The [benchmark report](docs/stage-5-index-benchmark.md) preserves the read, write and concurrency measurements.
 
-Render Auto-Deploy is On Commit for both services per user confirmation. The user accepted the temporary API/client version mismatch risk. A new client can encounter a paging error while the prior API is still live. The [Stage 5 release plan](docs/stage-5-release.md) records the deployment checks and rollback. Live revisions and mandatory production smoke tests remain pending verification.
+Render Auto-Deploy is On Commit for both services per user confirmation. The user accepted the temporary API/client version mismatch risk. A new client can encounter a paging error while the prior API is still live. The [Stage 5 release plan](docs/stage-5-release.md) records the deployment checks and rollback. Live revisions and mandatory smoke tests were pending at this integration checkpoint. See the final Stage 5 verification below.
 
 ### Stage 5 production baseline and approved UI follow-up
 
@@ -399,11 +401,23 @@ The user confirmed both production services Live at `1c4660c09165d08d63f950b7b29
 
 The user approved adding Transactions date filters, a 24-month preset and custom Dashboard ranges, and removing the UI PREVIEW badge. Transactions applies optional inclusive dates server-side with category and cursor scope, preserves dates across pagination and CRUD, and clears both dates and category while retaining page size. Dashboard preserves the default 12 months and 3/6/12 presets. Reset returns to 12 months. A custom range uses both dates and at most 24 inclusive calendar months. The combined Dashboard response drives totals and both charts. The monthly chart uses year/month identity and reduces label density on longer ranges while preserving all points. Backend contracts, the schema, investment calculations and authentication behavior retain their existing semantics. The optional index remains deferred.
 
-Local verification passed with 92/92 backend tests, including the two existing migration tests in isolated PostgreSQL, 112/112 Angular tests, and 43/43 targeted tests in each of UTC, Europe/Sofia, America/New_York and Asia/Tokyo. All production builds and the .NET Release publish passed, with no pending EF model changes. Local Kestrel/PostgreSQL and Chrome verified filtered pagination, CRUD, Dashboard bounds and charts, and Alternatives. Desktop 1440 × 1000 and mobile-width 390 × 844 captures were visually checked. The updated revision awaits production smoke verification. See [Stage 5 engineering results](docs/stage-5-engineering.md) and [release checklist](docs/stage-5-release.md).
+Local verification passed with 92/92 backend tests, including the two existing migration tests in isolated PostgreSQL, 112/112 Angular tests, and 43/43 targeted tests in each of UTC, Europe/Sofia, America/New_York and Asia/Tokyo. All production builds and the .NET Release publish passed, with no pending EF model changes. Local Kestrel/PostgreSQL and Chrome verified filtered pagination, CRUD, Dashboard bounds and charts, and Alternatives. Desktop 1440 × 1000 and mobile-width 390 × 844 captures were visually checked. Production smoke verification was pending at this UI checkpoint. See [Stage 5 engineering results](docs/stage-5-engineering.md) and [release checklist](docs/stage-5-release.md).
 
 ### Stage 5 Alternatives icon follow-up
 
-The user approved replacing the repeated diamond on the six Alternatives cards with decorative green outlines. The frontend maps names first and uses category icons or a tag for other records. The API remains the catalog source. Angular passed 113/113 and the production build passed. Local Chrome verified the six cards on desktop and mobile, with one catalog GET per page load. Production confirmation remains pending. See [Stage 5 engineering results](docs/stage-5-engineering.md) and [release checklist](docs/stage-5-release.md).
+The user approved replacing the repeated diamond on the six Alternatives cards with decorative green outlines. The frontend maps names first and uses category icons or a tag for other records. The API remains the catalog source. Angular passed 113/113 and the production build passed. Local Chrome verified the six cards on desktop and mobile, with one catalog GET per page load. Production confirmation for this revision is recorded in the final Stage 5 verification below. See [Stage 5 engineering results](docs/stage-5-engineering.md) and [release checklist](docs/stage-5-release.md).
+
+### Stage 5 final production verification
+
+The user confirmed both Render services Live at `68fcc416cc4b39b85494eba2a92c26eeda94d59d` with Auto-Deploy On Commit. Stage 5 is complete within the documented verification scope. It required no new EF Core migration, schema change or production catalog modification. The permanent index remains deferred because current production data volume does not justify a migration and its measured write and storage costs. The [local benchmark](docs/stage-5-index-benchmark.md) preserves the read improvements and trade-offs.
+
+Delivered work includes backend and Angular regression coverage, persisted Admin authorization tests, cross-tab session handling, and the Dashboard query projection. Transactions supports cursor navigation with 20, 50 and 100 rows, preserves the legacy endpoint and combines category with inclusive date filters. Apply and Clear manage the active filters, which persist through navigation and CRUD refreshes. Dashboard supports 3/6/12/24-month presets and custom dates, limits explicit ranges to 24 inclusive calendar months, and no longer shows UI PREVIEW. Alternatives displays exact EUR amounts and six decorative SVG icons with category-based fallback.
+
+The latest backend and expanded timezone runs were recorded for the UI follow-up at `7bb1fb0`: backend 92/92 and 43/43 in each of UTC, Europe/Sofia, America/New_York and Asia/Tokyo. That revision also passed 112/112 Angular tests, production builds and isolated local end-to-end checks. The icon-only revision `68fcc41` passed 113/113 Angular tests, the Angular production build and local desktop/mobile Chrome verification. See the [engineering results](docs/stage-5-engineering.md) for the evidence by revision.
+
+The initial production smoke result was **22/26**, with zero reported failures and four initially unverified. The user confirmed **23/23** for the subsequent UI smoke run: Transactions 9/9, Dashboard 8/8 and Regression and Design 6/6. The supplied screenshot showed the frontend rejecting a 25-inclusive-month range with the expected message. The user confirmed correct 24-month behavior and all five final checks at the deployed revision. The [release record](docs/stage-5-release.md) lists all five and distinguishes local API verification from production evidence.
+
+Full Previous/Next traversal with more than 20 records, the HTTP 400 response in production for an excessive Dashboard range, and the native date picker on a physical mobile device were not verified in production. These are verification limits rather than reported failures. The corresponding pagination and API scenarios passed locally. Benchmark timings describe local workloads. Stage 6 requires explicit approval before implementation begins.
 
 ## Documentation rules
 

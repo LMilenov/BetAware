@@ -113,3 +113,15 @@ Local Kestrel/PostgreSQL and Chrome verified real authentication, more than 20 t
 The six approved catalog examples now use green 24 px outline icons with a common 1.75 stroke in the existing rounded container. Angular resolves names and categories using trimmed, case-insensitive keys. Known names take priority, recognized categories supply a contextual fallback, and unknown categories use a tag. A renamed item can therefore use a different icon based on its category. Decorative SVGs are hidden from assistive technology and cannot receive focus. Catalog content and calculations still come from the API.
 
 Angular passed 113/113 tests and the production build passed. Local Chrome with a disposable PostgreSQL fixture rendered and visually verified all six outlines at 1440 × 1000 and 390 × 844. Network inspection observed one catalog GET per page load and zero Dashboard requests. The page had no horizontal overflow at the two checked sizes.
+
+## Stage 5 closeout evidence
+
+| Revision | Recorded local verification |
+|---|---|
+| 1c4660c, integrated Stage 5 | 92/92 backend including both isolated migration cases, 98/98 Angular, 29/29 in each of four timezones, successful builds and local end-to-end verification |
+| 7bb1fb0, UI follow-up | 92/92 backend including both isolated migration cases, 112/112 Angular, 43/43 each in UTC, Europe/Sofia, America/New_York and Asia/Tokyo, successful production builds and local Kestrel/PostgreSQL/Chrome checks. Desktop and mobile-width captures were reviewed. |
+| 68fcc41, icon-only follow-up | 113/113 Angular, successful Angular production build and desktop/mobile-width Chrome verification of six icons and one catalog GET per load. Backend and expanded timezone suites were last run at the preceding UI follow-up. |
+
+Production was user-confirmed at 68fcc416cc4b39b85494eba2a92c26eeda94d59d. The initial 22/26 result had zero reported failures and four unverified checks. The subsequent UI run passed 23/23 and the five final checks at the icon revision passed. The [release record](stage-5-release.md) separates manual confirmation, screenshot evidence and local tests. Full multipage traversal, the excessive-range API response and native date-picker behavior were not independently verified in production. The first two were verified locally.
+
+The permanent index remains deferred. Current production volume does not justify adding an index migration given the measured write and storage costs. The candidate's measured read benefits and associated costs remain in the [local benchmark](stage-5-index-benchmark.md).
