@@ -31,8 +31,6 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
-    env:
-      BETAWARE_TEST_POSTGRES_PORT: ${{ job.services.postgres.ports[5432] }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,8 +44,12 @@ jobs:
           dotnet build BetAware.sln --no-restore
           dotnet build BetAware.sln --configuration Release --no-restore
       - name: Test with isolated PostgreSQL
+        env:
+          BETAWARE_TEST_POSTGRES_PORT: ${{ job.services.postgres.ports['5432'] }}
         run: dotnet test API.Tests/API.Tests.csproj --no-build --no-restore
       - name: Verify EF Core model
+        env:
+          BETAWARE_TEST_POSTGRES_PORT: ${{ job.services.postgres.ports['5432'] }}
         shell: bash
         run: |
           export Jwt__Key="$(openssl rand -hex 32)"
