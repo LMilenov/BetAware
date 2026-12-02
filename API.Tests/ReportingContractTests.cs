@@ -42,4 +42,36 @@ public class ReportingContractTests
             months.Select(x => (x.GetProperty("year").GetInt32(), x.GetProperty("month").GetInt32())));
         Assert.All(months, x => Assert.Equal(0m, x.GetProperty("netResult").GetDecimal()));
     }
+    [InvestmentAllocationTests.PostgresFact]
+    public async Task DashboardLimitsExplicitCalendarBucketsAndPreservesOpenEndedRequests()
+    {
+        await using var app = await TransactionValidationTests.StartAsync();
+        var user = await TransactionValidationTests.CreateUserAsync(app, "range-dashboard@example.test");
+        using var client = await TransactionValidationTests.SignInAsync(app, user);
+        foreach (var (start, end, count) in new[]
+        {
+            ("2025-01-31", "2025-03-01", 3), ("2025-01-01", "2025-06-30", 6),
+            ("2025-01-01", "2025-12-31", 12), ("2025-01-31", "2026-12-01", 24),
+            ("9998-01-31", "9999-12-30", 24), ("0001-01-02", "0001-01-02", 1)
+        })
+        {
+            var json = await client.GetFromJsonAsync<JsonElement>($"/api/dashboard?startDate={start}&endDate={end}");
+            Assert.Equal(count, json.GetProperty("monthlyStatistics").GetArrayLength());
+        }
+        foreach (var path in new[] { "/api/dashboard", "/api/dashboard/categories" })
+        {
+            foreach (var range in new[] { "startDate=2025-01-31&endDate=2027-01-01",
+                         "startDate=0001-01-02&endDate=9999-12-30", "startDate=2026-02-01&endDate=2026-01-01" })
+            {
+                using var response = await client.GetAsync(path + "?" + range);
+                Assert.Equal(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
+                var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+                Assert.True(problem.GetProperty("errors").TryGetProperty("EndDate", out _));
+            }
+            using var unbounded = await client.GetAsync(path);
+            using var oneSided = await client.GetAsync(path + "?startDate=1900-01-01");
+            Assert.True(unbounded.IsSuccessStatusCode);
+            Assert.True(oneSided.IsSuccessStatusCode);
+        }
+    }
 }

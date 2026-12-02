@@ -26,6 +26,11 @@ public class DashboardController(IDashboardService dashboardService, TimeProvide
             return BadRequest("Years must be between 1 and 50.");
         }
 
+        if (!ValidateExplicitRange(dates))
+        {
+            return ValidationProblem(ModelState);
+        }
+
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (string.IsNullOrEmpty(userId))
@@ -69,6 +74,11 @@ public class DashboardController(IDashboardService dashboardService, TimeProvide
     [HttpGet("categories")]
     public async Task<IActionResult> GetCategoryStatistics([FromQuery] TransactionDateQuery dates)
     {
+        if (!ValidateExplicitRange(dates))
+        {
+            return ValidationProblem(ModelState);
+        }
+
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (string.IsNullOrEmpty(userId))
@@ -84,5 +94,15 @@ public class DashboardController(IDashboardService dashboardService, TimeProvide
             );
 
         return Ok(statistics);
+    }
+    private bool ValidateExplicitRange(TransactionDateQuery dates)
+    {
+        if (dates.Start is { } start && dates.End is { } end &&
+            (end.Year - start.Year) * 12 + end.Month - start.Month + 1 > 24)
+        {
+            ModelState.AddModelError(nameof(dates.EndDate), "The date range can include at most 24 calendar months.");
+            return false;
+        }
+        return true;
     }
 }
