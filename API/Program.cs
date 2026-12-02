@@ -18,12 +18,21 @@ using Microsoft.IdentityModel.Tokens;
 var builder = WebApplication.CreateBuilder(args);
 var app = BuildApplication(builder);
 
-using (var scope = app.Services.CreateScope())
+try
 {
+    using var scope = app.Services.CreateScope();
     var services = scope.ServiceProvider;
-
+    app.Logger.LogInformation("Checking application startup data.");
     await IdentitySeeder.SeedAsync(services, builder.Configuration);
     await InvestmentScenarioSeeder.SeedAsync(services);
+    app.Logger.LogInformation("Application startup data checks complete.");
+}
+catch (Exception exception)
+{
+    app.Logger.LogCritical("Application startup data checks failed ({ExceptionType}).", exception.GetType().Name);
+    await app.DisposeAsync();
+    Environment.ExitCode = 1;
+    return;
 }
 
 app.Run();
@@ -34,6 +43,14 @@ internal partial class Program
     {
         var jwtLifetime = TokenService.ReadLifetime(builder.Configuration);
         var proxyOptions = AccountRateLimiting.ReadTrustedProxyOptions(builder.Configuration);
+
+        // Provider exceptions may contain addresses, SQL or values. Log safe diagnostics at the application boundary.
+        if (builder.Environment.IsProduction())
+        {
+            builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.None);
+            builder.Logging.AddFilter("Npgsql", LogLevel.None);
+        }
+        builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 
         // Add services to the container
         builder.Services.TryAddSingleton(TimeProvider.System);
@@ -131,6 +148,7 @@ internal partial class Program
             app.UseHttpsRedirection();
         }
 
+        app.UseMiddleware<ApiRequestDiagnostics>();
         app.UseRouting();
         app.UseCors("AngularClient");
         app.UseRateLimiter();
