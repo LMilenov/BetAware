@@ -5,6 +5,8 @@ using API.Entities;
 using API.Interfaces;
 using API.Services;
 using API.Security;
+using API.Operations;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -109,6 +111,8 @@ internal partial class Program
         builder.Services.AddAuthorization();
         builder.Services.AddAccountRateLimiting();
 
+        builder.Services.AddHealthChecks()
+            .AddCheck<PostgresReadinessCheck>("postgres", tags: ["ready"]);
         builder.Services.AddOpenApi();
 
         var app = builder.Build();
@@ -134,6 +138,12 @@ internal partial class Program
         app.UseAuthentication();
         app.UseAuthorization();
 
+        app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false })
+            .AllowAnonymous();
+        app.MapHealthChecks("/health/ready", new HealthCheckOptions
+        {
+            Predicate = check => check.Tags.Contains("ready")
+        }).AllowAnonymous();
         app.MapControllers();
         return app;
     }

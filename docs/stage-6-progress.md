@@ -5,7 +5,7 @@ Base: `32af0aebc721f416bc57cc37d2aa4585d2ed6ff2`. Local branch: `stage-6-product
 | Step | Objective and sequence | Status / next action |
 |---|---|---|
 | 6.1 | Audit startup, security, database, client, deployment, tests and repository against existing contracts | Baseline findings recorded in [the audit](stage-6-audit.md). Continue dependency and history verification before release. |
-| 6.2 | Add independently testable liveness and bounded PostgreSQL readiness | Pending. Verify actual pipeline and isolated PostgreSQL. |
+| 6.2 | Add independently testable liveness and bounded PostgreSQL readiness | Verified 4/4 against actual pipeline, isolated PostgreSQL and a local stalled socket. See health checkpoint below. |
 | 6.3 | Add safe correlated error and request diagnostics | Pending. Verify status and response compatibility. |
 | 6.4 | Review and tighten security controls without changing JWT architecture | Pending. Resolve compatible dependency fixes and document provider-specific decisions. |
 | 6.5 | Verify proxy trust and endpoint rate limiting | Pending. Reuse local trust tests and preserve production allowlist default. |
@@ -17,3 +17,9 @@ Base: `32af0aebc721f416bc57cc37d2aa4585d2ed6ff2`. Local branch: `stage-6-product
 | 6.11 | Prepare controlled release and rollback | Pending. Record exact candidate and production gates. |
 
 Keep production data, infrastructure configuration, main and the Stage 5 branch untouched. Use isolated PostgreSQL for migrations and release rehearsals. Do not push. Record source commits in subsequent checkpoints.
+
+## 6.2 Health checkpoint
+
+`API/Operations/PostgresReadinessCheck.cs` and `API/Program.cs` expose anonymous `/health/live` and `/health/ready`. Liveness is process-only. Readiness issues one `SELECT 1` with a three-second connection and command budget, linked request cancellation and a bounded PostgreSQL cancellation wait. The public response is only the health state. A stalled handshake test showed that the driver connection timeout must be set explicitly in addition to passing a cancellation token.
+
+`API.Tests/HealthEndpointTests.cs`: 4/4 passed with disposable local PostgreSQL. Covered success, dependency failure, timeout, cancellation, safe response, no-store and liveness outside authentication quotas. Render configuration remains unchanged. See [Render health checks](https://render.com/docs/health-checks). Next: structured logging and error handling.
