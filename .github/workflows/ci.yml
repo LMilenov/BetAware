@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      BETAWARE_TEST_POSTGRES_PORT: ${{ job.services.postgres.ports[5432] }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore and build
+        run: |
+          dotnet restore BetAware.sln
+          dotnet build BetAware.sln --no-restore
+          dotnet build BetAware.sln --configuration Release --no-restore
+      - name: Test with isolated PostgreSQL
+        run: dotnet test API.Tests/API.Tests.csproj --no-build --no-restore
+      - name: Verify EF Core model
+        shell: bash
+        run: |
+          export Jwt__Key="$(openssl rand -hex 32)"
+          export Jwt__Issuer=betaware-ci
+          export Jwt__Audience=betaware-ci
+          export ConnectionStrings__DefaultConnection="Host=127.0.0.1;Port=$BETAWARE_TEST_POSTGRES_PORT;Database=postgres;Username=postgres"
+          dotnet tool install --tool-path "$RUNNER_TEMP/ef" dotnet-ef --version 10.0.8
+          "$RUNNER_TEMP/ef/dotnet-ef" migrations has-pending-model-changes --project API --no-build
+      - name: Publish
+        run: dotnet publish API/API.csproj --configuration Release --no-build --output "$RUNNER_TEMP/api-publish"
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - run: npm test -- --watch=false
+      - name: Test timezone-sensitive behavior
+        shell: bash
+        run: |
+          for zone in UTC Europe/Sofia America/New_York Asia/Tokyo; do
+            echo "Testing with TZ=$zone"
+            TZ="$zone" npm test -- --watch=false \
+              --include='**/transactions.spec.ts' \
+              --include='**/dashboard.spec.ts' \
+              --include='**/calendar-date.spec.ts'
+          done
+      - run: npm run build -- --configuration production

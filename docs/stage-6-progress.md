@@ -11,8 +11,8 @@ Base: `32af0aebc721f416bc57cc37d2aa4585d2ed6ff2`. Local branch: `stage-6-product
 | 6.5 | Verify proxy trust and endpoint rate limiting | Local gates passed. Production ingress verification pending. |
 | 6.6 | Harden runtime image and verify container behavior | Pending. Verify container engine access and target architecture. |
 | 6.7 | Verify serialized seed behavior and recovery without schema edits | Verified 108/108 including fresh and existing schema, rollback and concurrent defaults. |
-| 6.8 | Add pinned CI with PostgreSQL and frontend verification | Pending. Validate equivalent local commands. |
-| 6.9 | Review tracked artifacts and history and write portfolio and operational docs | Pending. Keep Stage 1–5 records. |
+| 6.8 | Add pinned CI with PostgreSQL and frontend verification | Workflow implemented and local equivalents passed. Hosted CI awaits authorization to push. |
+| 6.9 | Review tracked artifacts and history and write portfolio and operational docs | Completed. See repository and documentation checkpoint. |
 | 6.10 | Full local verification and review | Pending. Debug, Release, publish, Docker, dependency scans, browser journeys and timezones. |
 | 6.11 | Prepare controlled release and rollback | Pending. Record exact candidate and production gates. |
 
@@ -36,20 +36,24 @@ Health and diagnostics regression tests passed 7/7, including malformed JSON, pr
 
 Backend passed 107/107 with isolated PostgreSQL, including JWT and account-lockout compatibility, the explicit proxy chain, spoofed headers, separate quotas, challenges and header tests. Kestrel request-size validation and final regression remain release gates. Verify Render's actual ingress and prevent automatic forwarding before altering the allowlist. Production Identity persistence and administrator membership checks still require authorized verification. See [ASP.NET Core proxy guidance](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/proxy-load-balancer?view=aspnetcore-10.0). Next: Docker hardening.
 
-## 6.7 Seeder checkpoint
+## 6.7 Seeder checkpoint (1172157)
 
 `API/Data/InvestmentScenarioSeeder.cs` uses one PostgreSQL Read Committed transaction and a database-scoped transaction advisory lock for cooperating startup instances. One name query and one save follow the lock. A five-second lock timeout bounds contention, and rollback releases the lock. Existing rows, including custom configurations, retain their prior values. Ordinary writes have no new retry behavior. An unavailable or incompatible database fails startup with a safe diagnostic so a later process start can retry; automatic migrations remain off.
 
 `API.Tests/InvestmentAllocationTests.cs` exercises concurrent seeding with two independent PostgreSQL contexts. Full backend passed 108/108, including both existing isolated migration tests, existing administrator concurrency/rollback tests and the new concurrency case. No new migrations. Next: CI and validated recovery instructions.
 
-## 6.10 HTTP boundary regression checkpoint
+## 6.10 HTTP boundary regression checkpoint (2dec96b)
 
 Real Kestrel rejected an oversized account request, but the diagnostic middleware initially mapped that rejection to 500. `ApiRequestDiagnostics` now preserves the selected 4xx status without returning internal details. A malformed PostgreSQL probe configuration also returns safe 503 rather than 500. Added regressions in `API.Tests/ApiRequestDiagnosticsTests.cs` and `API.Tests/HealthEndpointTests.cs`. Backend passed 110/110 including isolated PostgreSQL migrations, and Release publish succeeded. Next: final container, browser and release checks.
 
-## 6.9 Repository and documentation checkpoint
+## 6.9 Repository and documentation checkpoint (5bd1ebd)
 
 `README.md`, `docs/architecture.md`, `docs/production-runbook.md` and `PROJECT_CONTEXT.md` now describe the actual repository, tested startup, ownership, business contracts and deployment boundaries. Removed three Finder metadata files from Git tracking while retaining local copies and added a matching ignore rule. A location-only heuristic review inspected 408 historical text objects for common key, provider-token, URL credential and literal JSON-secret shapes and returned no candidates. It did not establish the absence of all secrets. No history or existing branches changed. Next: final engineering and release records.
 
-## 6.4 Dependency checkpoint
+## 6.4 Dependency checkpoint (30bb21b)
 
 NuGet reported no direct or transitive advisories. npm initially identified 20 affected package entries (one critical, six high and 13 moderate). Compatible lock updates and two scoped overrides for the Angular builder use Vite 7.3.8 and undici 7.30.1, the versions selected in the newer upstream 21.2.31 builder. Coordinated package upgrades hit existing peer resolution conflicts. No forced resolution or Angular runtime changes. The remaining 11 toolchain entries are assessed in the engineering record, including high-severity tar advisories. npm's production-only audit reported zero affected entries. Angular passed 113/113, production build and 43/43 in each of four timezones with the final lockfile. Next: review compatible upstream fixes when available and keep the development server local.
+
+## 6.8 CI checkpoint
+
+`.github/workflows/ci.yml` defines two read-only jobs for main and PRs, plus manual dispatch. The three official Actions are pinned to verified release commit SHAs. The backend uses PostgreSQL 17 in an ephemeral job service. The frontend uses Node 24, the npm lockfile and timezone checks for UTC, Europe/Sofia, New York and Tokyo. YAML was parsed locally and equivalent build, test, publish and model commands passed. Hosted CI has no run yet because publishing requires separate approval. Render currently deploys On Commit. Use manual deploy for the first release and consider CI-gated Auto-Deploy after verifying provider capability and the first hosted result. Next: finalize release criteria.
