@@ -31,3 +31,7 @@ The user confirmed production revision 1c4660c on both services with Auto-Deploy
 5. Spot-check Investments all-time behavior and Alternatives items, quantities, exact EUR and one catalog GET. Record the revision and the outcome of each check.
 
 If rollback is approved, coordinate Auto-Deploy and restore Angular at 1c4660c first. Verify Transactions, Dashboard and Alternatives after a fresh load. Roll back API only if troubleshooting identifies an API release problem. No schema rollback is needed. The earlier Stage 5 rollback section covers a separate rollback of the complete Stage 5 release to Stage 4.
+
+## Alternatives icon follow-up
+
+After Auto-Deploy, open Alternatives on desktop and mobile. Verify the six examples show dumbbell, open book, utensils, headphones, airplane and laptop, with the expected alignment and green accent. Confirm one catalog GET per page load and verify that quantities and prices match the catalog response. Local checks passed with 113/113 Angular tests, a production build and visual review in Chrome at 1440 × 1000 and 390 × 844. Production smoke verification is pending.

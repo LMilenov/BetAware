@@ -90,10 +90,37 @@ describe('Alternatives', () => {
     fixture.detectChanges();
 
     expect(page.querySelector('.description')).toBeNull();
-    expect(Array.from(page.querySelectorAll('.alternative-icon'), node => node.textContent?.trim()))
-      .toEqual(['◇', '◇']);
+    expect(Array.from(page.querySelectorAll('.alternative-icon svg'), node => node.getAttribute('data-icon')))
+      .toEqual(['tag', 'tag']);
     expect(Array.from(page.querySelectorAll('.equivalent-text'), node => node.textContent?.trim()))
       .toEqual(['item could be covered by your recorded losses', 'items could be covered by your recorded losses']);
+    http.verify();
+  });
+
+  it('uses six named outlines, a category fallback and a generic tag for unknown categories', () => {
+    const { fixture, http, page, catalog } = render();
+    const names = [
+      ['Gym membership', 'Fitness'],
+      ['Books and learning', 'Education'],
+      ['Dinner with friends', 'Dining'],
+      ['  QUALITY HEADPHONES  ', 'Technology'],
+      ['Weekend getaway', 'Travel'],
+      ['Technology fund', 'Technology'],
+      ['Future trip', ' Travel '],
+      ['Unknown example', 'Other']
+    ];
+    catalog.flush(response(100, names.map(([name, category], index) =>
+      ({ ...item, id: 700 + index, name, category }))));
+    fixture.detectChanges();
+
+    const icons = [...page.querySelectorAll('.alternative-icon[aria-hidden="true"] svg')];
+    expect(icons.map(svg => svg.getAttribute('data-icon')))
+      .toEqual(['dumbbell', 'book-open', 'utensils', 'headphones', 'plane', 'laptop', 'plane', 'tag']);
+    const paths = icons.map(svg => svg.querySelector('path')?.getAttribute('d'));
+    expect(paths.every(Boolean)).toBe(true);
+    expect(new Set(paths.slice(0, 6)).size).toBe(6);
+    expect(icons.every(svg => svg.getAttribute('focusable') === 'false')).toBe(true);
+    expect(page.querySelector('.alternative-card img')).toBeNull();
     http.verify();
   });
 

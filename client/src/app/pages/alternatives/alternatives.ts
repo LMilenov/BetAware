@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { AlternativesCatalogResponse, AlternativesService } from '../../services/alternatives';
 import { EurAmountPipe } from '../../utils/eur-amount.pipe';
+import { resolveAlternativeIcon } from './alternative-icon';
 
 @Component({
   selector: 'app-alternatives',
@@ -14,6 +15,7 @@ export class Alternatives implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly alternatives = inject(AlternativesService);
 
+  protected readonly iconFor = resolveAlternativeIcon;
   protected readonly catalog = signal<AlternativesCatalogResponse | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal('');

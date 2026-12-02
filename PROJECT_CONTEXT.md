@@ -401,6 +401,10 @@ The user approved adding Transactions date filters, a 24-month preset and custom
 
 Local verification passed with 92/92 backend tests, including the two existing migration tests in isolated PostgreSQL, 112/112 Angular tests, and 43/43 targeted tests in each of UTC, Europe/Sofia, America/New_York and Asia/Tokyo. All production builds and the .NET Release publish passed, with no pending EF model changes. Local Kestrel/PostgreSQL and Chrome verified filtered pagination, CRUD, Dashboard bounds and charts, and Alternatives. Desktop 1440 × 1000 and mobile-width 390 × 844 captures were visually checked. The updated revision awaits production smoke verification. See [Stage 5 engineering results](docs/stage-5-engineering.md) and [release checklist](docs/stage-5-release.md).
 
+### Stage 5 Alternatives icon follow-up
+
+The user approved replacing the repeated diamond on the six Alternatives cards with decorative green outlines. The frontend maps names first and uses category icons or a tag for other records. The API remains the catalog source. Angular passed 113/113 and the production build passed. Local Chrome verified the six cards on desktop and mobile, with one catalog GET per page load. Production confirmation remains pending. See [Stage 5 engineering results](docs/stage-5-engineering.md) and [release checklist](docs/stage-5-release.md).
+
 ## Documentation rules
 
 - Maintain this file as the persistent project context and update it after completed and approved development tasks.
