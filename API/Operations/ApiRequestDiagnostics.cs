@@ -23,6 +23,18 @@ internal sealed class ApiRequestDiagnostics(
                 context.Response.StatusCode = loggedStatus.Value;
             }
         }
+        catch (BadHttpRequestException exception) when (exception.StatusCode is >= 400 and < 500)
+        {
+            loggedStatus = exception.StatusCode;
+            if (context.Response.HasStarted)
+            {
+                context.Abort();
+                return;
+            }
+
+            context.Response.Clear();
+            context.Response.StatusCode = exception.StatusCode;
+        }
         catch (Exception exception)
         {
             loggedStatus = StatusCodes.Status500InternalServerError;

@@ -38,6 +38,15 @@ public class HealthEndpointTests
     }
 
     [Fact]
+    public async Task MalformedProbeConfigurationReturnsSafeUnavailableResponse()
+    {
+        await using var app = await StartAsync(0, "private-malformed-value");
+        using var client = app.GetTestClient();
+        await AssertHealthAsync(client, "/health/live", HttpStatusCode.OK, "Healthy");
+        await AssertHealthAsync(client, "/health/ready", HttpStatusCode.ServiceUnavailable, "Unhealthy");
+    }
+
+    [Fact]
     public async Task ReadinessHasABoundedDeadlineWhenPostgresDoesNotRespond()
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -78,7 +87,7 @@ public class HealthEndpointTests
         Assert.Equal(body, await response.Content.ReadAsStringAsync());
     }
 
-    private static async Task<WebApplication> StartAsync(int port)
+    private static async Task<WebApplication> StartAsync(int port, string? connection = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -92,7 +101,7 @@ public class HealthEndpointTests
             ["Jwt:Issuer"] = "test-issuer",
             ["Jwt:Audience"] = "test-audience",
             ["ConnectionStrings:DefaultConnection"] =
-                $"Host=127.0.0.1;Port={port};Database=postgres;Username=postgres;SSL Mode=Disable;Pooling=false;Timeout=15"
+                connection ?? $"Host=127.0.0.1;Port={port};Database=postgres;Username=postgres;SSL Mode=Disable;Pooling=false;Timeout=15"
         });
         builder.WebHost.UseTestServer();
         var app = Program.BuildApplication(builder);

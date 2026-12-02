@@ -41,3 +41,7 @@ Backend passed 107/107 with isolated PostgreSQL, including JWT and account-locko
 `API/Data/InvestmentScenarioSeeder.cs` uses one PostgreSQL Read Committed transaction and a database-scoped transaction advisory lock for cooperating startup instances. One name query and one save follow the lock. A five-second lock timeout bounds contention, and rollback releases the lock. Existing rows, including custom configurations, retain their prior values. Ordinary writes have no new retry behavior. An unavailable or incompatible database fails startup with a safe diagnostic so a later process start can retry; automatic migrations remain off.
 
 `API.Tests/InvestmentAllocationTests.cs` exercises concurrent seeding with two independent PostgreSQL contexts. Full backend passed 108/108, including both existing isolated migration tests, existing administrator concurrency/rollback tests and the new concurrency case. No new migrations. Next: CI and validated recovery instructions.
+
+## 6.10 HTTP boundary regression checkpoint
+
+Real Kestrel rejected an oversized account request, but the diagnostic middleware initially mapped that rejection to 500. `ApiRequestDiagnostics` now preserves the selected 4xx status without returning internal details. A malformed PostgreSQL probe configuration also returns safe 503 rather than 500. Added regressions in `API.Tests/ApiRequestDiagnosticsTests.cs` and `API.Tests/HealthEndpointTests.cs`. Backend passed 110/110 including isolated PostgreSQL migrations, and Release publish succeeded. Next: final container, browser and release checks.

@@ -85,6 +85,20 @@ public class ApiRequestDiagnosticsTests
         Assert.Contains("returned 499", Assert.Single(logs.Lines));
     }
 
+    [Fact]
+    public async Task ServerRequestRejectionPreservesStatusWithoutInternalDetails()
+    {
+        await using var app = await AccountLockoutTests.StartAsync(mapEndpoints: host =>
+            host.MapPost("/diagnostics/oversized", () => RejectBody()));
+        using var client = app.GetTestClient();
+        using var response = await client.PostAsync("/diagnostics/oversized", null);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+        Assert.Empty(await response.Content.ReadAsStringAsync());
+    }
+
+    private static IResult RejectBody() =>
+        throw new BadHttpRequestException("private request diagnostic", StatusCodes.Status413PayloadTooLarge);
+
     private static IResult Fail(string message) => throw new InvalidOperationException(message);
 
     private sealed class CaptureLogger : ILoggerProvider, ILogger

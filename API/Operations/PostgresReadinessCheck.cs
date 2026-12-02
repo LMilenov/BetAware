@@ -36,7 +36,8 @@ internal sealed class PostgresReadinessCheck(IConfiguration configuration) : IHe
         {
             return HealthCheckResult.Unhealthy("Database probe failed.");
         }
-        catch (InvalidOperationException) when (!cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested &&
+            exception is InvalidOperationException or ArgumentException)
         {
             return HealthCheckResult.Unhealthy("Database probe could not start.");
         }
