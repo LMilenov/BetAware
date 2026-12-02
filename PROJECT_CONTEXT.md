@@ -58,7 +58,7 @@ All returns are illustrative and carry no guarantee. The startup seeder checks f
 
 ## Last development discussion
 
-Stage 3 remains production-verified at `6bc7414` with 19/19 manual smoke tests and Auto-Deploy set to On Commit. The user approved Task 4.3. All three Stage 4 tasks are implemented and verified locally. The final local review is recorded below. On 2026-12-02 the user confirmed Stage 4 deployment, catalog population and 21 production smoke checks. Stage 5 remains isolated pending integration approval.
+Stage 3 remains production-verified at `6bc7414` with 19/19 manual smoke tests and Auto-Deploy set to On Commit. The user approved Task 4.3. All three Stage 4 tasks are implemented and verified locally. The final local review is recorded below. On 2026-12-02 the user confirmed Stage 4 deployment, catalog population and 21 production smoke checks. The user approved Stage 5 integration, and the merge into main completed locally. Production verification remains pending.
 
 ## Known technical issues
 
@@ -363,11 +363,11 @@ The user created the six approved records through the Admin API, each with HTTP 
 
 The user confirmed **21/21 production smoke checks** across authentication (3), Alternatives (8), regression (7) and technical verification (3), including protected routes. The production page showed 100 EUR in recorded losses and quantities 2, 5, 2, 0, 0, 0 in approved catalog order. The user confirmed the presence of remainingAmount in the API response. Exact values were not supplied or independently verified. The reported Chrome Network evidence showed one successful GET to /api/alternatives/catalog and no additional Dashboard Fetch/XHR. The initial contentscript.js warnings appeared extension-related, and the user reported no other console errors. The evidence and limits are recorded in the [release record](docs/stage-4-release.md).
 
-Production manual checks are user-confirmed. Browser observations are attributed to the user-provided evidence. The earlier local automated checks are separate. Stage 4 retains its verified 79/79 backend, 91/92 Angular and 11/11 Alternatives test results, successful builds and local end-to-end verification. The deployed revision retains the obsolete Angular root assertion in its test suite and the extreme-money display precision limit. Both were addressed separately on the isolated Stage 5 branch at `24d99f7c90203fe9e4253f083ecbcd732778433f`. Stage 4 now meets the production verification prerequisite for Stage 5 integration. Integration still requires explicit approval.
+Production manual checks are user-confirmed. Browser observations are attributed to the user-provided evidence. The earlier local automated checks are separate. Stage 4 retains its verified 79/79 backend, 91/92 Angular and 11/11 Alternatives test results, successful builds and local end-to-end verification. The deployed revision retains the obsolete Angular root assertion in its test suite and the extreme-money display precision limit. Both were addressed separately on the isolated Stage 5 branch at `24d99f7c90203fe9e4253f083ecbcd732778433f`. Stage 4 met the production verification prerequisite for Stage 5 integration, which the user subsequently approved.
 
 ## Stage 5 local implementation
 
-The user approved Stage 5 work on the separate unpublished stage-5-testing-performance branch. Main remains at the independently deployable Stage 4 revision e3ad062. Stage 4 production verification is pending.
+The user approved Stage 5 work on the separate unpublished stage-5-testing-performance branch. At this local development checkpoint, main was at the independently deployable Stage 4 revision e3ad062.
 
 Calendar, PostgreSQL Admin authorization, legacy transaction list and empty Dashboard coverage were added. The old Angular starter assertion was replaced with shell and routing coverage. The protected layout now keeps a newer cross-tab session when a delayed 401 arrives before the storage event. Dashboard reporting projects four necessary fields instead of tracking full transaction entities. Calculations and existing request contracts continue to use their existing semantics.
 
@@ -381,7 +381,17 @@ The new authenticated /api/transactions/page returns items, pageSize, previousCu
 
 Backend 92/92 including both isolated migration tests, Angular 98/98, Alternatives 12/12, both builds successful, no pending EF model changes and local Kestrel/PostgreSQL/Chrome smoke passed. Four timezones each passed 29 targeted tests. The [engineering report](docs/stage-5-engineering.md) records the final review and contracts. The [index benchmark](docs/stage-5-index-benchmark.md) records reads, writes and bounded concurrent tests. Its composite index improved the measured pagination plans at a measurable batch insert and indexed-date update cost. A permanent index and migration require separate approval.
 
-Stage 5 is locally complete within the approved implementation and evaluation scope. Stage 4 must be deployed and verified from main first. The [Stage 5 release plan](docs/stage-5-release.md) covers future integration, API-first deployment, smoke checks and application rollback. Production verification and rollout remain pending.
+Stage 5 was locally complete at this checkpoint. The subsequent integration and production release decision are recorded below.
+
+### Stage 5 integration and automatic release
+
+The user approved merging Stage 5 into main and publishing it with existing Render Auto-Deploy. The integration merge `eaf8ebb95a567330e1cb9b17d324b051d93b4364` combines the Stage 4 production documentation commit `39f37c9` with Stage 5 head `24d99f7` without conflicts. The original Stage 5 branch remains available at that revision.
+
+Integrated verification passed with 92/92 backend tests, including both existing migration tests in disposable PostgreSQL, and 98/98 Angular tests. The targeted timezone suite passed 29/29 separately in UTC, Europe/Sofia, America/New_York and Asia/Tokyo. The .NET build had zero warnings and errors, and both .NET Release publish and Angular production build succeeded. The local Kestrel/PostgreSQL/Chrome rehearsal passed. EF Core found no pending model changes. The integrated diff introduced no new migrations, tracked schema changes or dependency changes.
+
+The permanent composite transaction index is deferred given the current production volume (18 transactions at the Stage 4 preflight), the ability to paginate with the existing schema, and the measured storage and write costs. The [benchmark report](docs/stage-5-index-benchmark.md) preserves the read, write and concurrency measurements.
+
+Render Auto-Deploy is On Commit for both services per user confirmation. The user accepted the temporary API/client version mismatch risk. A new client can encounter a paging error while the prior API is still live. The [Stage 5 release plan](docs/stage-5-release.md) records the deployment checks and rollback. Live revisions and mandatory production smoke tests remain pending verification.
 
 ## Documentation rules
 
