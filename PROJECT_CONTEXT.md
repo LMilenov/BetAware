@@ -58,7 +58,7 @@ All returns are illustrative and carry no guarantee. The startup seeder checks f
 
 ## Last development discussion
 
-Stage 3 remains production-verified at `6bc7414` with 19/19 manual smoke tests and Auto-Deploy set to On Commit. The user approved Task 4.3. All three Stage 4 tasks are implemented and verified locally. The final local review is recorded below. The user confirmed the production preflight and approved the exact catalog records on 2026-12-02. Manual deployment, catalog population, and production verification remain pending.
+Stage 3 remains production-verified at `6bc7414` with 19/19 manual smoke tests and Auto-Deploy set to On Commit. The user approved Task 4.3. All three Stage 4 tasks are implemented and verified locally. The final local review is recorded below. On 2026-12-02 the user confirmed Stage 4 deployment, catalog population and 21 production smoke checks. Stage 5 remains isolated pending integration approval.
 
 ## Known technical issues
 
@@ -70,7 +70,7 @@ The table distinguishes code findings from their potential effects. The local re
 | Admin bootstrap | Bootstrap is disabled by default. When explicitly enabled it can create the first administrator as a new account within one Serializable transaction. Existing accounts are not promoted. Production membership and configuration have not been verified. |
 | JWT session | New JWTs last 60 minutes by default. Angular validates expiration and clears the local session. Tokens remain readable by JavaScript in localStorage, and logout does not revoke a copied bearer token. A 401 for a request using the current API session clears that local session. |
 | Dashboard filters | The combined response uses the same filtered transactions for summary, month, category, and projection data. Date filters exclude transactions without a date. The separate Investments page retains an explicitly all-time scope. |
-| Alternatives catalog rollout | The integrated local page displays an empty state when no active, valid EUR catalog records are available. The Stage 4 production preflight confirmed an empty table. The user approved the exact records. Catalog population remains pending. |
+| Alternatives catalog rollout | The integrated local page displays an empty state when no active, valid EUR catalog records are available. The Stage 4 production preflight found an empty table. The user subsequently populated and verified the six approved records. |
 | Transaction validation | Task 3.4 validates new writes. Legacy invalid values can still affect reports. Accumulated loss totals can exceed downstream numeric limits even when individual writes are valid. |
 | Dates and time zones | New writes require a supported calendar date. Existing finite timestamps use their UTC day for compatibility. Their original user-selected day cannot be reconstructed if it differed. Existing PostgreSQL infinity values remain undated until corrected through a user edit. |
 | Currency | Transactions and Dashboard totals are denominated in EUR. Legacy incompatible investment scenarios remain unavailable, and incompatible Alternatives products are excluded from consumer reads and calculations. Case-sensitive Task 3.1 backfill and name-only seeding can leave legacy default scenarios with different configurations. |
@@ -165,7 +165,7 @@ Status: All six tasks and the final local regression review are complete. The us
 - Task 3.5 Dates and Time Zones: local implementation and regression testing completed.
 - Task 3.6 Currency Consistency: local implementation and regression testing completed.
 - Stage 3 deployment and production verification within the tested scope are complete for Tasks 3.1 through 3.6.
-- Tasks 4.1, 4.2, and 4.3 are complete and verified locally. The final local review is complete. Joint deployment and production verification remain pending.
+- Tasks 4.1, 4.2, and 4.3 are complete and verified locally. The final local review is complete. Deployment and production verification are complete within the user-confirmed scope recorded below.
 
 ### Task 2.1 — completed local implementation and regression testing
 
@@ -326,7 +326,7 @@ The original Angular catalog did not specify categories. The entries below retai
 
 ### Final Stage 4 local engineering review
 
-The local engineering review is complete. At this review checkpoint, the release prerequisites included approval of the six exact records, successful production preflight, deployment coordination and smoke tests. Stage 4 production verification is pending. The deployment and data operation require separate authorization.
+The local engineering review is complete. At this review checkpoint, the release prerequisites included approval of the six exact records, successful production preflight, deployment coordination and smoke tests. Production verification and the catalog operation were pending at this local review checkpoint.
 
 Two Angular regressions failed before the fixes: destroying the page did not cancel its request, and HTTP 422 gave a generic retry message. Both now pass. Alternatives passed 11/11, full Angular passed 91/92 with the existing App title failure, and backend passed 79/79 including both disposable PostgreSQL migration cases and the new 100-price deterministic oracle. Both builds succeeded, .NET reported zero warnings or errors, and EF reported no pending model changes.
 
@@ -340,9 +340,9 @@ On 2026-12-02 the user confirmed all six read-only preflight checks in Neon proj
 
 The user recorded a Neon recovery reference at `2026-12-02 08:02:44.255226 UTC` (`2026-12-02 10:02:44.255226 Europe/Sofia`). Availability depends on the six-hour recovery history window. This reference identifies a point in recovery history and does not create a separate snapshot. Verify current availability before relying on it.
 
-The user confirmed both Render services were Live at `6bc7414` and Auto-Deploy was disabled on both. Manual Stage 4 deployment and production application verification remain pending. Stage 5 remains isolated on `stage-5-testing-performance` at `24d99f7c90203fe9e4253f083ecbcd732778433f`.
+The user confirmed both Render services were Live at `6bc7414` and Auto-Deploy was disabled on both. This was the predeployment service state. The final deployed revisions and checks are recorded below. Stage 5 remains isolated on `stage-5-testing-performance` at `24d99f7c90203fe9e4253f083ecbcd732778433f`.
 
-The user approved the exact six records below from [stage-4-catalog.json](docs/stage-4-catalog.json). Catalog population remains pending.
+The user approved the exact six records below from [stage-4-catalog.json](docs/stage-4-catalog.json). The completed population and returned IDs are recorded below.
 
 | Name | Category | Price | Currency | Description | ImageUrl | IsActive |
 |---|---|---:|---|---|---|---|
@@ -352,6 +352,18 @@ The user approved the exact six records below from [stage-4-catalog.json](docs/s
 | Quality headphones | Technology | 120 | EUR | Upgrade your everyday listening experience. | `null` | `true` |
 | Weekend getaway | Travel | 250 | EUR | Spend time exploring somewhere new. | `null` | `true` |
 | Technology fund | Technology | 800 | EUR | Put money aside for your next computer. | `null` | `true` |
+
+### Stage 4 production deployment and verification
+
+The user confirmed completion on 2026-12-02. Render API and Angular are Live at `a86a605afbc0ff865753def2dffcf2a2cb7a5f0c`. The deployment order was API, catalog population, Angular. Auto-Deploy is back to On Commit on both services. The six preflight checks passed with 18 transactions and zero integrity exceptions. No new EF Core migration or schema change was needed.
+
+The earlier anonymous HTTP checks observed 401 with Bearer on both Alternatives routes and 404 on the nonexistent control route. The user confirmed login HTTP 200 and an Admin claim for the existing account, plus HTTP 200 and Cache-Control no-store for both authenticated lists. The catalog envelope specified EUR. The existing administrator account, password and role were retained.
+
+The user created the six approved records through the Admin API, each with HTTP 200. Returned IDs 1–6 correspond in order to the approved table above. Both authenticated lists returned six verified records, and the final Neon inventory and aggregates passed. The six names are unique, all records are active in EUR, descriptions match the approved text and ImageUrl is null. The rollback journal is local at `~/.betaware-stage4-catalog-journal.jsonl`, outside the repository.
+
+The user confirmed **21/21 production smoke checks** across authentication (3), Alternatives (8), regression (7) and technical verification (3), including protected routes. The production page showed 100 EUR in recorded losses and quantities 2, 5, 2, 0, 0, 0 in approved catalog order. The user confirmed the presence of remainingAmount in the API response. Exact values were not supplied or independently verified. The reported Chrome Network evidence showed one successful GET to /api/alternatives/catalog and no additional Dashboard Fetch/XHR. The initial contentscript.js warnings appeared extension-related, and the user reported no other console errors. The evidence and limits are recorded in the [release record](docs/stage-4-release.md).
+
+Production manual checks are user-confirmed. Browser observations are attributed to the user-provided evidence. The earlier local automated checks are separate. Stage 4 retains its verified 79/79 backend, 91/92 Angular and 11/11 Alternatives test results, successful builds and local end-to-end verification. The deployed revision retains the obsolete Angular root assertion in its test suite and the extreme-money display precision limit. Both were addressed separately on the isolated Stage 5 branch at `24d99f7c90203fe9e4253f083ecbcd732778433f`. Stage 4 now meets the production verification prerequisite for Stage 5 integration. Integration still requires explicit approval.
 
 ## Documentation rules
 
