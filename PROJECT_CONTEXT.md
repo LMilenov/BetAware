@@ -342,6 +342,16 @@ Calendar, PostgreSQL Admin authorization, legacy transaction list and empty Dash
 
 Verified 89/89 backend tests including 2/2 disposable migration tests, 92/92 Angular tests and 11/11 Alternatives tests. Both builds, local Chrome smoke and the EF pending-model check passed. The [Stage 5 engineering report](docs/stage-5-engineering.md) contains before-and-after timings, local index plans, open pagination design choices and the two outstanding Dashboard range and exact EUR contract decisions. Stage 5 integration and publication require separate approval.
 
+### Stage 5 completion checkpoint
+
+On the isolated unpublished Stage 5 branch, the user approved cursor-based transaction pages of 20, 50 and 100 (default 20), a maximum of 24 inclusive Dashboard months for explicit two-sided ranges, additive exact EUR strings rounded away from zero at the midpoint, and continued composite index evaluation solely in disposable local PostgreSQL.
+
+The new authenticated /api/transactions/page returns items, pageSize, previousCursor and nextCursor, with database order by stored timestamp and ID descending. Filters apply server-side, cursor scopes include user/filter/size and writes reset the UI to the first page. The old array remains available. The Transactions summaries now explicitly represent the current page. Dashboard rejects excessive two-sided ranges with ValidationProblemDetails. Alternatives adds totalLostDisplay and item presentation, retaining numeric fields and quantity arithmetic. Sub-cent positive prices carry a flag and display as “Less than 0.01 EUR”.
+
+Backend 92/92 including both isolated migration tests, Angular 98/98, Alternatives 12/12, both builds successful, no pending EF model changes and local Kestrel/PostgreSQL/Chrome smoke passed. Four timezones each passed 29 targeted tests. The [engineering report](docs/stage-5-engineering.md) records the final review and contracts. The [index benchmark](docs/stage-5-index-benchmark.md) records reads, writes and bounded concurrent tests. Its composite index improved the measured pagination plans at a measurable batch insert and indexed-date update cost. A permanent index and migration require separate approval.
+
+Stage 5 is locally complete within the approved implementation and evaluation scope. Stage 4 must be deployed and verified from main first. The [Stage 5 release plan](docs/stage-5-release.md) covers future integration, API-first deployment, smoke checks and application rollback. Production verification and rollout remain pending.
+
 ## Documentation rules
 
 - Maintain this file as the persistent project context and update it after completed and approved development tasks.
