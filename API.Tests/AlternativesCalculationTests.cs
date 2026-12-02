@@ -30,7 +30,7 @@ public class AlternativesCalculationTests
         var items = await ReadCatalogAsync(client);
         var result = items["Exact"];
         Assert.Equal(
-            new[] { "category", "currency", "description", "id", "imageUrl", "name", "percentageOfLoss", "price", "quantity", "remainingAmount", "totalCost" },
+            new[] { "category", "currency", "description", "id", "imageUrl", "name", "percentageOfLoss", "presentation", "price", "quantity", "remainingAmount", "totalCost" },
             result.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray());
         Assert.Equal("EUR", result.GetProperty("currency").GetString());
         Assert.Equal(exact.Id, result.GetProperty("id").GetInt32());
@@ -63,7 +63,7 @@ public class AlternativesCalculationTests
         response.EnsureSuccessStatusCode();
         Assert.True(response.Headers.CacheControl?.NoStore);
         var catalog = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal(new[] { "currency", "items", "totalLost" },
+        Assert.Equal(new[] { "currency", "items", "totalLost", "totalLostDisplay" },
             catalog.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray());
         Assert.Equal("EUR", catalog.GetProperty("currency").GetString());
         Assert.Equal(35.25m, catalog.GetProperty("totalLost").GetDecimal());
@@ -286,6 +286,33 @@ public class AlternativesCalculationTests
             AssertCalculation(items[$"Example {i}"], cents / prices[i], spent / 100m,
                 remainder / 100m, decimal.Round(100m * spent / cents, 2));
         }
+    }
+
+    [InvestmentAllocationTests.PostgresFact]
+    public async Task MoneyPresentationKeepsExactDecimalAmountsAndMarksSubCentPrices()
+    {
+        await using var app = await TransactionValidationTests.StartAsync();
+        var user = await TransactionValidationTests.CreateUserAsync(app, "precision-catalog@example.test");
+        using var client = await TransactionValidationTests.SignInAsync(app, user);
+        await AddDataAsync(app, [Transaction(user, 9007199254740993.01m)],
+            [Item("Large", 9007199254740993.01m), Item("Midpoint", 9007199254740992.015m)]);
+        var catalog = await client.GetFromJsonAsync<JsonElement>(CatalogUrl);
+        Assert.Equal(9007199254740993.01m, catalog.GetProperty("totalLost").GetDecimal());
+        Assert.Equal("9,007,199,254,740,993.01", catalog.GetProperty("totalLostDisplay").GetString());
+        var items = catalog.GetProperty("items").EnumerateArray().ToArray();
+        var large = Assert.Single(items, x => x.GetProperty("name").GetString() == "Large");
+        Assert.Equal("9,007,199,254,740,993.01", large.GetProperty("presentation").GetProperty("totalCost").GetString());
+        var midpoint = Assert.Single(items, x => x.GetProperty("name").GetString() == "Midpoint");
+        Assert.Equal("9,007,199,254,740,992.02", midpoint.GetProperty("presentation").GetProperty("price").GetString());
+        Assert.Equal("1.00", midpoint.GetProperty("presentation").GetProperty("remainingAmount").GetString());
+
+        var viewer = await TransactionValidationTests.CreateUserAsync(app, "subcent-catalog@example.test");
+        using var viewerClient = await TransactionValidationTests.SignInAsync(app, viewer);
+        await AddDataAsync(app, [Transaction(viewer, 0.01m)], [Item("Sub-cent", 0.004m)]);
+        var subCent = (await ReadCatalogAsync(viewerClient))["Sub-cent"];
+        Assert.Equal(0.004m, subCent.GetProperty("price").GetDecimal());
+        Assert.Equal(2, subCent.GetProperty("quantity").GetInt32());
+        Assert.True(subCent.GetProperty("presentation").GetProperty("priceBelowOneCent").GetBoolean());
     }
 
     private static async Task<Dictionary<string, JsonElement>> ReadCatalogAsync(HttpClient client, string query = "")

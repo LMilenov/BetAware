@@ -22,4 +22,10 @@ public class AlternativeDto
 
     public decimal PercentageOfLoss { get; set; }
     public decimal RemainingAmount { get; set; }
+
+    public AlternativeMoneyPresentation Presentation => new(
+        AlternativeMoneyPresentation.Format(Price),
+        AlternativeMoneyPresentation.Format(TotalCost),
+        AlternativeMoneyPresentation.Format(RemainingAmount),
+        Price is > 0 and < 0.01m);
 }
