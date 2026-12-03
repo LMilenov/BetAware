@@ -453,6 +453,14 @@ Public verification matched all 15 JS/CSS assets and index HTML on three routes,
 
 **Open operational task — Angular Auto-Deploy.** Angular required a manual deployment again after successful CI. This is the second observed occurrence after Stage 6. The cause remains unconfirmed. Keep After CI Checks Pass enabled and preserve all outstanding Stage 6 verification items. The permanent transaction index remains deferred. [Engineering and results](docs/v1.1-investment-engineering.md) · [Assumptions](docs/v1.1-investment-assumptions.md) · [Release and rollback](docs/v1.1-investment-release.md)
 
+## BetAware v1.2 — Mobile Experience
+
+v1.2 is implemented and locally verified on `feature/mobile-experience`, application revision `b28a3d5f9dc6073170f8474716acfb3e897ed00c`. The development branch starts at the completed local v1.1 documentation revision. Production and actual GitHub main remain at v1.1. The original Stage 1–6 roadmap and v1.1 production evidence are unchanged.
+
+The authenticated shell uses an accessible drawer and sticky compact header below 768 CSS px. Dashboard, Transactions, Alternatives, Investments and forms support narrower widths. Transactions retains the desktop table and shares the same data and actions with mobile cards. API, financial calculations, catalogs, authentication, authorization, Docker, migrations and dependencies are unchanged.
+
+Local verification passed 123/123 Angular, 115/115 Backend and 44/44 timezone tests in each of four zones. Chromium passed 60 page/width checks and end-to-end testing against isolated PostgreSQL under the inherited enforcing CSP. The original initial zoom behavior remains a physical iPhone acceptance check. One future compatible frontend release push is proposed, subject to approval. The recurring Angular Auto-Deploy issue remains a separate open operational task. [Engineering](docs/v1.2-mobile-engineering.md) · [Verification](docs/v1.2-mobile-test-matrix.md) · [Release and rollback](docs/v1.2-mobile-release.md)
+
 ## Documentation rules
 
 - Maintain this file as the persistent project context and update it after completed and approved development tasks.

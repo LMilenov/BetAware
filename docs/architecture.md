@@ -37,3 +37,7 @@ Render terminates HTTPS. The API container listens on the Render port. The stati
 ## v1.1 investment horizons
 
 The deployed v1.1 release adds `GET /api/investments/horizons`. One authenticated-user PostgreSQL aggregate and one active catalog read provide the inputs for the existing decimal calculator. Every scenario shares the same budget snapshot. The response includes 1-, 5-, 10-, 25- and 50-year projections and exact EUR presentation values. The Angular route keeps selection by stable scenario ID and chooses among server values locally. The Dashboard and existing Investments endpoints retain their contracts. [Engineering design and measurements](v1.1-investment-engineering.md)
+
+## v1.2 mobile presentation
+
+The local mobile candidate renders one guarded Angular shell. A shared navigation definition drives the desktop rail and the native modal drawer. The drawer uses the browser top layer and CSS scroll locking keyed to the open dialog. Transactions uses the same service, filtered page, cursor and action handlers for both its semantic desktop table and CSS-selected mobile cards. Layout and viewport changes need no API calls. [Mobile engineering](v1.2-mobile-engineering.md)

@@ -87,6 +87,10 @@ Both Render services are Live at `b23ddaebcfb73fb8230469d28fbb9ffce2d0b624`. The
 
 Both services retain **After CI Checks Pass**. Angular needed manual deployment for the second time. Diagnosis remains an open operational task. [Release record](docs/v1.1-investment-release.md#production-verification-and-completion) · [Engineering](docs/v1.1-investment-engineering.md) · [Assumptions](docs/v1.1-investment-assumptions.md)
 
+## BetAware v1.2 — Mobile Experience (local candidate)
+
+The `feature/mobile-experience` branch adds a compact mobile header, accessible navigation drawer, transaction cards, responsive financial views and more usable forms. Production continues to run v1.1. [Local verification](docs/v1.2-mobile-test-matrix.md) · [Physical-device acceptance and release plan](docs/v1.2-mobile-release.md)
+
 ## Security and known limitations
 
 Bearer tokens are stored in browser localStorage and remain accessible to JavaScript on the frontend origin. Administrator bootstrap is opt-in. The API accepts forwarded client IPs only from explicitly trusted proxies or networks. Provider ingress and the resulting production rate-limit partitioning require controlled verification. There is no permanent pagination index added by Stage 5 or 6. The current deployment may experience free-tier cold starts.

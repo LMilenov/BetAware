@@ -79,3 +79,7 @@ GitHub Actions runs on PRs to main, pushes to main and manual dispatch with read
 ## v1.1 investment release
 
 The v1.1 production build retained the Stage 6 policy and the exact Angular stylesheet handler hash, independently verified against public HTML. Recheck the actual served HTML and assets after each frontend deployment. The additive endpoint needs an API-first rollout because the v1.1 client relies on it. Keep After CI Checks Pass and confirm each provider deployment independently. The expansion uses a separately approved data-only PostgreSQL transaction with exact database targeting and an insert journal, and requires no migration. [v1.1 release, preflight and rollback](v1.1-investment-release.md)
+
+## v1.2 mobile release preparation
+
+This release is local and awaits approval. One compatible frontend rollout is planned, without catalog, API, schema or Render configuration changes. Preserve After CI Checks Pass, track the unresolved Angular Auto-Deploy issue separately, and require actual iPhone Chrome acceptance before production closeout. [Mobile release and rollback](v1.2-mobile-release.md)
