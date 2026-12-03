@@ -2,7 +2,7 @@
 
 ## Current production baseline
 
-The owner confirmed both Render services Live at `c3d5d34688034e197bcb0216763d01d63b35f514`, with After CI Checks Pass enabled. The API deployed automatically and uses `/health/live` as its Render health path. Angular required **Deploy latest commit**. No Build Filters were configured per owner confirmation, and the cause of the missed automatic deployment is unconfirmed. Verify Angular automation during the next legitimate frontend release. The [release record](stage-6-release.md#production-completion-record) distinguishes public checks, owner confirmations and remaining operational items.
+The owner confirmed both Render services Live at `b23ddaebcfb73fb8230469d28fbb9ffce2d0b624` with **After CI Checks Pass** enabled. The API health check path remains `/health/live`. Angular required manual deployment after successful CI during both Stage 6 and v1.1. Diagnosis is tracked separately. [v1.1 production evidence](v1.1-investment-release.md#production-verification-and-completion) · [Stage 6 historical baseline](stage-6-release.md#production-completion-record)
 
 ## Startup and configuration
 
@@ -78,4 +78,4 @@ GitHub Actions runs on PRs to main, pushes to main and manual dispatch with read
 
 ## v1.1 investment release
 
-The local v1.1 candidate retains the Stage 6 policy and the exact Angular stylesheet handler hash. Recheck the actual served HTML and assets after deployment. The additive endpoint needs an API-first rollout because the v1.1 client relies on it. Keep After CI Checks Pass and confirm each provider deployment independently. The expansion uses a separately approved data-only PostgreSQL transaction with exact database targeting and an insert journal, and requires no migration. [v1.1 release, preflight and rollback](v1.1-investment-release.md)
+The v1.1 production build retained the Stage 6 policy and the exact Angular stylesheet handler hash, independently verified against public HTML. Recheck the actual served HTML and assets after each frontend deployment. The additive endpoint needs an API-first rollout because the v1.1 client relies on it. Keep After CI Checks Pass and confirm each provider deployment independently. The expansion uses a separately approved data-only PostgreSQL transaction with exact database targeting and an insert journal, and requires no migration. [v1.1 release, preflight and rollback](v1.1-investment-release.md)

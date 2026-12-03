@@ -79,11 +79,13 @@ npm run build -- --configuration production
 
 For the full backend suite, start a disposable local PostgreSQL 17 server with a `postgres` user accessible without credentials only from loopback, and set `BETAWARE_TEST_POSTGRES_PORT` to its port. The relevant tests create their own databases and exercise existing migrations. Never set the variable to the port of a shared or production server.
 
-The six-stage engineering roadmap is complete within its documented scope. Both Render services are Live at `c3d5d34`. The two GitHub Actions jobs passed for that revision. The API deployed automatically after CI, and Angular was deployed manually. Both services retain **After CI Checks Pass**. Angular automatic deployment is an operational follow-up for the next legitimate frontend release. [Production runbook](docs/production-runbook.md) · [Stage 6 completion record](docs/stage-6-release.md#production-completion-record)
+The six-stage engineering roadmap is complete within its documented scope. Stage 6 is the historical production baseline and remains an application rollback reference. [Stage 6 completion record](docs/stage-6-release.md#production-completion-record)
 
-## BetAware v1.1 development
+## BetAware v1.1 — Investment Expansion
 
-The `feature/investment-expansion` branch adds eight independent scenarios with selectable 1-, 5-, 10-, 25- and 50-year horizons. The calculations and exact EUR presentation come from the API. In Development, set `InvestmentCatalog__SeedExpansion=true` to initialize the eight approved local examples in the configured disposable database. Production still runs the Stage 6 release and requires separate approval before publication or catalog updates. [Engineering](docs/v1.1-investment-engineering.md) · [Assumptions](docs/v1.1-investment-assumptions.md) · [Release plan](docs/v1.1-investment-release.md)
+Both Render services are Live at `b23ddaebcfb73fb8230469d28fbb9ffce2d0b624`. The owner confirmed 28/28 production smoke checks, and public verification matched all 15 JS/CSS assets and enforcing CSP. Investments provides eight independent scenarios with selectable 1-, 5-, 10-, 25- and 50-year horizons. The API calculates and presents exact EUR amounts. In Development, `InvestmentCatalog__SeedExpansion=true` initializes the eight approved examples in a disposable database.
+
+Both services retain **After CI Checks Pass**. Angular needed manual deployment for the second time. Diagnosis remains an open operational task. [Release record](docs/v1.1-investment-release.md#production-verification-and-completion) · [Engineering](docs/v1.1-investment-engineering.md) · [Assumptions](docs/v1.1-investment-assumptions.md)
 
 ## Security and known limitations
 
