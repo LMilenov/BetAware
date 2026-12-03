@@ -455,11 +455,11 @@ Public verification matched all 15 JS/CSS assets and index HTML on three routes,
 
 ## BetAware v1.2 — Mobile Experience
 
-v1.2 is implemented and locally verified on `feature/mobile-experience`, application revision `b28a3d5f9dc6073170f8474716acfb3e897ed00c`. The development branch starts at the completed local v1.1 documentation revision. Production and actual GitHub main remain at v1.1. The original Stage 1–6 roadmap and v1.1 production evidence are unchanged.
+v1.2 is implemented and locally verified on `feature/mobile-experience`, application revision `b28a3d5f9dc6073170f8474716acfb3e897ed00c`. The development branch starts at the completed local v1.1 documentation revision. The initial v1.2 release was published at `a4dc98f5a5f892278241d08a8ab71d3e30899cd5` and independently matched the public Angular build. The original Stage 1–6 roadmap and v1.1 production evidence are unchanged.
 
 The authenticated shell uses an accessible drawer and sticky compact header below 768 CSS px. Dashboard, Transactions, Alternatives, Investments and forms support narrower widths. Transactions retains the desktop table and shares the same data and actions with mobile cards. API, financial calculations, catalogs, authentication, authorization, Docker, migrations and dependencies are unchanged.
 
-Local verification passed 123/123 Angular, 115/115 Backend and 44/44 timezone tests in each of four zones. Chromium passed 60 page/width checks and end-to-end testing against isolated PostgreSQL under the inherited enforcing CSP. The original initial zoom behavior remains a physical iPhone acceptance check. One future compatible frontend release push is proposed, subject to approval. The recurring Angular Auto-Deploy issue remains a separate open operational task. [Engineering](docs/v1.2-mobile-engineering.md) · [Verification](docs/v1.2-mobile-test-matrix.md) · [Release and rollback](docs/v1.2-mobile-release.md)
+Local verification passed 123/123 Angular, 115/115 Backend and 44/44 timezone tests in each of four zones. Chromium passed 60 page/width checks and end-to-end testing against isolated PostgreSQL under the inherited enforcing CSP. The owner reported a working navigation drawer and overlapping native Transactions date fields on physical iPhone Chrome. A local correction stacks the shared Transactions and Dashboard fields below 768 px. The physical-device acceptance and any corrective frontend push remain pending. The recurring Angular Auto-Deploy issue remains a separate open operational task. [Engineering](docs/v1.2-mobile-engineering.md) · [Verification](docs/v1.2-mobile-test-matrix.md) · [Release and rollback](docs/v1.2-mobile-release.md)
 
 ## Documentation rules
 

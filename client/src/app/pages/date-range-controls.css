@@ -49,12 +49,21 @@
     align-items: end;
     gap: 10px;
   }
-  .date-range-controls label { font-size: 13px; }
-  .date-range-controls input { width: 100%; font-size: 16px; padding-inline: 6px; }
+  .date-range-controls label {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr);
+    font-size: 13px;
+  }
+
+  .date-range-controls input[type='date'] {
+    /* Stretch the native control without percentage sizing and padding. */
+    justify-self: stretch;
+    width: auto;
+    padding: 0;
+    font-size: 16px;
+  }
+
+  .date-range-controls button { min-width: 0; }
   .date-range-controls :is(input, button) { min-height: var(--mobile-touch-size); }
   .date-range-controls :is(.date-range-error, .date-range-status) { grid-column: 1 / -1; }
-}
-
-@media (max-width: 359.98px) {
-  .date-range-controls label { grid-column: 1 / -1; }
 }
