@@ -40,4 +40,6 @@ The deployed v1.1 release adds `GET /api/investments/horizons`. One authenticate
 
 ## v1.2 mobile presentation
 
-The local mobile candidate renders one guarded Angular shell. A shared navigation definition drives the desktop rail and the native modal drawer. The drawer uses the browser top layer and CSS scroll locking keyed to the open dialog. Transactions uses the same service, filtered page, cursor and action handlers for both its semantic desktop table and CSS-selected mobile cards. Layout and viewport changes need no API calls. [Mobile engineering](v1.2-mobile-engineering.md)
+The deployed mobile client renders one guarded Angular shell. A shared navigation definition drives the desktop rail and the native modal drawer. The drawer uses the browser top layer and CSS scroll locking keyed to the open dialog. Transactions uses the same service, filtered page, cursor and action handlers for both its semantic desktop table and CSS-selected mobile cards. Layout and viewport changes need no API calls. [Mobile engineering](v1.2-mobile-engineering.md)
+
+The Transactions and Dashboard date forms share responsive CSS. Below 768 CSS px the native date controls stack and keep a 16 px input font and 44 px minimum target. Desktop and tablet keep the side-by-side arrangement. On tablet the Dashboard chart may scroll inside its own container. The date contract, filtering, pagination and financial calculations retain their existing semantics. [Production acceptance](v1.2-mobile-release.md#final-production-acceptance)

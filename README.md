@@ -83,13 +83,13 @@ The six-stage engineering roadmap is complete within its documented scope. Stage
 
 ## BetAware v1.1 — Investment Expansion
 
-Both Render services are Live at `b23ddaebcfb73fb8230469d28fbb9ffce2d0b624`. The owner confirmed 28/28 production smoke checks, and public verification matched all 15 JS/CSS assets and enforcing CSP. Investments provides eight independent scenarios with selectable 1-, 5-, 10-, 25- and 50-year horizons. The API calculates and presents exact EUR amounts. In Development, `InvestmentCatalog__SeedExpansion=true` initializes the eight approved examples in a disposable database.
+At v1.1 release completion, both Render services were Live at `b23ddaebcfb73fb8230469d28fbb9ffce2d0b624`. The owner confirmed 28/28 production smoke checks, and public verification matched all 15 JS/CSS assets and enforcing CSP. Investments provides eight independent scenarios with selectable 1-, 5-, 10-, 25- and 50-year horizons. The API calculates and presents exact EUR amounts. In Development, `InvestmentCatalog__SeedExpansion=true` initializes the eight approved examples in a disposable database.
 
 Both services retain **After CI Checks Pass**. Angular needed manual deployment for the second time. Diagnosis remains an open operational task. [Release record](docs/v1.1-investment-release.md#production-verification-and-completion) · [Engineering](docs/v1.1-investment-engineering.md) · [Assumptions](docs/v1.1-investment-assumptions.md)
 
-## BetAware v1.2 — Mobile Experience (local candidate)
+## BetAware v1.2 — Mobile Experience
 
-The `feature/mobile-experience` branch adds a compact mobile header, accessible navigation drawer, transaction cards, responsive financial views and more usable forms. Production continues to run v1.1. [Local verification](docs/v1.2-mobile-test-matrix.md) · [Physical-device acceptance and release plan](docs/v1.2-mobile-release.md)
+Production serves the corrective Angular release `f07444d5bdb9f5c7b94e3370d68f21fb22092b76`. v1.2 adds a compact mobile header, navigation drawer, transaction cards and responsive financial views and forms. The owner accepted the design in Chrome on a physical iPhone. Final production acceptance was 26/27 with zero reported failures. Multi-page Transactions pagination passed locally and remains unverified in production. [Verification matrix](docs/v1.2-mobile-test-matrix.md) · [Production acceptance and rollback](docs/v1.2-mobile-release.md#final-production-acceptance)
 
 ## Security and known limitations
 
