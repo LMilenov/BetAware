@@ -127,6 +127,75 @@ h1 {
   font-size: 12px;
 }
 
+.catalog-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+  padding: clamp(12px, 2vw, 18px);
+}
+
+.catalog-filters label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: #b6c4bc;
+  font-size: 13px;
+}
+
+.catalog-filters :is(input[type='search'], select, button) {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: var(--mobile-touch-size, 44px);
+  padding: 8px 10px;
+  border: 1px solid #3b4941;
+  border-radius: 8px;
+  background: #0f1513;
+  color: #f2f5f3;
+  font: inherit;
+}
+
+.catalog-filters :is(input, select, button):focus-visible {
+  outline: 2px solid #a3e635;
+  outline-offset: 2px;
+}
+
+.catalog-filter-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.catalog-filters .affordable-filter {
+  display: flex;
+  min-height: var(--mobile-touch-size, 44px);
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.affordable-filter input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #a3e635;
+}
+
+.catalog-filters .clear-filters {
+  color: #bef264;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.catalog-count {
+  margin: 13px 0;
+  color: #a8b5ac;
+  font-size: 13px;
+}
+
 .alternatives-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -167,6 +236,7 @@ h1 {
   border-radius: 12px;
   background: #151d24;
   color: #4ade80;
+  flex-shrink: 0;
 }
 
 .price {
@@ -174,7 +244,9 @@ h1 {
   font-size: 13px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 
 .alternative-card h3 {
@@ -190,6 +262,35 @@ h1 {
   color: #929d96;
   font-size: 12px;
   line-height: 1.7;
+}
+
+.card-category {
+  margin: 5px 0 0;
+  color: #a8b5ac;
+  font-size: 11px;
+}
+
+.card-amounts {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  color: #aeb9b2;
+  font-size: 12px;
+}
+
+.card-amounts div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.card-amounts dd {
+  min-width: 0;
+  margin: 0;
+  color: #e9efeb;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .equivalent {
@@ -255,6 +356,8 @@ h1 {
 
 @media (max-width: 1000px) {
   .alternatives-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .catalog-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .catalog-search { grid-column: 1 / -1; }
 }
 
 @media (max-width: 700px) {
@@ -307,4 +410,9 @@ h1 {
   .price, .equivalent-number { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
   .description { min-height: 0; overflow-wrap: anywhere; }
   .equivalent { padding: 12px; }
+  .catalog-filters :is(input[type='search'], select) { font-size: 16px; }
+}
+
+@media (max-width: 420px) {
+  .catalog-filters { grid-template-columns: minmax(0, 1fr); }
 }

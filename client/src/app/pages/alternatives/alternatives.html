@@ -16,7 +16,7 @@
         <p class="eyebrow">A DIFFERENT PERSPECTIVE</p>
         <h1>Explore alternatives</h1>
         <p class="subtitle">
-          See what your money could make possible beyond gambling.
+          Compare recorded losses with everyday expenses, experiences and savings goals.
         </p>
       </div>
     </section>
@@ -39,8 +39,7 @@
         <p>You have no recorded losses.</p>
         } @else {
         <p>
-          Imagine putting this money toward experiences, skills
-          and things that matter to you.
+          The same all-time loss amount is used for each comparison.
         </p>
         }
       </div>
@@ -56,8 +55,44 @@
     @if (catalog.items.length === 0) {
     <div class="panel empty-message">No alternatives are currently available.</div>
     } @else {
+    <section class="catalog-filters panel" aria-label="Alternative filters">
+      <label class="catalog-search">
+        Search by name
+        <input type="search" placeholder="Search alternatives..." #searchInput
+          [value]="search()" (input)="search.set(searchInput.value)" />
+      </label>
+      <label>
+        Category
+        <select #categoryInput [value]="category()" (change)="category.set(categoryInput.value)">
+          <option value="">All categories</option>
+          @for (option of categories(); track option[0]) {
+          <option [value]="option[0]">{{ option[1] }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Sort by
+        <select #orderInput [value]="order()" (change)="setOrder(orderInput.value)">
+          <option value="default">Default order</option>
+          <option value="price-asc">Price: low to high</option>
+          <option value="price-desc">Price: high to low</option>
+        </select>
+      </label>
+      <div class="catalog-filter-actions">
+        <label class="affordable-filter">
+          <input type="checkbox" #affordableInput [checked]="affordableOnly()"
+            (change)="affordableOnly.set(affordableInput.checked)" />
+          Affordable only
+        </label>
+        <button type="button" class="clear-filters" (click)="clearFilters()">Clear filters</button>
+      </div>
+    </section>
+    <p class="catalog-count" role="status">Showing {{ visibleItems().length }} of {{ catalog.items.length }} alternatives.</p>
+    @if (visibleItems().length === 0) {
+    <div class="panel empty-message">No alternatives match your filters.</div>
+    } @else {
     <section class="alternatives-grid">
-      @for (item of catalog.items; track item.id) {
+      @for (item of visibleItems(); track item.id) {
       <article class="alternative-card">
         <div class="card-top">
           <div class="alternative-icon" aria-hidden="true">
@@ -76,6 +111,7 @@
         </div>
 
         <h3>{{ item.name }}</h3>
+        <p class="card-category">{{ item.category }}</p>
         @if (item.description?.trim()) {
         <p class="description">{{ item.description }}</p>
         }
@@ -85,19 +121,34 @@
             {{ item.quantity }}
           </span>
           <span class="equivalent-text">
+            @if (isSavingsGoal(item.name)) {
+            {{ item.quantity === 1 ? 'savings goal' : 'savings goals' }} could be covered by your recorded losses
+            } @else {
             {{ item.quantity === 1 ? 'item' : 'items' }}
             could be covered by your recorded losses
+            }
           </span>
         </div>
+        <dl class="card-amounts">
+          <div>
+            <dt>Total cost</dt>
+            <dd>{{ (item.presentation?.totalCost ?? item.totalCost) | eurAmount }}</dd>
+          </div>
+          <div>
+            <dt>Remaining amount</dt>
+            <dd>{{ (item.presentation?.remainingAmount ?? item.remainingAmount) | eurAmount }}</dd>
+          </div>
+        </dl>
       </article>
       }
     </section>
     }
+    }
 
     <p class="disclaimer">
-      These are illustrative examples, not live market prices or
-      financial advice. The comparisons use your recorded losses
-      and do not imply that those amounts are available to spend.
+      These are illustrative examples. Prices are illustrative estimates and may vary.
+      Each alternative independently uses the same recorded loss amount.
+      The amount shown is a historical comparison and does not represent money available to spend.
     </p>
     }
 

@@ -1,0 +1,164 @@
+[
+  {
+    "name": "Swimming session",
+    "category": "Fitness",
+    "price": 10,
+    "currency": "EUR",
+    "description": "Set aside time for low-impact exercise at a pool.",
+    "imageUrl": null,
+    "isActive": true
+  },
+  {
+    "name": "Running shoes",
+    "category": "Fitness",
+    "price": 80,
+    "currency": "EUR",
+    "description": "Plan for footwear that supports a regular running routine.",
+    "imageUrl": null,
+    "isActive": true
+  },
+  {
+    "name": "Bicycle",
+    "category": "Fitness",
+    "price": 350,
+    "currency": "EUR",
+    "description": "Compare the cost of a bicycle for exercise and short trips.",
+    "imageUrl": null,
+    "isActive": true
+  },
+  {
+    "name": "Online course",
+    "category": "Education",
+    "price": 25,
+    "currency": "EUR",
+    "description": "Explore a structured lesson in a skill you want to learn.",
+    "imageUrl": null,
+    "isActive": true
+  },
+  {
+    "name": "Professional certification",
+    "category": "Education",
+    "price": 200,
+    "currency": "EUR",
+    "description": "Plan for the cost of an example professional assessment.",
+    "imageUrl": null,
+    "isActive": true
+  },
+  {
+    "name": "Language course",
+    "category": "Education",
+    "price": 300,
+    "currency": "EUR",
+    "description": "Set a budget for guided language study and conversation practice.",
+    "imageUrl": null,
+    "isActive": true
+  },
+  {
+    "name": "Coffee with a friend",
+    "category": "Dining",
+    "price": 5,
+    "currency": "EUR",
+    "description": "Make time to catch up over a coffee.",
+    "imageUrl": null,
+    "isActive": true
+  },
+  {
+    "name": "Groceries for a week",
+    "category": "Everyday Life",
+    "price": 60,
+    "currency": "EUR",
+    "description": "Compare the cost of an example week of groceries.",
+    "imageUrl": null,
+    "isActive": true
+  },
+  {
+    "name": "Family dinner",
+    "category": "Dining",
+    "price": 100,
+    "currency": "EUR",
+    "description": "Set a budget for sharing a meal with family.",
+    "imageUrl": null,
+    "isActive": true
+  },
+  {
+    "name": "Wireless earbuds",
+    "category": "Technology",
+    "price": 50,
+    "currency": "EUR",
+    "description": "Compare a portable listening option for everyday use.",
+    "imageUrl": null,
+    "isActive": true
+  },
+  {
+    "name": "Smartwatch",
+    "category": "Technology",
+    "price": 200,
+    "currency": "EUR",
+    "description": "Explore what a wearable for routines and activity tracking might cost.",
+    "imageUrl": null,
+    "isActive": true
+  },
+  {
+    "name": "Laptop",
+    "category": "Technology",
+    "price": 1000,
+    "currency": "EUR",
+    "description": "Estimate a computer budget for work, study or everyday tasks.",
+    "imageUrl": null,
+    "isActive": true
+  },
+  {
+    "name": "Cinema ticket",
+    "category": "Entertainment",
+    "price": 10,
+    "currency": "EUR",
+    "description": "Compare the cost of seeing a film at a cinema.",
+    "imageUrl": null,
+    "isActive": true
+  },
+  {
+    "name": "Concert ticket",
+    "category": "Entertainment",
+    "price": 60,
+    "currency": "EUR",
+    "description": "Set a budget for attending a live music event.",
+    "imageUrl": null,
+    "isActive": true
+  },
+  {
+    "name": "Summer vacation",
+    "category": "Travel",
+    "price": 1000,
+    "currency": "EUR",
+    "description": "Plan an illustrative budget for a summer trip.",
+    "imageUrl": null,
+    "isActive": true
+  },
+  {
+    "name": "Full tank of fuel",
+    "category": "Transport",
+    "price": 70,
+    "currency": "EUR",
+    "description": "Compare the cost of refuelling a car for everyday travel.",
+    "imageUrl": null,
+    "isActive": true
+  },
+  {
+    "name": "Car maintenance",
+    "category": "Transport",
+    "price": 150,
+    "currency": "EUR",
+    "description": "Set aside a budget for routine vehicle upkeep.",
+    "imageUrl": null,
+    "isActive": true
+  },
+  {
+    "name": "Car purchase fund",
+    "category": "Transport",
+    "price": 5000,
+    "currency": "EUR",
+    "description": "Consider a hypothetical savings goal for a future vehicle.",
+    "imageUrl": null,
+    "isActive": true
+  }
+]
