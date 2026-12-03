@@ -281,3 +281,30 @@ h1 {
   .alternative-card { transition: none; }
   .alternative-card:hover { transform: none; }
 }
+@media (max-width: 767.98px) {
+  .topbar { display: none; }
+  .content { padding: 20px var(--mobile-gutter) 28px; }
+  .page-heading { margin-bottom: 20px; }
+  .summary-panel {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+    padding: var(--mobile-card-padding);
+    margin-bottom: 24px;
+  }
+  .summary-icon { width: 36px; height: 36px; --icon-size: 19px; }
+  .summary-copy h2 { font-size: clamp(1.375rem, 5vw, 1.75rem); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .section-heading { margin-bottom: 14px; }
+  .section-heading h2 { font-size: 21px; }
+  .page-footer { flex-direction: column; }
+}
+
+@media (max-width: 767.98px) {
+  .alternatives-grid { grid-template-columns: minmax(0, 1fr); gap: var(--mobile-gap); }
+  .alternative-card { padding: var(--mobile-card-padding); min-width: 0; gap: 12px; }
+  .card-top { gap: 10px; }
+  .alternative-icon { width: 40px; height: 40px; flex-shrink: 0; }
+  .price, .equivalent-number { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .description { min-height: 0; overflow-wrap: anywhere; }
+  .equivalent { padding: 12px; }
+}

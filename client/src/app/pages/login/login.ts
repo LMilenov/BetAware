@@ -4,9 +4,11 @@ import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../services/auth';
 import { ToastService } from '../../services/toast';
 
+import { UiIcon } from '../../components/ui-icon/ui-icon';
+
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, RouterLink],
+  imports: [UiIcon, FormsModule, RouterLink],
   templateUrl: './login.html',
   styleUrl: './login.css'
 })

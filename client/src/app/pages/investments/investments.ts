@@ -12,9 +12,11 @@ const scenarioIcons = new Map([
   ['Real Estate ETF (REIT)', 'M3 21h18M5 21V8l7-4v17m0-12h6v12M8 10v1m0 3v1m7-3v1m0 3v1']
 ]);
 
+import { UiIcon } from '../../components/ui-icon/ui-icon';
+
 @Component({
   selector: 'app-investments',
-  imports: [DecimalPipe, EurAmountPipe, RouterLink],
+  imports: [UiIcon, DecimalPipe, EurAmountPipe, RouterLink],
   templateUrl: './investments.html',
   styleUrl: './investments.css'
 })

@@ -10,6 +10,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { NgTemplateOutlet } from '@angular/common';
+import { Modal } from '../../components/modal/modal';
+import { UiIcon, transactionCategoryIcon } from '../../components/ui-icon/ui-icon';
 import { ToastService } from '../../services/toast';
 import {
   TransactionsService,
@@ -47,9 +50,9 @@ function parseTransactionAmount(value: string): number | null {
 
 @Component({
   selector: 'app-transactions',
-  imports: [EurAmountPipe, RouterLink, FormsModule],
+  imports: [EurAmountPipe, RouterLink, FormsModule, NgTemplateOutlet, UiIcon, Modal],
   templateUrl: './transactions.html',
-  styleUrls: ['./transactions.css', '../date-range-controls.css']
+  styleUrls: ['./transactions.css', './transaction-dialogs.css', '../date-range-controls.css']
 })
 export class Transactions implements OnInit {
   protected readonly currencyCode = EUR_CODE;
@@ -109,11 +112,11 @@ export class Transactions implements OnInit {
   protected note = '';
 
   protected readonly categories = [
-    { value: 'SportsBetting', label: '⚽ Sports Betting' },
-    { value: 'Casino', label: '🎲 Casino' },
-    { value: 'Slots', label: '🎰 Slots' },
-    { value: 'Poker', label: '🃏 Poker' },
-    { value: 'Other', label: '🎯 Other' }
+    { value: 'SportsBetting', label: 'Sports Betting' },
+    { value: 'Casino', label: 'Casino' },
+    { value: 'Slots', label: 'Slots' },
+    { value: 'Poker', label: 'Poker' },
+    { value: 'Other', label: 'Other' }
   ];
 
 
@@ -237,21 +240,7 @@ export class Transactions implements OnInit {
   }
 
 
-  protected getCategoryEmoji(category: string): string {
-    switch (category) {
-      case 'SportsBetting':
-        return '⚽';
-      case 'Casino':
-        return '🎲';
-      case 'Slots':
-        return '🎰';
-      case 'Poker':
-        return '🃏';
-      default:
-        return '🎯';
-    }
-  }
-
+  protected readonly categoryIcon = transactionCategoryIcon;
 
   protected editTransaction(transaction: Transaction): void {
     this.clearFormErrors();

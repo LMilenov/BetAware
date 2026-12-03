@@ -6,7 +6,7 @@
       <strong>Alternatives</strong>
     </div>
 
-    <a class="back-link" routerLink="/">← Dashboard</a>
+    <a class="back-link" routerLink="/"><app-ui-icon name="back" /> Dashboard</a>
   </header>
 
 
@@ -31,7 +31,7 @@
     </div>
     } @else if (catalog(); as catalog) {
     <section class="summary-panel">
-      <div class="summary-icon">↗</div>
+      <div class="summary-icon"><app-ui-icon name="investments" /></div>
       <div class="summary-copy">
         <p class="summary-label">YOUR RECORDED LOSSES</p>
         <h2>{{ (catalog.totalLostDisplay ?? catalog.totalLost) | eurAmount }}</h2>

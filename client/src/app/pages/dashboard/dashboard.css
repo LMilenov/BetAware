@@ -688,24 +688,10 @@ h1 {
 }
 
 @media (max-width: 700px) {
-  .topbar {
-    min-height: 57px;
-    padding: 0 17px;
-  }
-
-  .page-content {
-    padding: 23px 15px;
-  }
-
   .page-heading {
     align-items: flex-start;
     flex-direction: column;
     gap: 14px;
-  }
-
-  .welcome-banner {
-    min-height: 0;
-    padding: 23px 19px;
   }
 
   .banner-symbol {
@@ -776,4 +762,44 @@ h1 {
   .net-chart * {
     filter: none;
   }
+}
+.mobile-chart-range { display: none; }
+
+.monthly-data {
+  margin-top: 12px;
+  color: #b7c1bd;
+  font-size: .875rem;
+}
+
+.monthly-data summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
+.monthly-data summary::before { content: '▸'; margin-inline-end: 8px; }
+.monthly-data[open] summary::before { content: '▾'; }
+.monthly-data dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: 4px 0 0; }
+.monthly-data dd { margin: 0; text-align: end; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 767.98px) {
+  .topbar { display: none; }
+  .page-content { padding: 20px var(--mobile-gutter) 28px; }
+  .page-heading { flex-wrap: wrap; margin-bottom: 18px; gap: 12px; }
+  .period-button { min-height: var(--mobile-touch-size); }
+  select.period-button { width: 100%; min-width: 0; font-size: 16px; }
+  .welcome-banner { padding: var(--mobile-card-padding); min-height: 0; }
+  .welcome-banner h2 { font-size: 20px; }
+  .welcome-banner p { font-size: 14px; }
+  .banner-symbol { display: none; }
+  .section-heading { margin-top: 24px; }
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mobile-gap); }
+  .stat-card { min-width: 0; padding: var(--mobile-card-padding); }
+  .stat-value { margin-top: 10px; font-size: clamp(1.125rem, 4.5vw, 1.5rem); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .stat-top { gap: 4px; }
+  .panel { min-width: 0; padding: var(--mobile-card-padding); }
+  .panel-heading { flex-wrap: wrap; gap: 8px; }
+  .monthly-chart { padding-inline: 0; }
+  .net-chart { min-width: 0; overflow: hidden; }
+  .net-chart :is(.axis-label, .net-chart-label) { display: none; }
+  .mobile-chart-range { display: flex; justify-content: space-between; gap: 8px; color: #aab8c5; font-size: .8125rem; }
+  .chart-legend { flex-wrap: wrap; }
+  .category-content { padding-inline: 0; }
+  .category-details { min-width: 0; overflow-wrap: anywhere; }
+  .category-row { flex-wrap: wrap; }
 }

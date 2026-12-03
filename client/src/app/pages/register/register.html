@@ -79,7 +79,7 @@
         @if (loading()) {
           Creating account...
         } @else {
-          Create account <span aria-hidden="true">→</span>
+          Create account <span aria-hidden="true"><app-ui-icon name="arrow" /></span>
         }
       </button>
     </form>
@@ -89,6 +89,6 @@
       <a routerLink="/login">Sign in</a>
     </p>
 
-    <a class="back-link" routerLink="/">← Back to dashboard</a>
+    <a class="back-link" routerLink="/"><app-ui-icon name="back" /> Back to dashboard</a>
   </div>
 </div>

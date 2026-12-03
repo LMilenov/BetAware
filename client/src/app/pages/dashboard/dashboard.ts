@@ -19,9 +19,11 @@ import { formatCalendarDate, isSupportedCalendarDate, localCalendarDate } from '
 import { EUR_CODE, EurAmountPipe } from '../../utils/eur-amount.pipe';
 import { Subscription } from 'rxjs';
 
+import { UiIcon, transactionCategoryIcon } from '../../components/ui-icon/ui-icon';
+
 @Component({
   selector: 'app-dashboard',
-  imports: [DecimalPipe, EurAmountPipe, RouterLink],
+  imports: [UiIcon, DecimalPipe, EurAmountPipe, RouterLink],
   templateUrl: './dashboard.html',
   styleUrls: ['./dashboard.css', '../date-range-controls.css']
 })
@@ -151,31 +153,26 @@ export class Dashboard implements OnInit, OnDestroy {
 
     const categoryInfo: Record<
       string,
-      { label: string; emoji: string; color: string }
+      { label: string; color: string }
     > = {
       SportsBetting: {
         label: 'Sports Betting',
-        emoji: '⚽',
         color: '#4ade80'
       },
       Slots: {
         label: 'Slots',
-        emoji: '🎰',
         color: '#a3e635'
       },
       Casino: {
         label: 'Casino',
-        emoji: '🎲',
         color: '#a78bfa'
       },
       Poker: {
         label: 'Poker',
-        emoji: '🃏',
         color: '#60a5fa'
       },
       Other: {
         label: 'Other',
-        emoji: '🎯',
         color: '#fbbf24'
       }
     };
@@ -185,7 +182,6 @@ export class Dashboard implements OnInit, OnDestroy {
     return records.map(item => {
       const info = categoryInfo[item.category] ?? {
         label: item.category,
-        emoji: '🎯',
         color: '#94a3b8'
       };
 
@@ -199,6 +195,7 @@ export class Dashboard implements OnInit, OnDestroy {
       return {
         ...item,
         ...info,
+        icon: transactionCategoryIcon(item.category),
         percent,
         startPercent,
         endPercent: offset

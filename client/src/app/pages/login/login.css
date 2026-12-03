@@ -195,3 +195,14 @@ button:disabled {
     font-size: 25px;
   }
 }
+
+@media (max-width: 767.98px) {
+  .login-page {
+    min-height: 100dvh;
+    padding: max(16px, env(safe-area-inset-top)) var(--mobile-gutter) max(16px, env(safe-area-inset-bottom));
+  }
+  .login-card { min-width: 0; overflow-wrap: anywhere; }
+  .form-group input { min-width: 0; min-height: var(--mobile-touch-size); font-size: 16px; }
+  button[type='submit'], .back-link { min-height: var(--mobile-touch-size); }
+  .back-link { display: inline-flex; align-items: center; gap: 6px; }
+}

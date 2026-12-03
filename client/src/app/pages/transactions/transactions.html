@@ -4,7 +4,7 @@
             <span class="breadcrumb">Workspace /</span>
             <strong>Transactions</strong>
         </div>
-        <a class="back-link" routerLink="/">← Dashboard</a>
+        <a class="back-link" routerLink="/"><app-ui-icon name="back" /> Dashboard</a>
     </header>
 
     <main class="content">
@@ -17,7 +17,7 @@
                 </p>
             </div>
             <button type="button" class="add-button" (click)="openForm()">
-                <span>＋</span> Add transaction
+                <app-ui-icon name="plus" /> Add transaction
             </button>
             <div class="total-badge">
                 {{ transactions().length }} records on this page
@@ -27,15 +27,15 @@
 
         <section class="transaction-overview">
             <div class="transaction-filters">
-                <button type="button" class="filter-chip" [class.active]="selectedCategory() === 'All'"
+                <button type="button" class="filter-chip" [class.active]="selectedCategory() === 'All'" [attr.aria-pressed]="selectedCategory() === 'All'"
                     (click)="changeCategory('All')">
                     All categories
                 </button>
 
                 @for (item of categories; track item.value) {
-                <button type="button" class="filter-chip" [class.active]="selectedCategory() === item.value"
+                <button type="button" class="filter-chip" [class.active]="selectedCategory() === item.value" [attr.aria-pressed]="selectedCategory() === item.value"
                     (click)="changeCategory(item.value)">
-                    {{ item.label }}
+                    <app-ui-icon [name]="categoryIcon(item.value)" /> {{ item.label }}
                 </button>
                 }
             </div>
@@ -88,25 +88,26 @@
                 </article>
             </div>
             <div class="transaction-toolbar">
-                <label for="transaction-page-size">Rows per page</label>
+                <div class="page-size"><label for="transaction-page-size">Rows per page</label>
                 <select id="transaction-page-size" [value]="pageSize()" (change)="changePageSize($any($event.target).value)">
                     <option value="20">20</option>
                     <option value="50">50</option>
                     <option value="100">100</option>
-                </select>
-                <button type="button" class="refresh-button" (click)="navigatePage(previousCursor())"
+                </select></div>
+                <div class="page-buttons"><button type="button" class="refresh-button" (click)="navigatePage(previousCursor())"
                     [disabled]="loading() || !previousCursor()">Previous</button>
                 <button type="button" class="refresh-button" (click)="navigatePage(nextCursor())"
-                    [disabled]="loading() || !nextCursor()">Next</button>
+                    [disabled]="loading() || !nextCursor()">Next</button></div>
             </div>
         </section>
 
 
 
         @if (showForm()) {
-        <div class="modal-backdrop form-modal-backdrop" (click)="cancelForm()">
-            <section class="panel form-panel transaction-modal" role="dialog" aria-modal="true"
-                aria-labelledby="transaction-form-title" (click)="$event.stopPropagation()">
+        <dialog #formDialog appModal class="app-modal form-dialog" aria-labelledby="transaction-form-title"
+            (cancel)="$event.preventDefault(); !saving() && cancelForm()"
+            (click)="$event.target === formDialog && !saving() ? cancelForm() : undefined">
+            <section class="panel form-panel transaction-modal">
                 <div class="table-heading">
                     <div>
                         <h2 id="transaction-form-title">
@@ -114,7 +115,7 @@
                         </h2>
                         <p>Record a gambling win or loss.</p>
                     </div>
-                    <button type="button" class="refresh-button" (click)="cancelForm()">
+                    <button type="button" class="refresh-button" (click)="cancelForm()" [disabled]="saving()" autofocus>
                         Cancel
                     </button>
                 </div>
@@ -189,7 +190,7 @@
                     }
 
                     <div class="form-actions">
-                        <button type="button" class="refresh-button" (click)="cancelForm()">
+                        <button type="button" class="refresh-button" (click)="cancelForm()" [disabled]="saving()">
                             Cancel
                         </button>
                         <button type="submit" class="add-button" [disabled]="saving()">
@@ -202,7 +203,7 @@
                     </div>
                 </form>
             </section>
-        </div>
+        </dialog>
         }
 
 
@@ -215,7 +216,7 @@
         <div class="panel loading">Loading transactions...</div>
         } @else if (transactions().length === 0 && !error()) {
         <div class="panel empty-state">
-            <div class="empty-icon">↕</div>
+            <div class="empty-icon"><app-ui-icon name="transactions" /></div>
             <h2>No transactions yet</h2>
             <p>
                 {{ selectedCategory() === 'All' && !appliedDates().startDate && !appliedDates().endDate
@@ -235,9 +236,33 @@
                     <p>Your latest recorded activity</p>
                 </div>
                 <button type="button" class="refresh-button" (click)="loadTransactions()">
-                    ↻ Refresh
+                    <app-ui-icon name="refresh" /> Refresh
                 </button>
             </div>
+
+            <ng-template #category let-transaction>
+                <span class="category-label">
+                    <app-ui-icon [name]="categoryIcon(transaction.category)" />
+                    {{ transaction.category }}
+                </span>
+            </ng-template>
+            <ng-template #type let-transaction>
+                <span class="type-badge" [class.win]="transaction.type === 'Win'"
+                    [class.loss]="transaction.type === 'Loss'">{{ transaction.type }}</span>
+            </ng-template>
+            <ng-template #amount let-transaction>
+                <span [class.positive]="transaction.type === 'Win'" [class.negative]="transaction.type === 'Loss'">
+                    {{ transaction.type === 'Loss' ? '' : '+' }}{{ (transaction.type === 'Loss' ? -transaction.amount : transaction.amount) | eurAmount }}
+                </span>
+            </ng-template>
+            <ng-template #actions let-transaction>
+                <button type="button" class="edit-button" (click)="editTransaction(transaction)">
+                    <app-ui-icon name="edit" /> Edit
+                </button>
+                <button type="button" class="delete-button" (click)="deleteTransaction(transaction)">
+                    <app-ui-icon name="delete" /> Delete
+                </button>
+            </ng-template>
 
             <div class="table-wrapper">
                 <table>
@@ -254,38 +279,42 @@
                     <tbody>
                         @for (transaction of transactions(); track transaction.id) {
                         <tr>
-                            <td>
-                                <span class="type-badge" [class.win]="transaction.type === 'Win'"
-                                    [class.loss]="transaction.type === 'Loss'">
-                                    {{ transaction.type }}
-                                </span>
-                            </td>
-                            <span class="category-label">
-                                <span class="category-emoji" aria-hidden="true">
-                                    {{ getCategoryEmoji(transaction.category) }}
-                                </span>
-                                {{ transaction.category }}
-                            </span>
+                            <td><ng-container [ngTemplateOutlet]="type" [ngTemplateOutletContext]="{ $implicit: transaction }" /></td>
+                            <td><ng-container [ngTemplateOutlet]="category" [ngTemplateOutletContext]="{ $implicit: transaction }" /></td>
                             <td>{{ displayTransactionDay(transaction.transactionDay) }}</td>
                             <td class="note-cell">{{ transaction.note || '—' }}</td>
-                            <td class="amount-column" [class.positive]="transaction.type === 'Win'"
-                                [class.negative]="transaction.type === 'Loss'">
-                                {{ transaction.type === 'Loss' ? '' : '+' }}{{ (transaction.type === 'Loss' ? -transaction.amount : transaction.amount) | eurAmount }}
+                            <td class="amount-column"><ng-container [ngTemplateOutlet]="amount" [ngTemplateOutletContext]="{ $implicit: transaction }" /></td>
+                            <td>
+                                <div class="actions-cell">
+                                    <ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: transaction }" />
+                                </div>
                             </td>
-                            <td class="actions-cell">
-                                <button type="button" class="edit-button" (click)="editTransaction(transaction)">
-                                    Edit
-                                </button>
-                                <button type="button" class="delete-button" (click)="deleteTransaction(transaction)">
-                                    Delete
-                                </button>
-                            </td>
-
                         </tr>
                         }
                     </tbody>
                 </table>
             </div>
+
+            <ul class="transaction-cards" aria-label="Transactions">
+                @for (transaction of transactions(); track transaction.id) {
+                <li class="transaction-card">
+                    <div class="transaction-card-header">
+                        <ng-container [ngTemplateOutlet]="category" [ngTemplateOutletContext]="{ $implicit: transaction }" />
+                        <ng-container [ngTemplateOutlet]="type" [ngTemplateOutletContext]="{ $implicit: transaction }" />
+                    </div>
+                    <div class="transaction-card-facts">
+                        <span>{{ displayTransactionDay(transaction.transactionDay) }}</span>
+                        <strong><ng-container [ngTemplateOutlet]="amount" [ngTemplateOutletContext]="{ $implicit: transaction }" /></strong>
+                    </div>
+                    @if (transaction.note) {
+                    <p class="transaction-card-note">{{ transaction.note }}</p>
+                    }
+                    <div class="transaction-card-actions">
+                        <ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: transaction }" />
+                    </div>
+                </li>
+                }
+            </ul>
         </section>
         }
 
@@ -297,10 +326,11 @@
 </div>
 
 @if (showDeleteConfirm() && transactionToDelete(); as transaction) {
-<div class="modal-backdrop" (click)="cancelDelete()">
-    <div class="delete-modal" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title"
-        (click)="$event.stopPropagation()">
-        <div class="delete-modal-icon">!</div>
+<dialog #deleteDialog appModal class="app-modal delete-dialog" aria-labelledby="delete-modal-title"
+    (cancel)="$event.preventDefault(); !deleting() && cancelDelete()"
+    (click)="$event.target === deleteDialog && !deleting() ? cancelDelete() : undefined">
+    <div class="delete-modal">
+        <div class="delete-modal-icon"><app-ui-icon name="alert" /></div>
 
         <h2 id="delete-modal-title">Delete transaction?</h2>
 
@@ -317,7 +347,7 @@
         </div>
 
         <div class="modal-actions">
-            <button type="button" class="cancel-button" (click)="cancelDelete()" [disabled]="deleting()">
+            <button type="button" class="cancel-button" autofocus (click)="cancelDelete()" [disabled]="deleting()">
                 Cancel
             </button>
 
@@ -326,5 +356,5 @@
             </button>
         </div>
     </div>
-</div>
+</dialog>
 }

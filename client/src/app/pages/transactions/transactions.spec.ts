@@ -6,6 +6,7 @@ import { vi } from 'vitest';
 import { environment } from '../../../environments/environment';
 import { Transaction } from '../../services/transactions';
 import { Transactions } from './transactions';
+import { stubNativeDialogs } from '../../../testing/native-dialog';
 
 describe('Transactions form', () => {
   const apiUrl = `${environment.apiUrl}/Transactions`;
@@ -17,6 +18,7 @@ describe('Transactions form', () => {
   let fixture: ComponentFixture<Transactions>;
   let page: HTMLElement;
   let http: HttpTestingController;
+  let restoreDialogs: () => void;
 
   function field(id: string): HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement {
     return page.querySelector(`#${id}`)!;
@@ -64,6 +66,7 @@ describe('Transactions form', () => {
   }
 
   beforeEach(async () => {
+    restoreDialogs = stubNativeDialogs();
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 1, 16, 12));
     TestBed.configureTestingModule({
@@ -80,6 +83,8 @@ describe('Transactions form', () => {
   });
 
   afterEach(() => {
+    fixture.destroy();
+    restoreDialogs();
     vi.useRealTimers();
     http.verify();
   });
@@ -90,6 +95,36 @@ describe('Transactions form', () => {
     page.querySelector<HTMLButtonElement>('.delete-button')!.click();
     fixture.detectChanges();
     expect(page.querySelector('.delete-transaction-preview strong')?.textContent?.trim()).toBe('25.00 EUR');
+    http.expectNone(() => true);
+  });
+
+  it('presents the same record as an accessible mobile card and uses the existing edit and delete flows', async () => {
+    const card = page.querySelector<HTMLElement>('.transaction-card')!;
+    expect(card.textContent).toContain('Casino');
+    expect(card.textContent).toContain('Loss');
+    expect(card.textContent).toContain('15 Feb 2026');
+    expect(card.textContent).toContain('-25.00 EUR');
+    expect(card.textContent).toContain('Previous note');
+    expect(card.querySelector('app-ui-icon svg')?.getAttribute('aria-hidden')).toBe('true');
+    const edit = card.querySelector<HTMLButtonElement>('.edit-button')!;
+    edit.focus();
+    edit.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(page.querySelector<HTMLDialogElement>('.form-dialog')?.open).toBe(true);
+    expect(field('amount').value).toBe('25');
+    const escape = new Event('cancel', { cancelable: true });
+    page.querySelector('.form-dialog')!.dispatchEvent(escape);
+    fixture.detectChanges();
+    expect(escape.defaultPrevented).toBe(true);
+    expect(page.querySelector('.form-dialog')).toBeNull();
+
+    card.querySelector<HTMLButtonElement>('.delete-button')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(page.querySelector<HTMLDialogElement>('.delete-dialog')?.open).toBe(true);
+    expect(page.querySelector('.delete-transaction-preview')?.textContent).toContain('Loss');
+    expect(page.querySelector('.page-buttons')?.textContent).toMatch(/Previous.*Next/s);
     http.expectNone(() => true);
   });
 
@@ -204,7 +239,7 @@ describe('Transactions form', () => {
   });
 
   it('renders server order and edits canonical days and undated records', async () => {
-    navigation('↻ Refresh').click();
+    navigation('Refresh').click();
     flushPage([
       record,
       { ...record, id: 1, transactionDate: '2026-02-15T23:45:00Z', transactionDay: '2026-02-15', note: 'Same day' },
@@ -214,7 +249,7 @@ describe('Transactions form', () => {
     fixture.detectChanges();
 
     const dates = (): string[] => Array.from(page.querySelectorAll('tbody tr'),
-      row => row.querySelectorAll('td')[1].textContent!.trim());
+      row => row.querySelectorAll('td')[2].textContent!.trim());
     const rows = (): HTMLTableRowElement[] => [...page.querySelectorAll<HTMLTableRowElement>('tbody tr')];
     expect(dates()).toEqual(['15 Feb 2026', '15 Feb 2026', '31 Jan 2026', 'Date unavailable']);
     expect(rows()[0].textContent).toContain('Previous note');
@@ -247,7 +282,7 @@ describe('Transactions form', () => {
   it('navigates both ways and recovers from an empty cursor page', () => {
     expect(navigation('Previous').disabled).toBe(true);
     expect(navigation('Next').disabled).toBe(true);
-    navigation('↻ Refresh').click();
+    navigation('Refresh').click();
     flushPage([record], null, 'next');
     fixture.detectChanges();
     navigation('Next').click();
@@ -263,7 +298,7 @@ describe('Transactions form', () => {
   });
 
   it('resets the cursor on size or category changes and cancels obsolete loads', () => {
-    navigation('↻ Refresh').click();
+    navigation('Refresh').click();
     flushPage([record], null, 'next');
     fixture.detectChanges();
     navigation('Next').click();
@@ -281,7 +316,7 @@ describe('Transactions form', () => {
   });
 
   it('recovers invalid cursors and reports a 401 without requesting the legacy list', () => {
-    navigation('↻ Refresh').click();
+    navigation('Refresh').click();
     flushPage([record], null, 'invalid');
     fixture.detectChanges();
     navigation('Next').click();
@@ -303,7 +338,7 @@ describe('Transactions form', () => {
   });
 
   it('offers a fresh retry after a page request fails', () => {
-    navigation('↻ Refresh').click();
+    navigation('Refresh').click();
     expectPage().flush(null, { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
     expect(page.querySelector('[role="alert"]')?.textContent).toContain('Unable to load transactions');

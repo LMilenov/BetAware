@@ -6,7 +6,7 @@
       <strong>Investments</strong>
     </div>
 
-    <a class="back-link" routerLink="/">← Dashboard</a>
+    <a class="back-link" routerLink="/"><app-ui-icon name="back" /> Dashboard</a>
   </header>
 
 
@@ -32,7 +32,7 @@
     </section>
     } @else {
     <section class="summary-panel">
-      <div class="summary-icon">↗</div>
+      <div class="summary-icon"><app-ui-icon name="investments" /></div>
 
       <div class="summary-copy">
         <p class="summary-label">All-time recorded losses</p>
@@ -59,7 +59,7 @@
 
     @if (cards().length === 0) {
     <section class="empty-state">
-      <div class="empty-icon">◇</div>
+      <div class="empty-icon"><app-ui-icon name="alternatives" /></div>
       <h2>No investment scenarios available</h2>
       <p>
         Investment scenarios have not been configured yet.

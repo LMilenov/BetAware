@@ -5,9 +5,11 @@ import { AlternativesCatalogResponse, AlternativesService } from '../../services
 import { EurAmountPipe } from '../../utils/eur-amount.pipe';
 import { resolveAlternativeIcon } from './alternative-icon';
 
+import { UiIcon } from '../../components/ui-icon/ui-icon';
+
 @Component({
   selector: 'app-alternatives',
-  imports: [EurAmountPipe, RouterLink],
+  imports: [UiIcon, EurAmountPipe, RouterLink],
   templateUrl: './alternatives.html',
   styleUrl: './alternatives.css'
 })

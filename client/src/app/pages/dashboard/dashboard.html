@@ -21,7 +21,7 @@
         </div>
 
         <button type="button" class="logout-button" (click)="logout()">
-          <span aria-hidden="true">↪</span>
+          <span aria-hidden="true"><app-ui-icon name="logout" /></span>
           Logout
         </button>
       </div>
@@ -79,7 +79,7 @@
             alternatives for your future.
           </p>
         </div>
-        <div class="banner-symbol">↗</div>
+        <div class="banner-symbol"><app-ui-icon name="investments" /></div>
       </div>
 
       <div class="section-heading">
@@ -94,7 +94,7 @@
         <article class="stat-card">
           <div class="stat-top">
             <span>Total won</span>
-            <span class="stat-icon green">↗</span>
+            <span class="stat-icon green"><app-ui-icon name="investments" /></span>
           </div>
           <div class="stat-value">
             @if (loading()) { Loading... }
@@ -107,7 +107,7 @@
         <article class="stat-card">
           <div class="stat-top">
             <span>Total lost</span>
-            <span class="stat-icon red">↘</span>
+            <span class="stat-icon red"><app-ui-icon name="down" /></span>
           </div>
           <div class="stat-value">
             @if (loading()) { Loading... }
@@ -120,7 +120,7 @@
         <article class="stat-card">
           <div class="stat-top">
             <span>Net result</span>
-            <span class="stat-icon purple">∑</span>
+            <span class="stat-icon purple"><app-ui-icon name="balance" /></span>
           </div>
           <div class="stat-value">
             @if (loading()) { Loading... }
@@ -216,6 +216,21 @@
                 }
               </svg>
             </div>
+            @if (chartMonths().length > 0) {
+            <div class="mobile-chart-range" aria-hidden="true">
+              <span>{{ chartMonths()[0].label }}</span>
+              <span>{{ chartMonths()[chartMonths().length - 1].label }}</span>
+            </div>
+            }
+            <details class="monthly-data">
+              <summary>Monthly values (EUR)</summary>
+              <dl>
+                @for (month of chartMonths(); track month.year * 12 + month.month) {
+                <dt>{{ month.label }}</dt>
+                <dd>{{ month.netResult | eurAmount }}</dd>
+                }
+              </dl>
+            </details>
           </div>
           }
 
@@ -232,30 +247,30 @@
 
           <div class="quick-actions">
             <button type="button" class="action-item" (click)="openAddTransaction()">
-              <span class="action-icon green">＋</span>
+              <span class="action-icon green"><app-ui-icon name="plus" /></span>
               <span>
                 <strong>Add transaction</strong>
                 <small>Record a win or loss</small>
               </span>
-              <span class="action-arrow">→</span>
+              <span class="action-arrow"><app-ui-icon name="arrow" /></span>
             </button>
 
             <button type="button" class="action-item" routerLink="/alternatives">
-              <span class="action-icon purple">◇</span>
+              <span class="action-icon purple"><app-ui-icon name="alternatives" /></span>
               <span>
                 <strong>Explore alternatives</strong>
                 <small>See what money could buy</small>
               </span>
-              <span class="action-arrow">→</span>
+              <span class="action-arrow"><app-ui-icon name="arrow" /></span>
             </button>
 
             <button type="button" class="action-item" routerLink="/investments">
-              <span class="action-icon blue">↗</span>
+              <span class="action-icon blue"><app-ui-icon name="investments" /></span>
               <span>
                 <strong>Investment potential</strong>
                 <small>Explore hypothetical growth from all-time losses</small>
               </span>
-              <span class="action-arrow">→</span>
+              <span class="action-arrow"><app-ui-icon name="arrow" /></span>
             </button>
           </div>
         </article>
@@ -298,7 +313,7 @@
             <div class="category-row">
               <div class="category-name">
                 <span class="category-color">
-                  {{ category.emoji }}
+                  <app-ui-icon [name]="category.icon" />
                 </span>
 
                 <span class="category-label">
