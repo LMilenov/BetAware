@@ -91,6 +91,10 @@ Both services retain **After CI Checks Pass**. Angular needed manual deployment 
 
 Production serves the corrective Angular release `f07444d5bdb9f5c7b94e3370d68f21fb22092b76`. v1.2 adds a compact mobile header, navigation drawer, transaction cards and responsive financial views and forms. The owner accepted the design in Chrome on a physical iPhone. Final production acceptance was 26/27 with zero reported failures. Multi-page Transactions pagination passed locally and remains unverified in production. [Verification matrix](docs/v1.2-mobile-test-matrix.md) · [Production acceptance and rollback](docs/v1.2-mobile-release.md#final-production-acceptance)
 
+## BetAware v1.3 — Alternatives Expansion (local)
+
+The verified local candidate adds search, dynamic category and affordability filters, and both price sort directions to the existing API-driven catalog. The approved 24-item fixture preserves the six original catalog records. Each price is an illustrative estimate. Production publication and population require separate approval. [Catalog](docs/v1.3-alternatives-catalog.md) · [Local fixture and rollout](docs/v1.3-alternatives-release.md)
+
 ## Security and known limitations
 
 Bearer tokens are stored in browser localStorage and remain accessible to JavaScript on the frontend origin. Administrator bootstrap is opt-in. The API accepts forwarded client IPs only from explicitly trusted proxies or networks. Provider ingress and the resulting production rate-limit partitioning require controlled verification. There is no permanent pagination index added by Stage 5 or 6. The current deployment may experience free-tier cold starts.

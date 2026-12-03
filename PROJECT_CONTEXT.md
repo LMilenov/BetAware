@@ -467,6 +467,12 @@ The initial v1.2 release `a4dc98f5a5f892278241d08a8ab71d3e30899cd5` was followed
 
 Public verification showed 6/6 HTML routes and 14/14 byte-identical JS assets. HTML and CSS differ from the local build in Google Fonts URLs and the resulting stylesheet filename. Isolated Chrome confirmed that Inter was rendered with the existing enforcing CSP. The provider evidence, font MIME discrepancy, cross-browser limitations, rollback and unresolved Angular Auto-Deploy task are recorded in the [release closeout](docs/v1.2-mobile-release.md#final-production-acceptance). Existing Stage 1–6 findings and separate follow-ups remain applicable.
 
+## BetAware v1.3 — Alternatives Expansion
+
+Local application revision `f6ea28d3e08a1346fc8db057f906f324be51a5de` on `feature/alternatives-expansion` expands the supported catalog to 24 and adds local name search, dynamic category selection, affordable-only, price sorting, result count and filter reset. The original Stage 4 catalog is preserved. The eighteen new payloads are staged for separate production approval. Authentication, API contracts, Backend, EF migrations, financial calculations and v1.2 mobile behavior remain unchanged.
+
+Verified 127/127 Angular, 115/115 Backend, 44/44 in each timezone, both production builds, 18/18 responsive cases plus a large-value case, the independent API oracle, Chromium end-to-end and enforcing CSP. GitHub main and the last verified production Angular release are the v1.2 correction. [Catalog](docs/v1.3-alternatives-catalog.md) · [Engineering](docs/v1.3-alternatives-engineering.md) · [Release and rollback](docs/v1.3-alternatives-release.md)
+
 ## Documentation rules
 
 - Maintain this file as the persistent project context and update it after completed and approved development tasks.

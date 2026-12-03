@@ -85,3 +85,7 @@ The v1.1 production build retained the Stage 6 policy and the exact Angular styl
 The initial rollout and responsive date-control correction used the unchanged compatible API. For future releases, compare entry HTML and the files it actually references. A Google Fonts response difference can alter inlined font URLs and the emitted stylesheet filename. Check exact hashes first, then compare any mismatch narrowly and verify actual font use with browser network evidence and the Font Loading API. The corrective release retained the exact stylesheet-handler hash and all four existing headers.
 
 Keep **After CI Checks Pass**. Confirm the provider event before classifying a rollout as automatic. The historical Angular Auto-Deploy problem remains open. See the [v1.2 production record and rollback procedure](v1.2-mobile-release.md#final-production-acceptance).
+
+## v1.3 Alternatives release preparation
+
+The local candidate requires separate approval before production catalog insertion and frontend publication. Use full read-only inventory, a single existing Admin writer, the approved payload artifact, and a private resumable journal. Keep **After CI Checks Pass** and the existing enforcing CSP. The prior client is compatible with the expanded catalog, enabling a catalog-first sequence followed by a single ordinary push. [Approved-scope rollout and rollback procedure](v1.3-alternatives-release.md)
