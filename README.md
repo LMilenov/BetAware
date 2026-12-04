@@ -1,46 +1,119 @@
 # BetAware
 
-BetAware helps people see the financial impact of their recorded gambling activity. It combines a private wins-and-losses ledger with a period-based dashboard and illustrative comparisons for spending, saving and investing.
+BetAware is a full-stack gambling awareness application. It helps people record wins and losses, understand their financial activity over time, and compare recorded losses with everyday expenses and hypothetical investment outcomes.
 
-[Open BetAware](https://betaware-client.onrender.com)
+[Live application](https://betaware-client.onrender.com) · [GitHub Releases](https://github.com/LMilenov/BetAware/releases) · [Screenshot gallery](docs/screenshots.md) · [Run locally](docs/local-development.md)
 
-## What it does
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
+![Angular 21](https://img.shields.io/badge/Angular-21-DD0031)
+![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1)
+[![GitHub Actions CI status](https://github.com/LMilenov/BetAware/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/LMilenov/BetAware/actions/workflows/ci.yml)
+[![Latest published GitHub release](https://img.shields.io/github/v/release/LMilenov/BetAware)](https://github.com/LMilenov/BetAware/releases/latest)
 
-- **Transactions** — record, edit and delete wins and losses. Filter by category and inclusive calendar dates, and navigate 20, 50 or 100 rows at a time with cursor pagination. The original list endpoint remains available.
-- **Dashboard** — review wins, losses, net result, win rate, monthly activity and category breakdowns using the same filtered records. Choose a 3-, 6-, 12- or 24-month preset or a custom range of up to 24 inclusive calendar months.
-- **Alternatives** — compare recorded losses with an API-driven EUR catalog. Cards show realistic quantities for the illustrative prices. Administrators maintain catalog entries through authenticated API endpoints.
-- **Investments** — compare independent, educational scenarios using an entry minimum, optional investment increment and annual compounding. The Dashboard uses the selected period. The Investments page uses the all-time budget.
+Alternative prices and investment projections are illustrative. Recorded losses provide a comparison amount, not money available to spend. The application is an educational portfolio project and does not provide financial advice or guarantee returns.
 
-## Architecture and stack
+## Application preview
 
-Angular 21, TypeScript and RxJS power the client. The API uses ASP.NET Core and .NET 10, ASP.NET Core Identity, EF Core and Npgsql. PostgreSQL stores the data. A Render static site serves Angular, a separate Render web service runs the Dockerized API, and Neon hosts PostgreSQL. [Architecture](docs/architecture.md)
+![Desktop Dashboard with recorded wins and losses, summary cards and monthly activity charts](docs/assets/screenshots/dashboard-desktop.png)
 
-Login issues an expiring HS512 JWT. The API validates the signature, issuer, audience and lifetime, enforces ownership of financial data, and requires the Admin role for catalog writes. The client handles local expiry, cross-tab session changes and current-session HTTP 401 responses. Login and registration have separate rate limits and Identity tracks account lockout.
+<p>
+  <img src="docs/assets/screenshots/alternatives-mobile.png" alt="Mobile Alternatives with recorded losses, search and catalog filters" width="230">
+  <img src="docs/assets/screenshots/navigation-mobile.png" alt="Mobile navigation drawer linking to Dashboard, Transactions, Alternatives and Investments" width="230">
+</p>
 
-## Run locally
+Screenshots use synthetic data in the actual v1.3 application. See [all nine desktop and mobile captures](docs/screenshots.md).
 
-Use the .NET 10 SDK, Node.js 24 and npm, PostgreSQL 17, and the .NET 10 EF CLI. Create a dedicated local database such as `betaware_dev`. Set local development values through .NET User Secrets or environment variables.
+## Features
 
-| Environment variable | Development value |
-|---|---|
-| `ConnectionStrings__DefaultConnection` | `Host=127.0.0.1;Database=betaware_dev;Username=<local-user>;Password=<local-password>` |
-| `Jwt__Key` | Unique random signing material of at least 64 UTF-8 bytes |
-| `Jwt__Issuer` | `betaware-local` |
-| `Jwt__Audience` | `betaware-client-local` |
-| `Jwt__LifetimeMinutes` | Optional. Defaults to 60. Supported range 1–1440. |
-| `Cors__AllowedOrigins__0` | `http://localhost:4200` |
-| `Admin__BootstrapEnabled` | Optional. Defaults to false. |
+| Area | What users can do |
+| --- | --- |
+| Dashboard | Review wins, losses, net result, win rate, monthly activity and category breakdowns for the same selected period. |
+| Transactions | Create, edit and delete personal records. Filter by category and calendar dates, and navigate results with cursor pagination. |
+| Alternatives | Compare recorded losses with 24 illustrative EUR examples across eight categories. Search, filter by category or affordability, and sort by price. |
+| Investments | Explore eight independent scenarios with selectable 1-, 5-, 10-, 25- and 50-year horizons. Each card updates independently. |
 
-With those values configured, from the repository root:
+## Technology stack
+
+- **Backend** — C#, ASP.NET Core Web API on .NET 10, ASP.NET Core Identity, JWT bearer authentication, EF Core 10 and Npgsql.
+- **Frontend** — Angular 21.2.25, TypeScript 5.9.3 and RxJS 7.8.2, with responsive layouts and native form controls.
+- **Data and delivery** — PostgreSQL 17, Docker, GitHub Actions, Render static-site and API hosting, and Neon PostgreSQL.
+- **Tests** — xUnit for Backend tests, including integration tests with isolated PostgreSQL, and Vitest for Angular.
+
+## Architecture
+
+### Application requests
+
+```mermaid
+flowchart TD
+    Browser["Desktop and mobile browsers"]
+    Frontend["Angular client"]
+    Api["ASP.NET Core REST controllers"]
+    Identity["Identity, JWT and authorization"]
+    Services["Transaction and reporting logic"]
+    Data["EF Core and Npgsql"]
+    Postgres["Neon PostgreSQL"]
+
+    Browser --> Frontend
+    Frontend -->|"HTTPS JSON and bearer token"| Identity
+    Identity -->|"Authorized requests"| Api
+    Api -->|"User-scoped requests"| Services
+    Identity --> Data
+    Services --> Data
+    Data --> Postgres
+```
+
+### Delivery
+
+```mermaid
+flowchart TD
+    Repo["GitHub repository"]
+    CI["GitHub Actions: build and test"]
+    FrontHost["Render static site"]
+    ApiHost["Render Docker web service"]
+    Database["Neon PostgreSQL"]
+
+    Repo --> CI
+    CI -->|"Successful checks gate deployment"| FrontHost
+    CI -->|"Successful checks gate deployment"| ApiHost
+    ApiHost --> Database
+```
+
+Render builds the Angular and Docker services from the repository. The frontend and API are separate origins, with CORS configured for the Angular origin. [Detailed architecture and request flow](docs/architecture.md)
+
+## Engineering highlights
+
+- **API boundaries.** ASP.NET Core dependency injection wires controllers, feature services and the scoped EF Core context. Request and response DTOs keep public contracts separate from database entities, and the API validates writes independently of Angular.
+- **Ownership and security.** Identity handles password checks and lockout. Expiring JWTs protect API requests, transaction queries are scoped to the current user, and catalog writes require the Admin role. Login and registration have rate limits. Production uses restricted CORS, enforcing CSP and security headers.
+- **Financial and date semantics.** The Backend owns EUR allocation, quantities and decimal projections, and returns exact presentation values. The client preserves user-selected calendar days while technical timestamps remain UTC.
+- **Bounded reads and client interaction.** Transactions uses cursor pagination. Alternatives and Investments each load their data once. Filtering and sorting Alternatives or changing an investment horizon requires no extra API request. The expanded Alternatives catalog left the initial Angular bundle unchanged in the verified v1.3 build.
+- **Release operations.** Existing Admin endpoints supported the catalog expansion without a schema change. Read-only inventory and a private, interruption-safe journal supported verification, resumption and targeted rollback. [Engineering review](docs/v1.3-alternatives-engineering.md)
+
+## Testing and quality
+
+| v1.3 evidence | Result |
+| --- | ---: |
+| Backend and Angular automated tests | **242/242** (115 Backend, 127 Angular) |
+| Timezone-sensitive test executions | **176/176** (the same 44 tests in each of four timezones) |
+| Alternatives responsive checks and independent financial reference budgets | **18/18** and **11** |
+| Production catalog verification | **24/24** |
+| Owner-confirmed production acceptance | **38/39**, zero failures, including **8/8** on physical iPhone Chrome |
+| Public build integrity | **6/6 HTML routes** and **15/15 JS/CSS assets** matched by SHA-256 |
+
+Production builds, local end-to-end testing and both exact-release CI jobs passed. Timezone executions, responsive checks and acceptance results are tracked separately from the 242 automated tests. [Engineering evidence](docs/v1.3-alternatives-engineering.md) · [Production acceptance](docs/v1.3-alternatives-release.md#final-production-acceptance)
+
+## Local development
+
+Use the **.NET 10 SDK**, **Node.js 24**, **npm 11.12.1** and **PostgreSQL 17**. The [local development guide](docs/local-development.md) covers local secrets, existing EF migrations, optional synthetic catalogs, full test commands, production builds and Docker.
+
+Once configured for a dedicated local database:
 
 ```bash
 dotnet restore BetAware.sln
-dotnet tool install --global dotnet-ef --version 10.0.8 # if not already installed
 dotnet ef database update --project API
 dotnet run --project API --launch-profile http
 ```
 
-Open another terminal:
+In a second terminal:
 
 ```bash
 cd client
@@ -48,55 +121,32 @@ npm ci
 npm start
 ```
 
-The client opens at [localhost:4200](http://localhost:4200) and calls the API at [localhost:5194](http://localhost:5194). The database update command is for the local database selected above. The API does not apply schema migrations at startup. Startup can create missing investment defaults. The Alternatives catalog is empty on a fresh database until an administrator creates entries.
+The client opens on [localhost:4200](http://localhost:4200). The API launch profile listens on [localhost:5194](http://localhost:5194).
 
-### Docker
+## Deployment and release history
 
-Build from the repository root with `docker build -t betaware-api .`. Store the same local-only values in an ignored file such as `/tmp/betaware-local.env`. On Docker Desktop, use `host.docker.internal` for a developer PostgreSQL instance reachable from Docker, or put the API and a disposable PostgreSQL container on the same network.
+GitHub Actions builds and tests the Backend with isolated PostgreSQL and builds and tests Angular. Render serves the static client and Dockerized API with **After CI Checks Pass**. The release runbook records the manual frontend fallback, production verification and rollback. [CI workflow](.github/workflows/ci.yml) · [Production runbook](docs/production-runbook.md)
 
-```bash
-docker run --rm --env-file /tmp/betaware-local.env \
-  -p 127.0.0.1:10000:10000 betaware-api
-```
+| Published release | Focus |
+| --- | --- |
+| [v1.0.0 — Engineering Foundation](https://github.com/LMilenov/BetAware/releases/tag/v1.0.0) | Core product, security hardening, tests, performance work and CI/CD. |
+| [v1.1.0 — Investment Expansion](https://github.com/LMilenov/BetAware/releases/tag/v1.1.0) | Eight scenarios and independent investment horizons. |
+| [v1.2.0 — Mobile Experience](https://github.com/LMilenov/BetAware/releases/tag/v1.2.0) | Mobile navigation, responsive cards and native date controls. |
+| [v1.3.0 — Alternatives Expansion](https://github.com/LMilenov/BetAware/releases/tag/v1.3.0) | Expanded catalog, client-side search, filters and sorting. |
 
-From a second terminal:
+## Known limitations
 
-```bash
-curl -fsS http://127.0.0.1:10000/health/live
-curl -fsS http://127.0.0.1:10000/health/ready
-```
+- Multi-page Transactions pagination passed locally and remains unverified in production. Device and accessibility verification is limited to the documented test scope.
+- Browser tokens use localStorage, so script execution on the frontend origin is a security boundary. Production proxy partitioning remains an open verification item.
+- The deployment can experience cold starts. Angular Auto-Deploy has required a manual fallback on some releases. [Operational limitations](docs/production-runbook.md) · [Release evidence](docs/v1.3-alternatives-release.md#final-production-acceptance)
 
-The image uses the provided `PORT` or defaults to 10000 and runs as an unprivileged user. To use the local Angular client with a Docker API, set `PORT=5194` and map host port 5194 to container port 5194.
+## Documentation
 
-## Tests and delivery
+- [Local development and tests](docs/local-development.md) · [Screenshot gallery](docs/screenshots.md) · [Architecture](docs/architecture.md)
+- [v1.3 engineering review](docs/v1.3-alternatives-engineering.md) · [Alternatives catalog](docs/v1.3-alternatives-catalog.md) · [v1.3 release record](docs/v1.3-alternatives-release.md)
+- [Investment engineering](docs/v1.1-investment-engineering.md) · [Mobile verification matrix](docs/v1.2-mobile-test-matrix.md) · [Performance engineering](docs/stage-5-engineering.md)
+- [Production runbook](docs/production-runbook.md) · [Stage 6 release record](docs/stage-6-release.md) · [Project context and roadmap](PROJECT_CONTEXT.md)
 
-```bash
-dotnet test API.Tests/API.Tests.csproj
-cd client
-npm test -- --watch=false
-npm run build -- --configuration production
-```
+## Author
 
-For the full backend suite, start a disposable local PostgreSQL 17 server with a `postgres` user accessible without credentials only from loopback, and set `BETAWARE_TEST_POSTGRES_PORT` to its port. The relevant tests create their own databases and exercise existing migrations. Never set the variable to the port of a shared or production server.
-
-The six-stage engineering roadmap is complete within its documented scope. Stage 6 is the historical production baseline and remains an application rollback reference. [Stage 6 completion record](docs/stage-6-release.md#production-completion-record)
-
-## BetAware v1.1 — Investment Expansion
-
-At v1.1 release completion, both Render services were Live at `b23ddaebcfb73fb8230469d28fbb9ffce2d0b624`. The owner confirmed 28/28 production smoke checks, and public verification matched all 15 JS/CSS assets and enforcing CSP. Investments provides eight independent scenarios with selectable 1-, 5-, 10-, 25- and 50-year horizons. The API calculates and presents exact EUR amounts. In Development, `InvestmentCatalog__SeedExpansion=true` initializes the eight approved examples in a disposable database.
-
-Both services retain **After CI Checks Pass**. Angular needed manual deployment for the second time. Diagnosis remains an open operational task. [Release record](docs/v1.1-investment-release.md#production-verification-and-completion) · [Engineering](docs/v1.1-investment-engineering.md) · [Assumptions](docs/v1.1-investment-assumptions.md)
-
-## BetAware v1.2 — Mobile Experience
-
-The v1.2 production closeout verified corrective Angular release `f07444d5bdb9f5c7b94e3370d68f21fb22092b76`. v1.2 adds a compact mobile header, navigation drawer, transaction cards and responsive financial views and forms. The owner accepted the design in Chrome on a physical iPhone. Final production acceptance was 26/27 with zero reported failures. Multi-page Transactions pagination passed locally and remains unverified in production. [Verification matrix](docs/v1.2-mobile-test-matrix.md) · [Production acceptance and rollback](docs/v1.2-mobile-release.md#final-production-acceptance)
-
-## BetAware v1.3 — Alternatives Expansion
-
-Production Angular is Live at `983062a6471b5b4c0adf0872ab254192323c5f1c`. The API-driven catalog includes 24 alternatives in eight categories, with name search, category and affordability filters, and price sorting. The six original records were preserved. Prices are illustrative estimates. The owner accepted the release on physical iPhone Chrome and confirmed 38/39 production checks, with zero failures and only multi-page Transactions pagination unverified in production. [Catalog](docs/v1.3-alternatives-catalog.md) · [Acceptance and rollback](docs/v1.3-alternatives-release.md#final-production-acceptance)
-
-## Security and known limitations
-
-Bearer tokens are stored in browser localStorage and remain accessible to JavaScript on the frontend origin. Administrator bootstrap is opt-in. The API accepts forwarded client IPs only from explicitly trusted proxies or networks. Provider ingress and the resulting production rate-limit partitioning require controlled verification. There is no permanent pagination index added by Stage 5 or 6. The current deployment may experience free-tier cold starts.
-
-BetAware is a portfolio and awareness tool. Alternative prices and investment projections are illustrative. This application does not provide betting recommendations, guarantee returns, or give investment advice.
+[L. Milenov (@LMilenov)](https://github.com/LMilenov) · Full-stack portfolio project
