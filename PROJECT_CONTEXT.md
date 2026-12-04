@@ -469,9 +469,17 @@ Public verification showed 6/6 HTML routes and 14/14 byte-identical JS assets. H
 
 ## BetAware v1.3 — Alternatives Expansion
 
-Local application revision `f6ea28d3e08a1346fc8db057f906f324be51a5de` on `feature/alternatives-expansion` expands the supported catalog to 24 and adds local name search, dynamic category selection, affordable-only, price sorting, result count and filter reset. The original Stage 4 catalog is preserved. The eighteen new payloads are staged for separate production approval. Authentication, API contracts, Backend, EF migrations, financial calculations and v1.2 mobile behavior remain unchanged.
+Local application revision `f6ea28d3e08a1346fc8db057f906f324be51a5de` on `feature/alternatives-expansion` expands the supported catalog to 24 and adds local name search, dynamic category selection, affordable-only, price sorting, result count and filter reset. The original Stage 4 catalog is preserved. At local handoff the eighteen new payloads were staged for separate production approval. Authentication, API contracts, Backend, EF migrations, financial calculations and v1.2 mobile behavior remain unchanged.
 
-Verified 127/127 Angular, 115/115 Backend, 44/44 in each timezone, both production builds, 18/18 responsive cases plus a large-value case, the independent API oracle, Chromium end-to-end and enforcing CSP. GitHub main and the last verified production Angular release are the v1.2 correction. [Catalog](docs/v1.3-alternatives-catalog.md) · [Engineering](docs/v1.3-alternatives-engineering.md) · [Release and rollback](docs/v1.3-alternatives-release.md)
+Verified 127/127 Angular, 115/115 Backend, 44/44 in each timezone, both production builds, 18/18 responsive cases plus a large-value case, the independent API oracle, Chromium end-to-end and enforcing CSP. The v1.2 correction was the production baseline at the local handoff. [Catalog](docs/v1.3-alternatives-catalog.md) · [Engineering](docs/v1.3-alternatives-engineering.md) · [Release and rollback](docs/v1.3-alternatives-release.md)
+
+### v1.3 production completion
+
+BetAware v1.3 is complete within the verified scope as of December 4, 2026. Angular is Live at `983062a6471b5b4c0adf0872ab254192323c5f1c` following a manual Render Dashboard deployment. Hosted Backend and Frontend jobs succeeded. The published build matched 6/6 HTML routes and 15/15 JS/CSS assets by SHA-256. Enforcing CSP and security headers matched, and API liveness/readiness returned 200 Healthy. The exact Backend Live SHA remains unconfirmed separately.
+
+The completed production catalog contains 24 verified rows, original IDs 1–6 unchanged and eighteen new IDs 7–24, with zero duplicates, pending operations, migrations or schema changes. The owner accepted **38/39 checks (97.44%), zero failures**, including **8/8 in Chrome on a physical iPhone**. The multi-page Transactions check passed locally and remains unverified in production. The rollback journal stays private, and the six-hour Restore window is historical evidence.
+
+Keep After CI Checks Pass on both services. The recurring Angular Auto-Deploy issue remains unresolved. [Production acceptance and rollback](docs/v1.3-alternatives-release.md#final-production-acceptance)
 
 ## Documentation rules
 

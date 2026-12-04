@@ -44,6 +44,8 @@ The deployed mobile client renders one guarded Angular shell. A shared navigatio
 
 The Transactions and Dashboard date forms share responsive CSS. Below 768 CSS px the native date controls stack and keep a 16 px input font and 44 px minimum target. Desktop and tablet keep the side-by-side arrangement. On tablet the Dashboard chart may scroll inside its own container. The date contract, filtering, pagination and financial calculations retain their existing semantics. [Production acceptance](v1.2-mobile-release.md#final-production-acceptance)
 
-## v1.3 Alternatives candidate
+## v1.3 Alternatives
 
-The local candidate reads the existing authenticated Alternatives catalog and derives visible cards with Angular signals. It uses the returned quantity for affordability, the API numeric price for stable sort and the exact presentation strings for EUR output. Search, category, sorting, affordability and reset act on the loaded response. SVGs are local presentation selected by name or category. The Backend still owns independent financial comparisons and accepts the expanded text categories without an EF schema change. [Engineering](v1.3-alternatives-engineering.md)
+The deployed v1.3 client reads the existing authenticated Alternatives catalog and derives visible cards with Angular signals. It uses the returned quantity for affordability, the API numeric price for stable sort and the exact presentation strings for EUR output. Search, category, sorting, affordability and reset act on the loaded response. SVGs are local presentation selected by name or category. The Backend still owns independent financial comparisons and accepts the expanded text categories without an EF schema change. [Engineering](v1.3-alternatives-engineering.md)
+
+The deployed catalog contains 24 active EUR records in eight categories. The owner verified that opening Alternatives makes one catalog GET and that search, filters, sorting, reset and resize make zero additional requests. The expansion used existing Admin API writes with a private interruption-safe journal. [Production release](v1.3-alternatives-release.md#final-production-acceptance)

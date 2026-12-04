@@ -89,11 +89,11 @@ Both services retain **After CI Checks Pass**. Angular needed manual deployment 
 
 ## BetAware v1.2 — Mobile Experience
 
-Production serves the corrective Angular release `f07444d5bdb9f5c7b94e3370d68f21fb22092b76`. v1.2 adds a compact mobile header, navigation drawer, transaction cards and responsive financial views and forms. The owner accepted the design in Chrome on a physical iPhone. Final production acceptance was 26/27 with zero reported failures. Multi-page Transactions pagination passed locally and remains unverified in production. [Verification matrix](docs/v1.2-mobile-test-matrix.md) · [Production acceptance and rollback](docs/v1.2-mobile-release.md#final-production-acceptance)
+The v1.2 production closeout verified corrective Angular release `f07444d5bdb9f5c7b94e3370d68f21fb22092b76`. v1.2 adds a compact mobile header, navigation drawer, transaction cards and responsive financial views and forms. The owner accepted the design in Chrome on a physical iPhone. Final production acceptance was 26/27 with zero reported failures. Multi-page Transactions pagination passed locally and remains unverified in production. [Verification matrix](docs/v1.2-mobile-test-matrix.md) · [Production acceptance and rollback](docs/v1.2-mobile-release.md#final-production-acceptance)
 
-## BetAware v1.3 — Alternatives Expansion (local)
+## BetAware v1.3 — Alternatives Expansion
 
-The verified local candidate adds search, dynamic category and affordability filters, and both price sort directions to the existing API-driven catalog. The approved 24-item fixture preserves the six original catalog records. Each price is an illustrative estimate. Production publication and population require separate approval. [Catalog](docs/v1.3-alternatives-catalog.md) · [Local fixture and rollout](docs/v1.3-alternatives-release.md)
+Production Angular is Live at `983062a6471b5b4c0adf0872ab254192323c5f1c`. The API-driven catalog includes 24 alternatives in eight categories, with name search, category and affordability filters, and price sorting. The six original records were preserved. Prices are illustrative estimates. The owner accepted the release on physical iPhone Chrome and confirmed 38/39 production checks, with zero failures and only multi-page Transactions pagination unverified in production. [Catalog](docs/v1.3-alternatives-catalog.md) · [Acceptance and rollback](docs/v1.3-alternatives-release.md#final-production-acceptance)
 
 ## Security and known limitations
 
