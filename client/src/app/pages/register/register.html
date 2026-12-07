@@ -1,8 +1,8 @@
 
 <div class="register-page">
   <div class="register-card">
-    <a class="brand" routerLink="/">
-      <span class="brand-icon">B</span>
+    <a class="brand" [routerLink]="auth.isLoggedIn() ? '/' : '/login'" aria-label="BetAware home">
+      <span class="brand-icon" aria-hidden="true">B</span>
       <span>Bet<span class="brand-accent">Aware</span></span>
     </a>
 
@@ -20,7 +20,7 @@
         <input
           id="displayName"
           type="text"
-          name="displayName"
+          name="displayName" maxlength="80"
           [(ngModel)]="displayName"
           placeholder="Your full name"
           autocomplete="name"

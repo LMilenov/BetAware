@@ -487,3 +487,31 @@ Keep After CI Checks Pass on both services. The recurring Angular Auto-Deploy is
 - Distinguish historical information, verified repository facts, verified runtime behavior, and proposed improvements.
 - Record discrepancies between the project history and the current repository explicitly.
 - Mark tasks completed only when the work and required verification are complete.
+
+## BetAware v1.4 — Account Management & Security
+
+Local implementation and verification are complete on `feature/account-management` at application commit `1902e45e51c210b13b3162df80dfe25c4094d4c1`. This is a separate release candidate after the completed roadmap and v1.3. It includes accessible brand navigation, My Account, display-name updates, password change, password recovery, email verification and resend. Existing users keep password-based access. Email recovery requires verified ownership, and verification requires both the link and the account password. Earlier JWTs are revoked after a password change or reset. Cutover requires one-time sign-in because current v1.3 JWTs do not carry the new stamp.
+
+Verification recorded 129/129 Backend, 136/136 Angular, 44/44 timezone tests per zone, 30/30 responsive measurements, successful product builds, local end-to-end verification and non-root Docker checks. The sole new migration creates the encrypted key-ring table. Production provider activation, real email acceptance and deployment require separate approval. Neither the existing roadmap nor prior production limitations have changed. [Progress](docs/v1.4-account-management-progress.md) · [Engineering](docs/v1.4-account-management-engineering.md) · [Security](docs/v1.4-account-management-security.md) · [Test matrix](docs/v1.4-account-management-test-matrix.md) · [Release](docs/v1.4-account-management-release.md)
+
+The final v1.4 follow-up polished authentication forms and added direct Base64 PKCS#12 loading for Render Secret Files. Verified 140/140 Backend, 138/138 Angular, 30/30 responsive checks, Angular production CSP, EF model consistency and encrypted key continuity across two non-root Docker containers. The [release instructions](docs/v1.4-account-management-release.md#certificate-delivery-on-render) still require actual Render mount verification and separate approval for real email, the existing-account transition, production migration and deployment.
+
+### v1.4 Mailjet local checkpoint
+
+The original Brevo HTTP 403 reported an inactive SMTP account. The owner selected Mailjet and independently confirmed Send API acceptance and receipt in Gmail and ABV Spam. That placement is accepted for the portfolio release. A custom sending domain and authentication improvements are deferred. The v1.4 API now supports Mailjet with per-message tracking disabled, preserves encrypted key persistence, and retains Brevo and local pickup. Existing account behavior and the database schema are unchanged by this integration.
+
+Final local verification passed 167/167 Backend tests against isolated PostgreSQL and 138/138 Angular tests. Backend Debug/Release and publish, Angular production build and the EF pending-model check passed. The owner confirmed 9/9 manual checks through the local BetAware application with Mailjet: registration, verification email delivery, resend, email verification, forgot password, reset password, login with the new password, change password and JWT session invalidation. An independent read-only check of the local acceptance database found one account with confirmed email. Individual delivery events and the original delivered URL fragments were not independently inspected.
+
+The Mailjet integration and owner acceptance were committed locally at `56acf325a384d3c84d6b6850e84d315b87d9d294`. The owner accepts Spam placement. A custom sending domain and SPF/DKIM/DMARC improvements remain deferred. [Engineering](docs/v1.4-account-management-engineering.md#mailjet-integration) · [Acceptance evidence and release gates](docs/v1.4-account-management-release.md#local-real-email-acceptance)
+
+### v1.4 production migration checkpoint
+
+The owner applied and verified `20261207102058_PersistAccountProtectionKeys` in Neon project `betaware-production`, branch `production`, database HEX `096265746177617265`. Migration history increased from four to five records with EF product version `10.0.4`. Both counts stayed at 12 users and 20 transactions. The catalogs contain eight investment scenarios and 24 alternatives. The owner confirmed the `Id` identity column, primary key, `Xml` column, empty key ring and zero account-integrity findings. The pre-migration recovery reference is 2026-12-07 20:12:03.29728 UTC. The six-hour restore window was confirmed at preflight. The owner recorded HTTP 200 Healthy from liveness at 20:14:52 UTC and readiness at 20:15:00 UTC. This verification was performed while the production application was still at v1.3.0.
+
+A dedicated production PKCS#12 certificate was prepared outside Git. The actual application configuration loaded its Base64 form with email delivery disabled, stored one encrypted key in disposable local PostgreSQL and decrypted a test payload in a separate process. Render secret preparation and runtime mount verification, Backend-first CI and deployment with email disabled, Angular deployment and public route verification, Mailjet activation, production acceptance and release publication remain separate gates. [Production migration and release sequence](docs/v1.4-account-management-release.md#production-migration-acceptance)
+
+### v1.4 Backend production acceptance
+
+The Backend-only release `34a2893b5c517220a28978d3dac247a399348da8` passed both hosted CI jobs and became Live via Render Auto-Deploy. Public liveness and readiness returned Healthy, protected operations returned HTTP 401 without a bearer token, and the unchanged v1.3 Angular client remained Live at `983062a`. Email delivery stayed disabled.
+
+The owner confirmed all seven Backend acceptance checks: reauthentication, sign-in with the existing password, Dashboard, Transactions, Investments, Alternatives and access to existing user data. The owner also confirmed encrypted PostgreSQL Data Protection keys, no plaintext key material and unchanged migration history. Frontend deployment, production frontend acceptance and Mailjet activation remain separate steps.

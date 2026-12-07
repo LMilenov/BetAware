@@ -13,7 +13,7 @@ import { UiIcon } from '../../components/ui-icon/ui-icon';
   styleUrl: './login.css'
 })
 export class Login {
-  private readonly auth = inject(Auth);
+  protected readonly auth = inject(Auth);
   private readonly router = inject(Router);
   private readonly toastService = inject(ToastService);
 

@@ -1,8 +1,8 @@
 
 <div class="login-page">
   <div class="login-card">
-    <a class="brand" routerLink="/">
-      <span class="brand-icon">B</span>
+    <a class="brand" [routerLink]="auth.isLoggedIn() ? '/' : '/login'" aria-label="BetAware home">
+      <span class="brand-icon" aria-hidden="true">B</span>
       <span>Bet<span class="brand-accent">Aware</span></span>
     </a>
 
@@ -41,6 +41,8 @@
         />
       </div>
 
+      <a class="forgot-link" routerLink="/forgot-password">Forgot your password?</a>
+
       @if (error()) {
         <p class="error-message" role="alert">{{ error() }}</p>
       }
@@ -58,7 +60,5 @@
       Don't have an account?
       <a routerLink="/register">Create an account</a>
     </p>
-
-    <a class="back-link" routerLink="/"><app-ui-icon name="back" /> Back to dashboard</a>
   </div>
 </div>

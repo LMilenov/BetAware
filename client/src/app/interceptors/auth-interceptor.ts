@@ -3,12 +3,14 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { tap } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { Auth, SKIP_SESSION_INVALIDATION } from '../services/auth';
+import { Auth, SKIP_BEARER_TOKEN, SKIP_SESSION_INVALIDATION } from '../services/auth';
 
 const api = new URL(environment.apiUrl);
 const apiPath = api.pathname.replace(/\/$/, '');
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  if (req.context.get(SKIP_BEARER_TOKEN)) return next(req);
+
   const document = inject(DOCUMENT);
   let requestUrl: URL;
   try {

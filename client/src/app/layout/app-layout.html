@@ -1,5 +1,5 @@
 <ng-template #brand>
-  <a class="brand" routerLink="/" (click)="closeDrawer()">
+  <a class="brand" routerLink="/" aria-label="BetAware home" (click)="closeDrawer()">
     <span class="brand-icon" aria-hidden="true">B</span>
     <span>Bet<span class="brand-accent">Aware</span></span>
   </a>
@@ -39,7 +39,7 @@
         aria-controls="mobile-navigation" [attr.aria-expanded]="drawerOpen()" (click)="openDrawer()">
         <app-ui-icon name="menu" />
       </button>
-      <span class="mobile-brand">Bet<span class="brand-accent">Aware</span></span>
+      <a class="mobile-brand" routerLink="/" aria-label="BetAware home">Bet<span class="brand-accent">Aware</span></a>
       <span class="mobile-page">{{ currentPage() }}</span>
     </header>
     <router-outlet />

@@ -24,6 +24,7 @@ interface Session {
   readonly expiresAt: number;
 }
 
+export const SKIP_BEARER_TOKEN = new HttpContextToken(() => false);
 export const SKIP_SESSION_INVALIDATION = new HttpContextToken(() => false);
 
 const storageKey = 'betaware_token';

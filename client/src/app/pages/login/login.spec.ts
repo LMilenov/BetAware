@@ -26,6 +26,14 @@ describe('Login', () => {
     expect(component).toBeTruthy();
   });
 
+  it('links the public brand to Login and exposes password recovery', () => {
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('a[aria-label="BetAware home"]')?.getAttribute('href')).toBe('/login');
+    expect(root.querySelector('a[href="/forgot-password"]')?.textContent).toContain('Forgot your password?');
+    expect(root.textContent).not.toContain('Back to dashboard');
+  });
+
   it('shows a wait message on HTTP 429 and allows another manual submission', async () => {
     const http = TestBed.inject(HttpTestingController);
     const form: HTMLFormElement = fixture.nativeElement.querySelector('form');

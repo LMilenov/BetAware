@@ -32,6 +32,10 @@ Screenshots use synthetic data in the actual v1.3 application. See [all nine des
 | Alternatives | Compare recorded losses with 24 illustrative EUR examples across eight categories. Search, filter by category or affordability, and sort by price. |
 | Investments | Explore eight independent scenarios with selectable 1-, 5-, 10-, 25- and 50-year horizons. Each card updates independently. |
 
+## v1.4 account management candidate
+
+The local v1.4 candidate adds My Account, verified email ownership, password recovery and sign-out across devices after a password change. The live application remains on v1.3 pending production email verification and release approval. [Engineering](docs/v1.4-account-management-engineering.md) · [Security](docs/v1.4-account-management-security.md) · [Release preparation](docs/v1.4-account-management-release.md)
+
 ## Technology stack
 
 - **Backend** — C#, ASP.NET Core Web API on .NET 10, ASP.NET Core Identity, JWT bearer authentication, EF Core 10 and Npgsql.

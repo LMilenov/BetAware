@@ -1,0 +1,75 @@
+<main class="public-account">
+  <section class="account-card" aria-labelledby="account-link-title">
+    <a class="account-brand" [routerLink]="auth.isLoggedIn() ? '/' : '/login'" aria-label="BetAware home">
+      <span class="brand-icon" aria-hidden="true">B</span> <span>Bet<span class="accent">Aware</span></span>
+    </a>
+    <h1 id="account-link-title">
+      {{ mode === 'forgot-password' ? 'Forgot your password?' : mode === 'reset-password' ? 'Reset your password' : 'Verify your email' }}
+    </h1>
+    @if (status()) {
+      <p class="success" role="status">{{ status() }}</p>
+    } @else {
+      @if (invalidLink()) {
+        <p class="error" role="alert">This link is missing or invalid. Open the link in your email or request a new one.</p>
+      }
+      @if (mode !== 'reset-password' || !invalidLink()) {
+        <form #linkForm="ngForm" (ngSubmit)="submit(linkForm)" [attr.aria-busy]="busy()">
+          @if (mode === 'forgot-password' || invalidLink()) {
+            <p class="muted">Enter the email address you use for BetAware.
+              @if (mode === 'forgot-password') {
+                Password recovery is available after you verify your email.
+              }
+            </p>
+            <label for="account-email">Email address</label>
+            <input id="account-email" name="email" type="email" autocomplete="email" [(ngModel)]="email"
+              required email maxlength="256" />
+          } @else {
+            @if (mode === 'reset-password') {
+              <p class="muted" id="password-requirements">{{ passwordRequirements }}</p>
+            } @else {
+              <p class="muted" id="verification-requirements">
+                Your current password confirms that you control the BetAware account associated with this email.
+                If you did not request verification, you can ignore this link.
+              </p>
+            }
+            <label for="account-password">{{ mode === 'reset-password' ? 'New password' : 'Current password' }}</label>
+            <input id="account-password" name="password" [type]="showPassword() ? 'text' : 'password'"
+              [attr.autocomplete]="mode === 'reset-password' ? 'new-password' : 'current-password'"
+              [attr.aria-describedby]="mode === 'reset-password' ? 'password-requirements' : 'verification-requirements'"
+              [(ngModel)]="password" required maxlength="256" />
+            @if (mode === 'reset-password') {
+              <label for="account-confirm">Confirm new password</label>
+              <input id="account-confirm" name="confirmation" [type]="showPassword() ? 'text' : 'password'"
+                autocomplete="new-password" [(ngModel)]="confirmation" required maxlength="256" />
+            }
+            <button type="button" class="quiet" (click)="showPassword.set(!showPassword())">
+              {{ mode === 'verify-email'
+                ? (showPassword() ? 'Hide password' : 'Show password')
+                : (showPassword() ? 'Hide passwords' : 'Show passwords') }}
+            </button>
+          }
+          @if (error()) {
+            <p class="error" role="alert">{{ error() }}</p>
+          }
+          <button type="submit" [disabled]="busy() || linkForm.invalid">
+            {{ busy() ? 'Please wait…' : mode === 'forgot-password' ? 'Send reset link' :
+              invalidLink() ? 'Send verification link' : mode === 'reset-password' ? 'Reset password' : 'Verify email' }}
+          </button>
+        </form>
+      }
+    }
+    <div class="link-actions">
+      @if (!status()) {
+        @if (mode === 'reset-password') {
+          <a class="footer-link" routerLink="/forgot-password">{{ invalidLink() ? 'Request a reset link' : 'Request a new reset link' }}</a>
+        }
+        @if (mode === 'verify-email' && !invalidLink()) {
+          <button type="button" class="quiet footer-link" (click)="invalidLink.set(true); error.set(''); password = ''">
+            Request a new verification link
+          </button>
+        }
+      }
+      <a class="footer-link" routerLink="/login">Back to sign in</a>
+    </div>
+  </section>
+</main>

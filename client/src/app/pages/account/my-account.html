@@ -1,0 +1,70 @@
+<main class="profile-page">
+  <h1>My Account</h1>
+  @if (profile(); as current) {
+    <div class="profile-grid">
+      <section class="account-card" aria-labelledby="profile-title">
+        <h2 id="profile-title">Account information</h2>
+        <dl>
+          <dt>Registered email</dt>
+          <dd>{{ current.email }}</dd>
+          <dt>Email verification</dt>
+          <dd [class.accent]="current.emailVerified">{{ current.emailVerified ? 'Verified' : 'Not verified' }}</dd>
+        </dl>
+        @if (!current.emailVerified && current.email) {
+          <p class="muted">Verify your email to make password recovery available.</p>
+          @if (result()?.operation === 'verification') {
+            <p [class.error]="result()?.error" [class.success]="!result()?.error"
+              [attr.role]="result()?.error ? 'alert' : 'status'">{{ result()?.message }}</p>
+          }
+          <button type="button" class="quiet" [disabled]="active() !== null" (click)="requestVerification()">
+            {{ active() === 'verification' ? 'Sending…' : 'Send verification link' }}
+          </button>
+        }
+        <form class="profile-form" #profileForm="ngForm" (ngSubmit)="updateProfile(profileForm)"
+          [attr.aria-busy]="active() === 'profile'">
+          <label for="profile-name">Display name</label>
+          <input id="profile-name" type="text" name="displayName" autocomplete="nickname" required maxlength="80"
+            [(ngModel)]="displayName" />
+          @if (result()?.operation === 'profile') {
+            <p [class.error]="result()?.error" [class.success]="!result()?.error"
+              [attr.role]="result()?.error ? 'alert' : 'status'">{{ result()?.message }}</p>
+          }
+          <button type="submit" [disabled]="active() !== null || profileForm.invalid || displayName.trim() === current.displayName">
+            {{ active() === 'profile' ? 'Saving…' : 'Save display name' }}
+          </button>
+        </form>
+      </section>
+
+      <section class="account-card" aria-labelledby="change-title">
+        <h2 id="change-title">Change password</h2>
+        <p class="muted">Changing your password signs you out on all devices.</p>
+        <form #passwordForm="ngForm" (ngSubmit)="changePassword(passwordForm)" [attr.aria-busy]="active() === 'password'">
+          <label for="profile-current-password">Current password</label>
+          <input id="profile-current-password" name="currentPassword" [type]="showPasswords() ? 'text' : 'password'"
+            autocomplete="current-password" [(ngModel)]="currentPassword" maxlength="256" required />
+          <label for="profile-new-password">New password</label>
+          <input id="profile-new-password" name="newPassword" [type]="showPasswords() ? 'text' : 'password'"
+            aria-describedby="profile-password-requirements" autocomplete="new-password" [(ngModel)]="newPassword" maxlength="256" required />
+          <p class="muted" id="profile-password-requirements">{{ requirements }}</p>
+          <label for="profile-confirm-password">Confirm new password</label>
+          <input id="profile-confirm-password" name="confirmation" [type]="showPasswords() ? 'text' : 'password'"
+            autocomplete="new-password" [(ngModel)]="confirmation" maxlength="256" required />
+          <button type="button" class="quiet" (click)="showPasswords.set(!showPasswords())">
+            {{ showPasswords() ? 'Hide passwords' : 'Show passwords' }}
+          </button>
+          @if (result()?.operation === 'password') {
+            <p class="error" role="alert">{{ result()?.message }}</p>
+          }
+          <button type="submit" [disabled]="active() !== null || passwordForm.invalid">
+            {{ active() === 'password' ? 'Changing…' : 'Change password' }}
+          </button>
+        </form>
+      </section>
+    </div>
+  } @else if (active() === 'load') {
+    <p role="status">Loading your account…</p>
+  } @else {
+    <p class="error" role="alert">{{ result()?.message }}</p>
+    <button type="button" class="quiet" (click)="load()">Try again</button>
+  }
+</main>

@@ -141,7 +141,8 @@ button:hover:not(:disabled) {
 }
 
 button:disabled {
-  opacity: 0.5;
+  background: #25332b;
+  color: #a4b0aa;
   cursor: not-allowed;
 }
 
@@ -173,18 +174,7 @@ button:disabled {
   text-decoration: underline;
 }
 
-.back-link {
-  display: block;
-  width: fit-content;
-  margin: 25px auto 0;
-  color: #7e8b82;
-  font-size: 12px;
-  text-decoration: none;
-}
 
-.back-link:hover {
-  color: #d9e0dc;
-}
 
 @media (max-width: 480px) {
   .login-card {
@@ -203,6 +193,12 @@ button:disabled {
   }
   .login-card { min-width: 0; overflow-wrap: anywhere; }
   .form-group input { min-width: 0; min-height: var(--mobile-touch-size); font-size: 16px; }
-  button[type='submit'], .back-link { min-height: var(--mobile-touch-size); }
-  .back-link { display: inline-flex; align-items: center; gap: 6px; }
+  button[type='submit'] { min-height: var(--mobile-touch-size); }
+}
+
+.forgot-link {
+  display: inline-block;
+  margin-bottom: 14px;
+  color: #4ade80;
+  text-underline-offset: 3px;
 }

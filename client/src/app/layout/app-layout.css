@@ -215,7 +215,7 @@
     background: #10151b;
   }
 
-  .mobile-brand { font-size: 17px; font-weight: 750; }
+  .mobile-brand { color: inherit; text-decoration: none; font-size: 17px; font-weight: 750; }
   .mobile-page { margin-inline-start: auto; color: #aab8c5; font-size: 14px; overflow-wrap: anywhere; }
 }
 

@@ -84,3 +84,9 @@ curl -fsS http://127.0.0.1:10000/health/ready
 ```
 
 To use the existing Angular development environment with the container, set `PORT=5194` and map host port 5194 to container port 5194. The CORS origin remains `http://localhost:4200`.
+
+## v1.4 account links and email pickup
+
+Use a dedicated local PostgreSQL database and apply the existing migrations, including `20261207102058_PersistAccountProtectionKeys`. Delivery defaults to Disabled. For accounts with synthetic addresses only, set `AccountEmail__Mode=Pickup`, `AccountEmail__FrontendOrigin=http://localhost:4200`, and `AccountEmail__PickupDirectory` to an absolute private directory outside the repository. Create it with owner-only permissions. Open the link in the relevant JSON pickup file locally. These files contain sensitive action URLs and must stay outside Git, external logs and support tickets. Use real local Identity users. CI substitutes only the mail transport.
+
+For a restart rehearsal, also set `AccountEmail__KeyStorage=Postgres`, `AccountEmail__KeyCertificatePath` and `AccountEmail__KeyCertificatePassword` for a disposable RSA PKCS#12 certificate. Keep the temporary private key and password outside Git. Keep the same database and certificate across the restart. Ephemeral storage is the pickup default and drops outstanding tokens on restart. See the [verification matrix](v1.4-account-management-test-matrix.md).

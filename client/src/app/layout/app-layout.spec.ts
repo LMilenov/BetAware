@@ -25,7 +25,7 @@ describe('AppLayout navigation', () => {
     TestBed.configureTestingModule({
       imports: [AppLayout],
       providers: [
-        provideRouter(['', 'transactions', 'alternatives', 'investments', 'login'].map(path => ({
+        provideRouter(['', 'transactions', 'alternatives', 'investments', 'account', 'login'].map(path => ({
           path, component: RoutedPage
         }))),
         { provide: Auth, useValue: { isLoggedIn: loggedIn, logout: () => loggedIn.set(false) } }
@@ -59,7 +59,7 @@ describe('AppLayout navigation', () => {
     expect(opener().getAttribute('aria-label')).toBe('Open navigation');
     expect(opener().getAttribute('aria-expanded')).toBe('false');
     const labels = (selector: string) => [...root.querySelectorAll(selector)].map(e => e.textContent?.trim());
-    expect(labels('.sidebar nav a')).toEqual(['Dashboard', 'Transactions', 'Alternatives', 'Investments']);
+    expect(labels('.sidebar nav a')).toEqual(['Dashboard', 'Transactions', 'Alternatives', 'Investments', 'My Account']);
     expect(labels('.sidebar nav a')).toEqual(labels('.mobile-drawer nav a'));
     expect(root.querySelector('.sidebar nav a[aria-current="page"]')?.textContent).toContain('Dashboard');
   });
@@ -94,6 +94,20 @@ describe('AppLayout navigation', () => {
     fixture.detectChanges();
     expect(dialog().open).toBe(false);
     expect(root.querySelector('.mobile-page')?.textContent).toBe('Investments');
+  });
+
+  it('uses the brand link in the sidebar, mobile header and drawer and closes the drawer on selection', async () => {
+    const brands = [...root.querySelectorAll<HTMLAnchorElement>('a[aria-label="BetAware home"]')];
+    expect(brands).toHaveLength(3);
+    expect(brands.every(a => a.getAttribute('href') === '/')).toBe(true);
+    await router.navigateByUrl('/account');
+    open();
+    dialog().querySelector<HTMLAnchorElement>('a.brand')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(router.url).toBe('/');
+    expect(dialog().open).toBe(false);
+    expect(document.activeElement).toBe(opener());
   });
 
   it('closes the drawer and routes to Login when the user logs out', async () => {

@@ -23,7 +23,8 @@ export class AppLayout {
     { label: 'Dashboard', path: '/', icon: 'dashboard' },
     { label: 'Transactions', path: '/transactions', icon: 'transactions' },
     { label: 'Alternatives', path: '/alternatives', icon: 'alternatives' },
-    { label: 'Investments', path: '/investments', icon: 'investments' }
+    { label: 'Investments', path: '/investments', icon: 'investments' },
+    { label: 'My Account', path: '/account', icon: 'account' }
   ];
   protected readonly currentPage = signal(this.pageName(this.router.url));
   protected readonly drawerOpen = signal(false);

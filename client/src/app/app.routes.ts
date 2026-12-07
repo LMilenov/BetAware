@@ -14,6 +14,11 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/register/register').then(m => m.Register)
   },
+  ...(['forgot-password', 'reset-password', 'verify-email'] as const).map(mode => ({
+    path: mode,
+    data: { mode },
+    loadComponent: () => import('./pages/account/account-link-page').then(m => m.AccountLinkPage),
+  })),
   {
     path: '',
     component: AppLayout,
@@ -34,6 +39,10 @@ export const routes: Routes = [
         path: 'alternatives',
         loadComponent: () =>
           import('./pages/alternatives/alternatives').then(m => m.Alternatives)
+      },
+      {
+        path: 'account',
+        loadComponent: () => import('./pages/account/my-account').then(m => m.MyAccount)
       },
       {
         path: 'investments',

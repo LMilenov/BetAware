@@ -13,7 +13,7 @@ import { UiIcon } from '../../components/ui-icon/ui-icon';
   styleUrl: './register.css'
 })
 export class Register {
-  private readonly auth = inject(Auth);
+  protected readonly auth = inject(Auth);
   private readonly router = inject(Router);
   private readonly toastService = inject(ToastService);
 
@@ -54,8 +54,8 @@ export class Register {
         this.loading.set(false);
 
         this.toastService.success(
-          'Your account has been created. You can now sign in.',
-          'Account created'
+          'If registration succeeded, you can sign in. Check your email or open My Account to request a verification link.',
+          'Registration submitted'
         );
 
         setTimeout(() => {
@@ -81,7 +81,7 @@ export class Register {
             switch (code) {
               case 'DuplicateUserName':
               case 'DuplicateEmail':
-                return 'An account with this email already exists.';
+                return 'Unable to create your account. Please try again.';
 
               case 'PasswordTooShort':
                 return description ?? 'Password is too short.';

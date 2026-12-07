@@ -4,6 +4,7 @@ const paths = {
   dashboard: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   transactions: 'M8 3v18m-4-4 4 4 4-4M16 21V3m-4 4 4-4 4 4',
   alternatives: 'm12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5',
+  account: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 8v-2a6 6 0 0 1 6-4h4a6 6 0 0 1 6 4v2',
   investments: 'M3 3v18h18M6 15l4-4 4 2 6-7m-5 0h5v5',
   down: 'M3 3v18h18M6 8l4 4 4-2 6 7m-5 0h5v-5',
   menu: 'M4 6h16M4 12h16M4 18h16',
