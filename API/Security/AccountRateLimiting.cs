@@ -11,6 +11,10 @@ public static class AccountRateLimiting
     public const string LoginPolicy = "AccountLogin";
     public const string RegisterPolicy = "AccountRegister";
 
+    internal const string EmailRequestPolicy = "AccountEmailRequest";
+    internal const string EmailCompletionPolicy = "AccountEmailCompletion";
+    internal const string PasswordChangePolicy = "AccountPasswordChange";
+
     public static void AddAccountRateLimiting(this IServiceCollection services)
     {
         services.AddRateLimiter(options =>
@@ -20,6 +24,12 @@ public static class AccountRateLimiting
                 CreatePartition(context, CreateLoginOptions));
             options.AddPolicy(RegisterPolicy, context =>
                 CreatePartition(context, CreateRegistrationOptions));
+            options.AddPolicy(EmailRequestPolicy, context =>
+                CreatePartition(context, () => CreateOptions(10, TimeSpan.FromMinutes(10), 10)));
+            options.AddPolicy(EmailCompletionPolicy, context =>
+                CreatePartition(context, () => CreateOptions(20, TimeSpan.FromMinutes(10), 10)));
+            options.AddPolicy(PasswordChangePolicy, context =>
+                CreatePartition(context, () => CreateOptions(10, TimeSpan.FromMinutes(10), 10)));
             options.OnRejected = async (context, cancellationToken) =>
             {
                 var response = context.HttpContext.Response;

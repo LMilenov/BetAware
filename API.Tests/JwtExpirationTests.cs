@@ -3,6 +3,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
+using System.Security.Claims;
+using API.Entities;
+using API.Security;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
@@ -60,7 +63,8 @@ public class JwtExpirationTests
 
     [Theory]
     [InlineData("valid", HttpStatusCode.OK)]
-    [InlineData("previously-issued", HttpStatusCode.OK)]
+    [InlineData("long-lived", HttpStatusCode.OK)]
+    [InlineData("previously-issued", HttpStatusCode.Unauthorized)]
     [InlineData("expired", HttpStatusCode.Unauthorized)]
     [InlineData("unsigned", HttpStatusCode.Unauthorized)]
     [InlineData("wrong-algorithm", HttpStatusCode.Unauthorized)]
@@ -71,10 +75,11 @@ public class JwtExpirationTests
         await using var app = await AccountLockoutTests.StartAsync(mapEndpoints: host =>
             host.MapGet(ProtectedPath, () => Results.Ok()).RequireAuthorization());
         using var client = app.GetTestClient();
+        var user = await AccountLockoutTests.CreateUserAsync(app, Email);
         using var request = new HttpRequestMessage(HttpMethod.Get, ProtectedPath);
         if (kind != "missing")
         {
-            var token = kind == "malformed" ? "invalid-token" : CreateToken(app.Configuration, kind);
+            var token = kind == "malformed" ? "invalid-token" : CreateToken(app.Configuration, kind, user);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         }
 
@@ -97,7 +102,7 @@ public class JwtExpirationTests
             AccountLockoutTests.StartAsync(builder => builder.Configuration[name] = value));
     }
 
-    private static string CreateToken(IConfiguration configuration, string kind)
+    private static string CreateToken(IConfiguration configuration, string kind, AppUser user)
     {
         var now = DateTime.UtcNow;
         var credentials = kind == "unsigned" ? null : new SigningCredentials(
@@ -106,12 +111,15 @@ public class JwtExpirationTests
         var expires = kind switch
         {
             "expired" => now.AddSeconds(-1),
-            "previously-issued" => now.AddDays(6),
+            "long-lived" => now.AddDays(6),
             _ => now.AddMinutes(2)
         };
 
         return new JwtSecurityTokenHandler().CreateEncodedJwt(new SecurityTokenDescriptor
         {
+            Subject = kind == "previously-issued" ? new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user.Id)]) :
+                new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user.Id),
+                    new Claim(AccountSessionStamp.Claim, AccountSessionStamp.For(user.SecurityStamp!))]),
             Issuer = configuration["Jwt:Issuer"],
             Audience = configuration["Jwt:Audience"],
             IssuedAt = now.AddDays(-1),

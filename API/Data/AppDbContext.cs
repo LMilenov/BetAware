@@ -12,6 +12,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
     {
         
     }
+    public DbSet<AccountProtectionKey> AccountProtectionKeys => Set<AccountProtectionKey>();
     public DbSet<GamblingTransaction> GamblingTransactions { get; set; }
     public DbSet<Alternative> Alternatives { get; set; }
     public DbSet<InvestmentScenario> InvestmentScenarios { get; set; }

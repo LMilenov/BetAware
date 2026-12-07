@@ -4,6 +4,9 @@ using API.Data;
 using API.Entities;
 using API.Interfaces;
 using API.Services;
+using API.Services.Accounts;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using API.Security;
 using API.Operations;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -22,6 +25,15 @@ try
 {
     using var scope = app.Services.CreateScope();
     var services = scope.ServiceProvider;
+    if (services.GetRequiredService<AccountEmailSettings>().UsesRemoteTransport)
+    {
+        var probe = services.GetRequiredService<IDataProtectionProvider>().CreateProtector("BetAware.Accounts.StartupProbe");
+        if (probe.Unprotect(probe.Protect("ready")) != "ready" ||
+            services.GetRequiredService<IKeyManager>().GetAllKeys().Count == 0)
+        {
+            throw new InvalidOperationException("Persistent account key verification failed.");
+        }
+    }
     app.Logger.LogInformation("Checking application startup data.");
     await IdentitySeeder.SeedAsync(services, builder.Configuration);
     if (app.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("InvestmentCatalog:SeedExpansion"))
@@ -112,15 +124,20 @@ internal partial class Program
             )
         );
 
+        var accountKeyCertificate = AccountEmailSettings.Configure(builder);
         builder.Services.AddIdentityCore<AppUser>(options =>
         {
+            options.Tokens.PasswordResetTokenProvider = RecoveryTokenProvider.ProviderName;
+            options.Tokens.EmailConfirmationTokenProvider = VerificationTokenProvider.ProviderName;
             options.Lockout.AllowedForNewUsers = true;
             options.Lockout.MaxFailedAccessAttempts = 5;
             options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
         })
             .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<AppDbContext>()
-            .AddSignInManager();
+            .AddSignInManager()
+            .AddTokenProvider<RecoveryTokenProvider>(RecoveryTokenProvider.ProviderName)
+            .AddTokenProvider<VerificationTokenProvider>(VerificationTokenProvider.ProviderName);
 
         builder.Services.AddScoped<ITokenService>(services => new TokenService(
             services.GetRequiredService<UserManager<AppUser>>(), issuerSigningKey, issuer, audience, jwtLifetime));
@@ -132,6 +149,7 @@ internal partial class Program
             .AddJwtBearer(options =>
             {
                 options.IncludeErrorDetails = false;
+                options.Events = new JwtBearerEvents { OnTokenValidated = AccountSessionStamp.ValidateAsync };
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuerSigningKey = true,
@@ -159,6 +177,10 @@ internal partial class Program
         builder.Services.AddOpenApi();
 
         var app = builder.Build();
+        if (accountKeyCertificate is not null)
+        {
+            app.Lifetime.ApplicationStopped.Register(accountKeyCertificate.Dispose);
+        }
 
         // Configure the HTTP request pipeline
         if (proxyOptions is not null)

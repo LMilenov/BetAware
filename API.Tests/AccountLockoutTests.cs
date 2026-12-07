@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Json;
@@ -9,6 +10,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Xunit;
 
 namespace API.Tests;
@@ -199,6 +201,11 @@ public class AccountLockoutTests
         builder.Configuration["Jwt:Key"] = Convert.ToHexString(RandomNumberGenerator.GetBytes(64));
         builder.Configuration["Jwt:Issuer"] = "lockout-test-issuer";
         builder.Configuration["Jwt:Audience"] = "lockout-test-audience";
+        builder.Host.UseDefaultServiceProvider(options =>
+        {
+            options.ValidateScopes = true;
+            options.ValidateOnBuild = true;
+        });
         builder.WebHost.UseTestServer();
 
         // The pre-registered store is used instead of the EF store. BuildApplication does not run seeders.
@@ -212,14 +219,14 @@ public class AccountLockoutTests
 
     // Only the Identity store is substituted. Password checks, lockout decisions and JWT issuance are real.
     private sealed class TestUserStore : IUserPasswordStore<AppUser>, IUserEmailStore<AppUser>,
-        IUserLockoutStore<AppUser>, IUserRoleStore<AppUser>
+        IUserLockoutStore<AppUser>, IUserRoleStore<AppUser>, IUserSecurityStampStore<AppUser>
     {
-        private readonly Dictionary<string, AppUser> users = new();
+        private readonly ConcurrentDictionary<string, AppUser> users = new();
 
         public Task<IdentityResult> CreateAsync(AppUser user, CancellationToken ct)
         {
-            users.Add(user.Id, user);
-            return Task.FromResult(IdentityResult.Success);
+            return Task.FromResult(users.TryAdd(user.Id, user) ? IdentityResult.Success :
+                IdentityResult.Failed(new IdentityError { Code = "DuplicateUserName" }));
         }
 
         public Task<IdentityResult> UpdateAsync(AppUser user, CancellationToken ct) =>
@@ -243,6 +250,8 @@ public class AccountLockoutTests
         public Task<string?> GetEmailAsync(AppUser user, CancellationToken ct) => Task.FromResult(user.Email);
         public Task<string?> GetNormalizedEmailAsync(AppUser user, CancellationToken ct) => Task.FromResult(user.NormalizedEmail);
         public Task<bool> GetEmailConfirmedAsync(AppUser user, CancellationToken ct) => Task.FromResult(user.EmailConfirmed);
+        public Task<string?> GetSecurityStampAsync(AppUser user, CancellationToken ct) => Task.FromResult(user.SecurityStamp);
+        public Task SetSecurityStampAsync(AppUser user, string stamp, CancellationToken ct) => Set(() => user.SecurityStamp = stamp);
         public Task<string?> GetPasswordHashAsync(AppUser user, CancellationToken ct) => Task.FromResult(user.PasswordHash);
         public Task<bool> HasPasswordAsync(AppUser user, CancellationToken ct) => Task.FromResult(user.PasswordHash is not null);
         public Task<DateTimeOffset?> GetLockoutEndDateAsync(AppUser user, CancellationToken ct) => Task.FromResult(user.LockoutEnd);

@@ -3,6 +3,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using API.Entities;
 using API.Interfaces;
+using API.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 
@@ -36,6 +37,8 @@ public class TokenService(UserManager<AppUser> userManager, SymmetricSecurityKey
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.Id),
+            new(AccountSessionStamp.Claim, AccountSessionStamp.For(await userManager.GetSecurityStampAsync(user))),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N")),
             new(ClaimTypes.Email, user.Email ?? string.Empty),
             new(ClaimTypes.Name, user.UserName ?? string.Empty),
             new("fullName", user.DisplayName ?? string.Empty)

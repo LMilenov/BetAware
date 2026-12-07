@@ -1,3 +1,4 @@
+using API.Security;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Headers;
@@ -288,7 +289,8 @@ public class CurrencyConsistencyTests
         {
             Issuer = settings["Jwt:Issuer"],
             Audience = settings["Jwt:Audience"],
-            Subject = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user.Id), new Claim(ClaimTypes.Role, "Admin")]),
+            Subject = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user.Id), new Claim(ClaimTypes.Role, "Admin"),
+                new Claim(AccountSessionStamp.Claim, AccountSessionStamp.For(user.SecurityStamp!))]),
             Expires = DateTime.UtcNow.AddMinutes(5),
             SigningCredentials = new SigningCredentials(
                 new SymmetricSecurityKey(Encoding.UTF8.GetBytes(settings["Jwt:Key"]!)), SecurityAlgorithms.HmacSha512Signature)

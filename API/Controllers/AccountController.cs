@@ -2,6 +2,9 @@ using API.DTOs.Account;
 using API.Entities;
 using API.Interfaces;
 using API.Security;
+using API.Services.Accounts;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -14,31 +17,50 @@ namespace API.Controllers;
 public class AccountController(
     UserManager<AppUser> userManager,
     SignInManager<AppUser> signInManager,
-    ITokenService tokenService) : ControllerBase
+    ITokenService tokenService,
+    AccountEmailQueue emailQueue) : ControllerBase
 {
     [HttpPost("register")]
     [EnableRateLimiting(AccountRateLimiting.RegisterPolicy)]
     public async Task<IActionResult> Register(RegisterDto registerDto)
     {
+        if (registerDto.DisplayName.Any(char.IsControl))
+        {
+            return BadRequest(new ProblemDetails { Title = "Enter a valid display name.", Status = 400 });
+        }
+
         var user = new AppUser
         {
-            DisplayName = registerDto.DisplayName,
+            DisplayName = registerDto.DisplayName.Trim(),
             Email = registerDto.Email,
             UserName = registerDto.Email
         };
 
-        var result = await userManager.CreateAsync(user, registerDto.Password);
-
-        if (!result.Succeeded)
+        IdentityResult result;
+        try
         {
-            return BadRequest(result.Errors);
+            result = await userManager.CreateAsync(user, registerDto.Password);
+        }
+        catch (DbUpdateException error) when (error.InnerException is PostgresException
+            { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "UserNameIndex" })
+        {
+            return RegistrationResponse();
         }
 
-        return Ok( new
+        if (result.Succeeded)
         {
-            message = "User registered successfully"
-        });
+            emailQueue.RequestLink(AccountEmailKind.Verify, registerDto.Email, userManager.NormalizeEmail(registerDto.Email));
+        }
+        else if (!result.Errors.All(error => error.Code is "DuplicateUserName" or "DuplicateEmail"))
+        {
+            return BadRequest(result.Errors.Where(error => error.Code is not ("DuplicateUserName" or "DuplicateEmail")));
+        }
+
+        return RegistrationResponse();
     }
+
+    private IActionResult RegistrationResponse() =>
+        Ok(new { message = "If registration succeeded, you can sign in and verify your email from My Account." });
 
     [HttpPost("login")]
     [EnableRateLimiting(AccountRateLimiting.LoginPolicy)]
