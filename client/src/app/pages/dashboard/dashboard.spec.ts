@@ -4,6 +4,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { environment } from '../../../environments/environment';
+import { Account } from '../../services/account';
+import { Auth } from '../../services/auth';
 import { DashboardData } from '../../services/dashboard';
 import { Dashboard } from './dashboard';
 
@@ -12,6 +14,27 @@ describe('Dashboard', () => {
   let fixture: ComponentFixture<Dashboard>;
   let http: HttpTestingController;
   let page: HTMLElement;
+  const profileUrl = `${environment.apiUrl}/account/profile`;
+  const tokenKey = 'betaware_token';
+  const originalProfile = { displayName: 'Original Fixture', email: 'account@example.test', emailVerified: true };
+  const updatedProfile = { ...originalProfile, displayName: 'Updated Fixture' };
+
+  function token(subject = 'fixture') {
+    const encode = (value: object) => btoa(JSON.stringify(value)).replace(/=/g, '');
+    return `${encode({ alg: 'HS512' })}.${encode({
+      exp: Math.floor(Date.now() / 1000) + 3600, fullName: originalProfile.displayName, sub: subject,
+    })}.c2ln`;
+  }
+
+  function signIn(jwt = token()) {
+    TestBed.inject(Auth).login({ email: originalProfile.email, password: 'synthetic-password' }).subscribe();
+    http.expectOne(`${environment.apiUrl}/Account/login`).flush({ token: jwt });
+    fixture.detectChanges();
+  }
+
+  function displayedName() {
+    return page.querySelector('.user-details strong')?.textContent?.trim();
+  }
 
   function data(overrides: Partial<DashboardData> = {}): DashboardData {
     return {
@@ -39,9 +62,7 @@ describe('Dashboard', () => {
     fixture.detectChanges();
   }
 
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2026, 1, 15, 12));
+  function setupDashboard() {
     TestBed.configureTestingModule({
       imports: [Dashboard],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
@@ -50,11 +71,81 @@ describe('Dashboard', () => {
     fixture = TestBed.createComponent(Dashboard);
     page = fixture.nativeElement;
     fixture.detectChanges();
+  }
+
+  beforeEach(() => {
+    localStorage.removeItem(tokenKey);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 1, 15, 12));
+    setupDashboard();
   });
 
   afterEach(() => {
+    localStorage.removeItem(tokenKey);
     vi.useRealTimers();
     http.verify();
+  });
+
+  it('updates the displayed profile immediately and ignores a read started before the save', () => {
+    expectPeriod('2025-03-01').flush(data());
+    const jwt = token();
+    signIn(jwt);
+    const oldRead = http.expectOne({ method: 'GET', url: profileUrl });
+    TestBed.inject(Account).updateDisplayName(updatedProfile.displayName).subscribe();
+    http.expectOne({ method: 'PUT', url: profileUrl }).flush(updatedProfile);
+    fixture.detectChanges();
+    expect(displayedName()).toBe('Updated Fixture');
+
+    oldRead.flush(originalProfile);
+    fixture.detectChanges();
+    expect(displayedName()).toBe('Updated Fixture');
+    expect(TestBed.inject(Auth).getToken()).toBe(jwt);
+    expect(localStorage.getItem(tokenKey)).toBe(jwt);
+  });
+
+  it('preserves the current name and session after a failed profile update', () => {
+    expectPeriod('2025-03-01').flush(data());
+    signIn();
+    http.expectOne({ method: 'GET', url: profileUrl }).flush(originalProfile);
+    TestBed.inject(Account).updateDisplayName(updatedProfile.displayName).subscribe({ error: () => {} });
+    http.expectOne({ method: 'PUT', url: profileUrl }).flush({}, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+    expect(displayedName()).toBe('Original Fixture');
+    expect(TestBed.inject(Auth).isLoggedIn()).toBe(true);
+  });
+
+  it('loads the persisted name after restoration, clears it on logout and loads it after login again', () => {
+    expectPeriod('2025-03-01').flush(data());
+    fixture.destroy();
+    http.verify();
+    TestBed.resetTestingModule();
+    localStorage.setItem(tokenKey, token());
+    setupDashboard();
+    expectPeriod('2025-03-01').flush(data());
+    http.expectOne({ method: 'GET', url: profileUrl }).flush(updatedProfile);
+    fixture.detectChanges();
+    expect(displayedName()).toBe('Updated Fixture');
+
+    TestBed.inject(Auth).logout();
+    fixture.detectChanges();
+    expect(displayedName()).toBe('Logged-in user');
+    signIn();
+    http.expectOne({ method: 'GET', url: profileUrl }).flush(updatedProfile);
+    fixture.detectChanges();
+    expect(displayedName()).toBe('Updated Fixture');
+  });
+
+  it('ignores a successful save response from a replaced session', () => {
+    expectPeriod('2025-03-01').flush(data());
+    signIn();
+    http.expectOne({ method: 'GET', url: profileUrl }).flush(originalProfile);
+    TestBed.inject(Account).updateDisplayName(updatedProfile.displayName).subscribe();
+    const previousSave = http.expectOne({ method: 'PUT', url: profileUrl });
+    signIn(token('other-fixture'));
+    http.expectOne({ method: 'GET', url: profileUrl }).flush({ ...originalProfile, displayName: 'Other Fixture' });
+    previousSave.flush(updatedProfile);
+    fixture.detectChanges();
+    expect(displayedName()).toBe('Other Fixture');
   });
 
   it('uses one request for each of the 12, 6 and 3 month periods', () => {

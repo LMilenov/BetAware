@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { HttpClient, HttpContext, HttpContextToken } from '@angular/common/http';
-import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 
@@ -73,11 +73,11 @@ export class Auth {
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly apiUrl = `${environment.apiUrl}/Account`;
-  private readonly loggedIn = signal(false);
-  private session: Session | null = null;
+  private readonly session = signal<Session | null>(null);
   private expirationTimer?: ReturnType<typeof setTimeout>;
 
-  readonly isLoggedIn = this.loggedIn.asReadonly();
+  readonly currentSession = this.session.asReadonly();
+  readonly isLoggedIn = computed(() => this.session() !== null);
 
   constructor() {
     this.restoreSession();
@@ -127,16 +127,16 @@ export class Auth {
   }
 
   getRequestSession(): Session | null {
-    const session = this.session;
+    const session = this.session();
     if (session && Date.now() >= session.expiresAt) {
       this.invalidateSession(session);
     }
 
-    return this.session;
+    return this.session();
   }
 
   invalidateSession(session: Session): void {
-    if (this.session !== session) {
+    if (this.session() !== session) {
       return;
     }
 
@@ -176,7 +176,7 @@ export class Auth {
         if (typeof token === 'string') {
           this.clearStoredToken(token);
         }
-      } else if (session.token !== this.session?.token) {
+      } else if (session.token !== this.session()?.token) {
         this.setSession(session);
       }
     } catch {
@@ -186,8 +186,7 @@ export class Auth {
 
   private clearSession(): void {
     this.cancelExpirationTimer();
-    this.session = null;
-    this.loggedIn.set(false);
+    this.session.set(null);
   }
 
   private clearStoredToken(expectedToken?: string): void {
@@ -203,15 +202,14 @@ export class Auth {
 
   private setSession(session: Session): void {
     this.cancelExpirationTimer();
-    this.session = session;
-    this.loggedIn.set(true);
+    this.session.set(session);
     this.scheduleExpiration(session);
   }
 
   private scheduleExpiration(session: Session): void {
     const delay = Math.min(maxTimerDelay, Math.max(0, Math.ceil(session.expiresAt - Date.now())));
     this.expirationTimer = setTimeout(() => {
-      if (this.session === session && this.getToken()) {
+      if (this.session() === session && this.getToken()) {
         this.scheduleExpiration(session);
       }
     }, delay);

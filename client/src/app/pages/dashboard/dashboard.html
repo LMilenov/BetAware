@@ -11,12 +11,12 @@
 
         <div class="user-profile">
           <div class="avatar">
-            {{ (userFullName() || userEmail() || 'U').charAt(0).toUpperCase() }}
+            {{ (userLabel() || 'U').charAt(0).toUpperCase() }}
           </div>
 
           <div class="user-details">
             <span class="user-label">Signed in as</span>
-            <strong>{{ userFullName() || userEmail() || 'Logged-in user' }}</strong>
+            <strong>{{ userLabel() || 'Logged-in user' }}</strong>
           </div>
         </div>
 

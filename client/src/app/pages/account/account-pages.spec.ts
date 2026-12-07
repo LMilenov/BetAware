@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 import { of } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { authInterceptor } from '../../interceptors/auth-interceptor';
+import { Account } from '../../services/account';
 import { Auth } from '../../services/auth';
 import { AccountLinkPage } from './account-link-page';
 import { MyAccount } from './my-account';
@@ -181,7 +182,9 @@ describe('My Account page', () => {
   const initial = { displayName: 'Synthetic name', email: 'synthetic@example.test', emailVerified: false };
   afterEach(() => localStorage.removeItem('betaware_token'));
 
-  it('loads the profile, handles retry and renders updated values as text with read-only email', async () => {
+  it('loads the profile, handles retry and synchronizes the updated name without changing the session', async () => {
+    const token = signedToken();
+    localStorage.setItem('betaware_token', token);
     const http = configure();
     const fixture = TestBed.createComponent(MyAccount);
     const root = fixtureRoot(fixture);
@@ -205,6 +208,8 @@ describe('My Account page', () => {
     fixture.detectChanges();
     expect(status(root, 'status')).toBe('Display name updated.');
     expect(root.querySelector('em')).toBeNull();
+    expect(TestBed.inject(Account).currentProfile()?.displayName).toBe('<em>Synthetic</em>');
+    expect(TestBed.inject(Auth).getToken()).toBe(token);
     http.verify();
   });
 

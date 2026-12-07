@@ -3,10 +3,12 @@ import { DecimalPipe } from '@angular/common';
 import {
   Component,
   computed,
+  effect,
   inject,
   OnDestroy,
   OnInit,
-  signal
+  signal,
+  untracked
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
@@ -14,6 +16,7 @@ import {
   DashboardData
 } from '../../services/dashboard';
 import { Auth } from '../../services/auth';
+import { Account } from '../../services/account';
 import { ToastService } from '../../services/toast';
 import { formatCalendarDate, isSupportedCalendarDate, localCalendarDate } from '../../utils/calendar-date';
 import { EUR_CODE, EurAmountPipe } from '../../utils/eur-amount.pipe';
@@ -36,10 +39,22 @@ export class Dashboard implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly toastService = inject(ToastService);
 
-  private readonly user = this.getUserFromToken();
+  private readonly account = inject(Account);
 
-  protected readonly userEmail = signal(this.user.email);
-  protected readonly userFullName = signal(this.user.fullName);
+  protected readonly userLabel = computed(() => {
+    const profile = this.account.currentProfile();
+    return profile?.displayName || profile?.email || '';
+  });
+
+  constructor() {
+    effect(onCleanup => {
+      if (!this.auth.currentSession() || untracked(this.account.currentProfile)) return;
+
+      // Profile availability is independent of the financial dashboard data.
+      const request = untracked(() => this.account.profile().subscribe({ error: () => {} }));
+      onCleanup(() => request.unsubscribe());
+    });
+  }
 
   protected logout(): void {
     this.auth.logout();
@@ -56,29 +71,6 @@ export class Dashboard implements OnInit, OnDestroy {
     void this.router.navigate(['/transactions'], {
       queryParams: { add: 'true' }
     });
-  }
-
-  private getUserFromToken(): { email: string; fullName: string } {
-    const token = this.auth.getToken();
-
-    if (!token) {
-      return { email: '', fullName: '' };
-    }
-
-    try {
-      const payload = token.split('.')[1];
-      const decoded = JSON.parse(atob(payload));
-
-      return {
-        email:
-          decoded.email ??
-          decoded['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress'] ??
-          '',
-        fullName: decoded.fullName ?? ''
-      };
-    } catch {
-      return { email: '', fullName: '' };
-    }
   }
 
   protected readonly dashboard = signal<DashboardData | null>(null);

@@ -1,6 +1,6 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
-import { tap } from 'rxjs';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { defer, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Auth, SKIP_BEARER_TOKEN } from './auth';
 
@@ -21,12 +21,42 @@ export class Account {
   private readonly auth = inject(Auth);
   private readonly url = `${environment.apiUrl}/account`;
 
+  private readonly profileSnapshot = signal<{
+    session: NonNullable<ReturnType<Auth['getRequestSession']>>;
+    profile: AccountProfile;
+  } | null>(null);
+
+  readonly currentProfile = computed(() => {
+    const snapshot = this.profileSnapshot();
+    return snapshot && snapshot.session === this.auth.currentSession() ? snapshot.profile : null;
+  });
+
   profile() {
-    return this.http.get<AccountProfile>(`${this.url}/profile`);
+    return defer(() => {
+      const session = this.auth.getRequestSession();
+      const snapshot = this.profileSnapshot();
+      return this.http.get<AccountProfile>(`${this.url}/profile`).pipe(
+        tap(profile => {
+          // A read started before a successful update must not restore the old name.
+          if (session && this.auth.getRequestSession() === session && this.profileSnapshot() === snapshot) {
+            this.profileSnapshot.set({ session, profile });
+          }
+        }),
+      );
+    });
   }
 
   updateDisplayName(displayName: string) {
-    return this.http.put<AccountProfile>(`${this.url}/profile`, { displayName });
+    return defer(() => {
+      const session = this.auth.getRequestSession();
+      return this.http.put<AccountProfile>(`${this.url}/profile`, { displayName }).pipe(
+        tap(profile => {
+          if (session && this.auth.getRequestSession() === session) {
+            this.profileSnapshot.set({ session, profile });
+          }
+        }),
+      );
+    });
   }
 
   forgotPassword(email: string) {
