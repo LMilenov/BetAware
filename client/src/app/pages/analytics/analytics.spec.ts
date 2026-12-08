@@ -142,6 +142,33 @@ describe('Analytics page', () => {
     expect(page.textContent).toContain('01 Mar 2025 – 15 Feb 2026');
   });
 
+  it('updates all plots from one response and clears them during load and logout', () => {
+    const first = expectPeriod('2025-03-01');
+    const renderPlots = (request: TestRequest, year: number) => {
+      const data = response(request);
+      const period = {
+        year, startDate: data.period.startDate, endDate: data.period.endDate, isPartial: true,
+        totals: data.summary,
+      };
+      flush(request, { monthly: [{ ...period, month: 1 }], yearly: [period] });
+    };
+    renderPlots(first, 2025);
+    expect(page.querySelectorAll('app-analytics-chart svg')).toHaveLength(3);
+    expect(page.querySelector('#yearly-financial-title')).not.toBeNull();
+    select('3');
+    const old = expectPeriod('2025-12-01');
+    expect(page.querySelectorAll('app-analytics-chart svg')).toHaveLength(0);
+    select('6');
+    expect(old.cancelled).toBe(true);
+    renderPlots(expectPeriod('2025-09-01'), 2026);
+    expect(page.querySelectorAll('app-analytics-chart svg')).toHaveLength(3);
+    expect(page.querySelector('app-analytics-chart tbody th')?.textContent).toBe('Jan 2026');
+    http.expectNone(request => request.url === url);
+    TestBed.inject(Auth).logout();
+    fixture.detectChanges();
+    expect(page.querySelectorAll('app-analytics-chart svg')).toHaveLength(0);
+  });
+
   it('retains the applied period during invalid drafts and accepts exactly 60 affected months', () => {
     flush(expectPeriod('2025-03-01'));
     select('custom');

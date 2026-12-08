@@ -122,6 +122,13 @@
       </dl>
     </section>
 
+    <app-analytics-chart chartId="monthly-financial" heading="Monthly Financial Overview"
+      mode="grouped" [periods]="data.monthly" />
+    <app-analytics-chart chartId="net-trend" heading="Net Result Trend"
+      mode="net" [periods]="data.monthly" />
+    <app-analytics-chart chartId="yearly-financial" heading="Yearly Overview"
+      mode="grouped" [periods]="data.yearly" />
+
     @let quality = data.dataQuality;
     @if (quality.undatedTransactionCountAllTime || quality.excludedInvalidRecordCount ||
          quality.comparisonExcludedInvalidRecordCount) {

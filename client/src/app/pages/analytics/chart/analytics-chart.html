@@ -1,0 +1,129 @@
+<section class="chart-panel" [attr.aria-labelledby]="chartId() + '-heading'">
+  <h2 [id]="chartId() + '-heading'">{{ heading() }}</h2>
+  @if (isTrend()) {
+    <p [id]="chartId() + '-description'">
+      Monthly recorded net results in EUR. The solid reference line is zero. Lines break at months with no recorded transactions.
+    </p>
+  } @else {
+    <p [id]="chartId() + '-description'">Recorded wins and losses grouped by calendar period, in EUR.</p>
+  }
+
+  @if (periods().length) {
+    <ul class="legend" aria-label="Chart legend">
+      @if (isTrend()) {
+        <li><span class="key net-key" aria-hidden="true"></span>Recorded net result</li>
+        <li><span class="key empty-key" aria-hidden="true"></span>No recorded transactions</li>
+      } @else {
+        <li><span class="key wins-key" aria-hidden="true"></span>Recorded wins</li>
+        <li><span class="key losses-key" aria-hidden="true"></span>Recorded losses</li>
+        <li><span class="key dash-key" aria-hidden="true"></span>No recorded transactions</li>
+      }
+      @if (hasPartial()) {
+        <li><span aria-hidden="true">*</span> Partial calendar period</li>
+      }
+    </ul>
+
+    <div class="scroll-region" tabindex="0" role="region" [attr.aria-label]="heading() + ' plot, scroll horizontally if needed'">
+      <svg [attr.width]="plot().width" height="219" [attr.viewBox]="'0 0 ' + plot().width + ' 219'"
+        role="img" [attr.aria-labelledby]="chartId() + '-title'"
+        [attr.aria-describedby]="chartId() + '-description'">
+        <title [id]="chartId() + '-title'">{{ heading() }}</title>
+        @if (!isTrend()) {
+          <defs>
+            <pattern [id]="chartId() + '-stripe'" width="5" height="5" patternUnits="userSpaceOnUse">
+              <rect class="loss-fill" width="5" height="5"/>
+              <path class="loss-stripe" d="M0 5 5 0"/>
+            </pattern>
+          </defs>
+        }
+
+        @for (tick of plot().ticks; track tick.y) {
+          <line x1="74" [attr.x2]="plot().right" [attr.y1]="tick.y" [attr.y2]="tick.y"
+            [class.zero-line]="tick.isZero" [class.grid-line]="!tick.isZero"/>
+          <text class="axis-label" x="65" [attr.y]="tick.y + 4" text-anchor="end">{{ tick.label }}</text>
+        }
+
+        @if (isTrend()) {
+          @for (segment of plot().segments; track segment.x1) {
+            <line class="trend-segment" [attr.x1]="segment.x1" [attr.y1]="segment.y1"
+              [attr.x2]="segment.x2" [attr.y2]="segment.y2"/>
+          }
+        }
+
+        @for (point of plot().points; track point.period.startDate) {
+          <g class="plot-period" [class.partial]="point.period.isPartial">
+            @if (!point.recorded) {
+              @if (isTrend()) {
+                <circle class="empty-marker" [attr.cx]="point.x" [attr.cy]="plot().zero" r="4">
+                  <title>{{ point.label }}: No recorded transactions</title>
+                </circle>
+              } @else {
+                <line class="empty-dash" [attr.x1]="point.x - 6" [attr.x2]="point.x + 6"
+                  [attr.y1]="plot().zero - 4" [attr.y2]="plot().zero - 4">
+                  <title>{{ point.label }}: No recorded transactions</title>
+                </line>
+              }
+            } @else if (isTrend()) {
+              @if (point.netY !== null) {
+                <circle class="net-point" [attr.cx]="point.x" [attr.cy]="point.netY" r="4">
+                  <title>{{ point.label }}: {{ point.period.totals.netResult | eurAmount }}</title>
+                </circle>
+              }
+            } @else if (point.heights; as heights) {
+              <rect class="wins-bar" [attr.x]="point.x - 16" [attr.y]="plot().zero - heights[0]"
+                width="14" [attr.height]="heights[0]">
+                <title>{{ point.label }} wins: {{ point.period.totals.totalWins | eurAmount }}</title>
+              </rect>
+              <rect class="losses-bar" [attr.x]="point.x + 2" [attr.y]="plot().zero - heights[1]"
+                [attr.fill]="'url(#' + chartId() + '-stripe)'" width="14" [attr.height]="heights[1]">
+                <title>{{ point.label }} losses: {{ point.period.totals.totalLosses | eurAmount }}</title>
+              </rect>
+            }
+            <text class="period-label" [attr.x]="point.x" y="200" text-anchor="middle">
+              {{ point.label }}{{ point.period.isPartial ? '*' : '' }}
+            </text>
+          </g>
+        }
+      </svg>
+    </div>
+
+    <details>
+      <summary>{{ heading() }} data table</summary>
+      <div class="scroll-region table-region" role="region" tabindex="0" [attr.aria-label]="heading() + ' data'">
+        <table>
+          <caption>{{ heading() }} — exact values in EUR</caption>
+          <thead>
+            <tr>
+              <th scope="col">Calendar period</th>
+              <th scope="col">Included dates</th>
+              <th scope="col">Coverage</th>
+              @if (!isTrend()) {
+                <th scope="col">Recorded wins</th>
+                <th scope="col">Recorded losses</th>
+              }
+              <th scope="col">Net result</th>
+              <th scope="col">Recorded transactions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (period of periods(); track period.startDate) {
+              <tr>
+                <th scope="row">{{ periodName(period) }}</th>
+                <td>{{ formatDate(period.startDate) }} – {{ formatDate(period.endDate) }}</td>
+                <td>{{ period.isPartial ? 'Partial' : 'Full' }}</td>
+                @if (!isTrend()) {
+                  <td>{{ period.totals.totalWins | eurAmount }}</td>
+                  <td>{{ period.totals.totalLosses | eurAmount }}</td>
+                }
+                <td>{{ period.totals.netResult | eurAmount }}</td>
+                <td>{{ period.totals.transactionCount }}{{ period.totals.transactionCount === 0 ? ' — No recorded transactions' : '' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
+  } @else {
+    <p>No calendar periods available for this range.</p>
+  }
+</section>
