@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -247,6 +248,51 @@ public class AnalyticsTests
         Assert.Equal("100000.00", report.Summary.LargestIndividualLoss);
         Assert.Equal(1, report.Summary.TransactionCount);
         Assert.Equal(new(0, 3, 0), report.DataQuality);
+    }
+
+    [InvestmentAllocationTests.PostgresFact]
+    public async Task AnalyticsRejectsInvalidCredentialsAndBoundsUntrustedInputAndOrigins()
+    {
+        await using var app = await StartAsync();
+        var user = await CreateUserAsync(app, "boundary");
+        using var client = await TransactionValidationTests.SignInAsync(app, user);
+        const string endpoint = "/api/analytics?startDate=2024-02-01&endDate=2024-02-29";
+
+        foreach (var token in new[] { "invalid-token", JwtExpirationTests.CreateToken(app.Configuration, "expired", user) })
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, endpoint);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            using var forbidden = await client.SendAsync(request);
+            Assert.Equal(HttpStatusCode.Unauthorized, forbidden.StatusCode);
+            Assert.Null(Assert.Single(forbidden.Headers.WwwAuthenticate).Parameter);
+        }
+
+        foreach (var value in new[] { new string('A', 2048), "Not a valid IANA zone", "Pacific/Unknown" })
+        {
+            using var invalid = await client.GetAsync(endpoint + "&timeZone=" + Uri.EscapeDataString(value));
+            Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+            Assert.Equal("application/problem+json", invalid.Content.Headers.ContentType?.MediaType);
+            Assert.True(invalid.Headers.CacheControl?.NoStore);
+            var errors = (await invalid.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors");
+            Assert.True(errors.TryGetProperty("TimeZone", out _) || errors.TryGetProperty("timeZone", out _));
+            Assert.DoesNotContain(value, errors.GetRawText());
+        }
+
+        foreach (var (origin, permitted) in new[] { ("http://localhost:4200", true), ("https://foreign.example.test", false) })
+        {
+            using var preflight = new HttpRequestMessage(HttpMethod.Options, endpoint);
+            preflight.Headers.Add("Origin", origin);
+            preflight.Headers.Add("Access-Control-Request-Method", "GET");
+            preflight.Headers.Add("Access-Control-Request-Headers", "authorization");
+            using var response = await app.GetTestClient().SendAsync(preflight);
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+            Assert.Equal(permitted, response.Headers.TryGetValues("Access-Control-Allow-Origin", out var allowed));
+            if (permitted) Assert.Equal(origin, Assert.Single(allowed!));
+        }
+
+        using var success = await client.GetAsync(endpoint);
+        Assert.Equal(HttpStatusCode.OK, success.StatusCode);
+        Assert.True(success.Headers.CacheControl?.NoStore);
     }
 
     private static Task<WebApplication> StartAsync(DateTimeOffset? now = null) =>

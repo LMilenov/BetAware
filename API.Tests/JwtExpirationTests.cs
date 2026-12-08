@@ -102,7 +102,7 @@ public class JwtExpirationTests
             AccountLockoutTests.StartAsync(builder => builder.Configuration[name] = value));
     }
 
-    private static string CreateToken(IConfiguration configuration, string kind, AppUser user)
+    internal static string CreateToken(IConfiguration configuration, string kind, AppUser user)
     {
         var now = DateTime.UtcNow;
         var credentials = kind == "unsigned" ? null : new SigningCredentials(
