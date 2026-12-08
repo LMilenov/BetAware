@@ -169,6 +169,34 @@ describe('Analytics page', () => {
     expect(page.querySelectorAll('app-analytics-chart svg')).toHaveLength(0);
   });
 
+  it('renders insights from the current response only and removes them when the session is replaced', () => {
+    flush(expectPeriod('2025-03-01'));
+    expect(page.querySelector('app-smart-insights h2')?.textContent).toBe('Smart Insights');
+    expect(page.querySelector('app-smart-insights')?.textContent).toContain('Recorded net loss');
+
+    select('3');
+    const old = expectPeriod('2025-12-01');
+    expect(page.querySelector('app-smart-insights')).toBeNull();
+    select('6');
+    expect(old.cancelled).toBe(true);
+    const latest = expectPeriod('2025-09-01');
+    const model = response(latest);
+    flush(latest, { summary: { ...model.summary, netResult: '0.00', transactionCount: 0 } });
+    expect(page.querySelector('app-smart-insights')?.textContent).toContain('No financial insights');
+    expect(page.querySelector('app-smart-insights')?.textContent).not.toContain('Recorded net loss');
+    http.expectNone(request => request.url === url);
+
+    const auth = TestBed.inject(Auth);
+    auth.login({ email: 'analytics@example.test', password: 'synthetic-password' }).subscribe();
+    http.expectOne(`${environment.apiUrl}/Account/login`).flush({ token: jwt('replacement') });
+    fixture.detectChanges();
+    expect(page.querySelector('app-smart-insights')).toBeNull();
+    flush(expectPeriod('2025-03-01'));
+    auth.logout();
+    fixture.detectChanges();
+    expect(page.querySelector('app-smart-insights')).toBeNull();
+  });
+
   it('retains the applied period during invalid drafts and accepts exactly 60 affected months', () => {
     flush(expectPeriod('2025-03-01'));
     select('custom');
@@ -221,6 +249,7 @@ describe('Analytics page', () => {
     fixture.detectChanges();
     expect(page.textContent).toContain('Unable to load analytics');
     expect(page.textContent).not.toContain('No recorded transactions');
+    expect(page.querySelector('app-smart-insights')).toBeNull();
     page.querySelector<HTMLButtonElement>('.panel button')!.click();
     const req = expectPeriod('2025-03-01');
     const normal = response(req);

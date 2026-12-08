@@ -122,6 +122,8 @@
       </dl>
     </section>
 
+    <app-smart-insights [report]="data" />
+
     <app-analytics-chart chartId="monthly-financial" heading="Monthly Financial Overview"
       mode="grouped" [periods]="data.monthly" />
     <app-analytics-chart chartId="net-trend" heading="Net Result Trend"

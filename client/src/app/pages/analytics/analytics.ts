@@ -7,6 +7,7 @@ import { formatCalendarDate } from '../../utils/calendar-date';
 import { EurAmountPipe } from '../../utils/eur-amount.pipe';
 import { AnalyticsPreset, browserCalendar, presetPeriod, rangeError } from './analytics-dates';
 import { AnalyticsChart } from './chart/analytics-chart';
+import { SmartInsights } from './insights/smart-insights';
 
 type View =
   | { kind: 'loading' }
@@ -15,7 +16,7 @@ type View =
 
 @Component({
   selector: 'app-analytics',
-  imports: [EurAmountPipe, AnalyticsChart],
+  imports: [EurAmountPipe, AnalyticsChart, SmartInsights],
   templateUrl: './analytics.html',
   styleUrls: ['../date-range-controls.css', './analytics.css']
 })
