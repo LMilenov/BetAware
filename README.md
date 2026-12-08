@@ -32,9 +32,9 @@ Screenshots use synthetic data in the actual v1.3 application. See [all nine des
 | Alternatives | Compare recorded losses with 24 illustrative EUR examples across eight categories. Search, filter by category or affordability, and sort by price. |
 | Investments | Explore eight independent scenarios with selectable 1-, 5-, 10-, 25- and 50-year horizons. Each card updates independently. |
 
-## v1.4 account management candidate
+## v1.4 account management and security
 
-The local v1.4 candidate adds My Account, verified email ownership, password recovery and sign-out across devices after a password change. The live application remains on v1.3 pending production email verification and release approval. [Engineering](docs/v1.4-account-management-engineering.md) · [Security](docs/v1.4-account-management-security.md) · [Release preparation](docs/v1.4-account-management-release.md)
+The live application includes My Account, display name synchronization, email verification, password recovery, and password changes that revoke older sessions. Mailjet handles transactional mail. Production acceptance verified that a pending verification link survived a Backend restart and that reusing the consumed link was rejected. [Engineering](docs/v1.4-account-management-engineering.md) · [Security](docs/v1.4-account-management-security.md) · [Release record](docs/v1.4-account-management-release.md)
 
 ## Technology stack
 
@@ -137,6 +137,7 @@ GitHub Actions builds and tests the Backend with isolated PostgreSQL and builds 
 | [v1.1.0 — Investment Expansion](https://github.com/LMilenov/BetAware/releases/tag/v1.1.0) | Eight scenarios and independent investment horizons. |
 | [v1.2.0 — Mobile Experience](https://github.com/LMilenov/BetAware/releases/tag/v1.2.0) | Mobile navigation, responsive cards and native date controls. |
 | [v1.3.0 — Alternatives Expansion](https://github.com/LMilenov/BetAware/releases/tag/v1.3.0) | Expanded catalog, client-side search, filters and sorting. |
+| [v1.4.0 — Account Management & Security](https://github.com/LMilenov/BetAware/releases/tag/v1.4.0) | Account management, transactional email and encrypted key persistence. |
 
 ## Known limitations
 
