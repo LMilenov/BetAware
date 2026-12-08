@@ -142,6 +142,7 @@ internal partial class Program
         builder.Services.AddScoped<ITokenService>(services => new TokenService(
             services.GetRequiredService<UserManager<AppUser>>(), issuerSigningKey, issuer, audience, jwtLifetime));
         builder.Services.AddScoped<IDashboardService, DashboardService>();
+        builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
         builder.Services.AddScoped<IAlternativesService, AlternativesService>();
         builder.Services.AddScoped<IInvestmentsService, InvestmentsService>();
 
