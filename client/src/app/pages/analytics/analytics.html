@@ -1,0 +1,144 @@
+<main class="analytics-page">
+  <header>
+    <h1>Analytics</h1>
+    <p>Review recorded wins, losses and changes over time.</p>
+  </header>
+
+  <section class="panel filters" aria-labelledby="analytics-period">
+    <h2 id="analytics-period">Date range</h2>
+    <label class="period-control">
+      Period
+      <select #periodSelect [value]="mode()" (change)="selectPeriod(periodSelect.value)">
+        <option value="3">Last 3 months</option>
+        <option value="6">Last 6 months</option>
+        <option value="12">Last 12 months</option>
+        <option value="24">Last 24 months</option>
+        <option value="custom">Custom date range</option>
+      </select>
+    </label>
+
+    @if (mode() === 'custom') {
+      <form class="date-range-controls" aria-label="Custom date range" novalidate
+        (submit)="$event.preventDefault(); applyCustom()">
+        <label>
+          Start date
+          <input #start type="date" [value]="draft().startDate" [max]="today()"
+            [attr.aria-invalid]="draftError() ? 'true' : null"
+            [attr.aria-describedby]="draftError() ? 'analytics-date-error' : null"
+            (input)="editDate('startDate', start.value)">
+        </label>
+        <label>
+          End date
+          <input #end type="date" [value]="draft().endDate" [max]="today()"
+            [attr.aria-invalid]="draftError() ? 'true' : null"
+            [attr.aria-describedby]="draftError() ? 'analytics-date-error' : null"
+            (input)="editDate('endDate', end.value)">
+        </label>
+        <button type="submit">Apply dates</button>
+        @if (draftError()) {
+          <p id="analytics-date-error" class="date-range-error" role="alert">{{ draftError() }}</p>
+        }
+      </form>
+    }
+
+    @if (appliedPeriod(); as period) {
+      <p class="applied-range"><strong>Applied period</strong> {{ periodLabel(period) }}</p>
+    }
+  </section>
+
+  @switch (state()?.kind) {
+    @case ('loading') {
+      <p class="panel" role="status">Loading analytics…</p>
+    }
+    @case ('invalid') {
+      <p class="panel" role="alert">This date range was rejected. Choose supported dates and try a different range.</p>
+    }
+    @case ('error') {
+      <div class="panel">
+        <p role="alert">Unable to load analytics. Please try again.</p>
+        <button type="button" (click)="retry()">Retry</button>
+      </div>
+    }
+    @case ('unauthorized') {
+      <p class="panel" role="alert">Your session has ended. Sign in to view analytics.</p>
+    }
+  }
+
+  @if (report(); as data) {
+    <section aria-labelledby="analytics-summary">
+      <h2 id="analytics-summary">Financial summary</h2>
+      @if (data.summary.transactionCount === 0) {
+        <p class="panel" role="status">No recorded transactions for this period.</p>
+      }
+      <dl class="summary-grid">
+        @for (card of cards(); track card.label) {
+          <div class="panel metric">
+            <dt>{{ card.label }}</dt>
+            <dd>
+              @if (card.count !== undefined) {
+                {{ card.count }}
+              } @else if (card.amount !== null && card.amount !== undefined) {
+                {{ card.amount | eurAmount }}
+              } @else {
+                Unavailable
+              }
+            </dd>
+            @if (card.detail) {
+              <dd class="detail">{{ card.detail }}</dd>
+            }
+          </div>
+        }
+      </dl>
+    </section>
+
+    <section class="panel" aria-labelledby="analytics-comparison">
+      <h2 id="analytics-comparison">Period comparison</h2>
+      <dl class="comparison-periods">
+        <div><dt>Selected period</dt><dd>{{ periodLabel(data.period) }}</dd></div>
+        <div><dt>Previous period</dt><dd>{{ periodLabel(data.comparison.period) }}</dd></div>
+      </dl>
+      <p>
+        @if (data.comparison.mode === 'previousCalendarMonths') {
+          Compared with the previous equivalent full calendar months.
+        } @else {
+          Compared with the previous period of the same number of days.
+        }
+      </p>
+      @if (data.comparison.summary.transactionCount === 0) {
+        <p>No recorded transactions in the previous period.</p>
+      }
+      <dl class="comparison-results">
+        @for (row of comparisonRows(); track row.label) {
+          <div>
+            <dt>{{ row.label }}</dt>
+            <dd>
+              <strong>{{ signed(row.delta) | eurAmount }}</strong>
+              @if (row.percent !== undefined) {
+                <span>{{ row.percent === null ? 'Percentage unavailable' : signed(row.percent) + '%' }}</span>
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+    </section>
+
+    @let quality = data.dataQuality;
+    @if (quality.undatedTransactionCountAllTime || quality.excludedInvalidRecordCount ||
+         quality.comparisonExcludedInvalidRecordCount) {
+      <section class="panel quality" aria-labelledby="analytics-quality">
+        <h2 id="analytics-quality">Data quality</h2>
+        <ul>
+          @if (quality.undatedTransactionCountAllTime) {
+            <li>Records without a usable date in your history: {{ quality.undatedTransactionCountAllTime }}. These are excluded from dated totals.</li>
+          }
+          @if (quality.excludedInvalidRecordCount) {
+            <li>Invalid records excluded from the selected period: {{ quality.excludedInvalidRecordCount }}.</li>
+          }
+          @if (quality.comparisonExcludedInvalidRecordCount) {
+            <li>Invalid records excluded from the previous period: {{ quality.comparisonExcludedInvalidRecordCount }}.</li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</main>

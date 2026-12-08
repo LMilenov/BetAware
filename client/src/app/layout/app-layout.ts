@@ -21,6 +21,7 @@ export class AppLayout {
 
   protected readonly items: readonly { label: string; path: string; icon: UiIconName }[] = [
     { label: 'Dashboard', path: '/', icon: 'dashboard' },
+    { label: 'Analytics', path: '/analytics', icon: 'balance' },
     { label: 'Transactions', path: '/transactions', icon: 'transactions' },
     { label: 'Alternatives', path: '/alternatives', icon: 'alternatives' },
     { label: 'Investments', path: '/investments', icon: 'investments' },

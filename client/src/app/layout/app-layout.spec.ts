@@ -25,7 +25,7 @@ describe('AppLayout navigation', () => {
     TestBed.configureTestingModule({
       imports: [AppLayout],
       providers: [
-        provideRouter(['', 'transactions', 'alternatives', 'investments', 'account', 'login'].map(path => ({
+        provideRouter(['', 'analytics', 'transactions', 'alternatives', 'investments', 'account', 'login'].map(path => ({
           path, component: RoutedPage
         }))),
         { provide: Auth, useValue: { isLoggedIn: loggedIn, logout: () => loggedIn.set(false) } }
@@ -59,7 +59,7 @@ describe('AppLayout navigation', () => {
     expect(opener().getAttribute('aria-label')).toBe('Open navigation');
     expect(opener().getAttribute('aria-expanded')).toBe('false');
     const labels = (selector: string) => [...root.querySelectorAll(selector)].map(e => e.textContent?.trim());
-    expect(labels('.sidebar nav a')).toEqual(['Dashboard', 'Transactions', 'Alternatives', 'Investments', 'My Account']);
+    expect(labels('.sidebar nav a')).toEqual(['Dashboard', 'Analytics', 'Transactions', 'Alternatives', 'Investments', 'My Account']);
     expect(labels('.sidebar nav a')).toEqual(labels('.mobile-drawer nav a'));
     expect(root.querySelector('.sidebar nav a[aria-current="page"]')?.textContent).toContain('Dashboard');
   });
@@ -83,12 +83,12 @@ describe('AppLayout navigation', () => {
 
   it('closes on selection and on route changes, and updates the page and active link', async () => {
     open();
-    dialog().querySelector<HTMLAnchorElement>('a[href="/transactions"]')!.click();
+    dialog().querySelector<HTMLAnchorElement>('a[href="/analytics"]')!.click();
     await fixture.whenStable();
     fixture.detectChanges();
     expect(dialog().open).toBe(false);
-    expect(root.querySelector('.mobile-page')?.textContent).toBe('Transactions');
-    expect(dialog().querySelector('a[aria-current="page"]')?.textContent).toContain('Transactions');
+    expect(root.querySelector('.mobile-page')?.textContent).toBe('Analytics');
+    expect(dialog().querySelector('a[aria-current="page"]')?.textContent).toContain('Analytics');
     open();
     await router.navigateByUrl('/investments');
     fixture.detectChanges();
