@@ -3,39 +3,59 @@
 .chart-panel {
   min-width: 0;
   padding: clamp(12px, 2vw, 20px);
-  border: 1px solid #29343e;
-  border-radius: 12px;
-  background: #11191f;
+  border: 1px solid var(--analytics-border, #2a3943);
+  border-radius: 14px;
+  background: var(--analytics-surface, #121b22);
 }
 
-h2 { margin: 0 0 6px; font-size: 1.125rem; }
-p { margin: 0 0 10px; color: #aab8c5; }
+h2 { margin: 0 0 6px; font-size: 1.16rem; letter-spacing: -.015em; }
+p { margin: 0 0 10px; color: var(--analytics-muted, #aab9c5); }
 .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 9px; padding: 0; list-style: none; }
 .legend li { display: flex; align-items: center; gap: 6px; font-size: .8125rem; }
 .key { display: inline-block; width: 12px; height: 12px; }
-.wins-key, .wins-bar { background: #91b9d1; fill: #91b9d1; }
-.losses-key { background: repeating-linear-gradient(135deg, #c69b81 0 3px, #604d43 3px 4px); }
-.loss-fill { fill: #c69b81; }
-.loss-stripe { stroke: #604d43; stroke-width: 1.2; }
+.wins-key, .wins-bar { background: var(--analytics-gain, #8ed5c4); fill: var(--analytics-gain, #8ed5c4); }
+.losses-key { background: repeating-linear-gradient(135deg, #f0a8b4 0 3px, #784653 3px 4px); }
+.loss-fill { fill: #f0a8b4; }
+.loss-stripe { stroke: #784653; stroke-width: 1.2; }
 .net-key { height: 2px; background: #a9bfbe; }
 .empty-key { width: 9px; height: 9px; border: 1px solid #97a5b1; border-radius: 50%; }
 .dash-key { height: 2px; background: #97a5b1; }
 
 .scroll-region { max-width: 100%; overflow-x: auto; }
+.plot {
+  border: 1px solid var(--analytics-border, #2a3943);
+  border-radius: 9px;
+  background: var(--analytics-inset, #0e171c);
+  scrollbar-color: #59717e transparent;
+}
 .scroll-region svg { display: block; max-width: none; }
-.scroll-region:focus-visible, summary:focus-visible { outline: 2px solid #9acaad; outline-offset: -2px; }
-.axis-label, .period-label { fill: #bcc7d1; font: 11px Inter, sans-serif; font-variant-numeric: tabular-nums; }
-.partial .period-label { fill: #ecd6bd; }
-.grid-line { stroke: #34404b; stroke-dasharray: 3 4; }
-.zero-line { stroke: #a0aebb; stroke-width: 1.35; }
-.trend-segment { stroke: #a9bfbe; stroke-width: 2; }
-.net-point { fill: #c2d6d3; }
-.empty-marker { fill: #11191f; stroke: #97a5b1; stroke-width: 1.25; }
+.scroll-region:focus-visible, summary:focus-visible { outline: 2px solid var(--analytics-brand, #bcf17a); outline-offset: -2px; }
+.axis-label, .period-label { fill: #d3dee6; font: 11px Inter, sans-serif; font-variant-numeric: tabular-nums; }
+.partial .period-label { fill: var(--analytics-warning, #f2ce91); }
+.grid-line { stroke: #465563; stroke-dasharray: 3 4; }
+.zero-line { stroke: #a9bac7; stroke-width: 1.35; }
+.trend-segment { stroke: #9fb5cb; stroke-width: 2; }
+.net-point { fill: var(--analytics-info, #a9ccf0); }
+.net-point.net-loss { fill: var(--analytics-loss, #f0a8b4); }
+.net-point.net-gain { fill: var(--analytics-gain, #8ed5c4); }
+.empty-marker { fill: var(--analytics-inset, #0e171c); stroke: #97a5b1; stroke-width: 1.25; }
 .empty-dash { stroke: #97a5b1; stroke-width: 1.5; }
 
-details { margin-top: 6px; }
-summary { display: list-item; min-height: 36px; width: fit-content; padding: 7px 4px 5px 2px; cursor: pointer; color: #d7e7dc; }
+details { margin-top: 10px; }
+summary {
+  display: list-item;
+  min-height: var(--mobile-touch-size, 44px);
+  width: fit-content;
+  max-width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--analytics-border, #2a3943);
+  border-radius: 8px;
+  background: var(--analytics-inset, #0e171c);
+  cursor: pointer;
+  color: var(--analytics-info, #a9ccf0);
+}
 table { width: 100%; border-collapse: collapse; font-size: .875rem; font-variant-numeric: tabular-nums; }
-caption { text-align: left; padding: 8px 0; color: #aab8c5; }
+caption { text-align: left; padding: 8px 0; color: var(--analytics-muted, #aab9c5); }
 th, td { padding: 8px 8px; border-bottom: 1px solid #29343e; text-align: left; white-space: nowrap; }
 td { color: #c5ced5; }
+.partial-cell { color: var(--analytics-warning, #f2ce91); }

@@ -2,27 +2,45 @@
 
 .insights {
   padding: clamp(12px, 2vw, 20px);
-  border: 1px solid #29343e;
-  border-radius: 12px;
-  background: #11191f;
+  border: 1px solid #36554f;
+  border-radius: 14px;
+  background: #12211f;
 }
 
 h2, h3, p { margin: 0; }
-h2 { margin-bottom: 10px; font-size: 1.125rem; }
-h3 { margin-bottom: 4px; font-size: 1rem; }
-p, .notices { color: #aab8c5; }
-.comparison-context { margin-bottom: 12px; }
+.insights-heading, h3, .notices li { display: flex; align-items: flex-start; gap: 8px; }
+.insights-heading { align-items: center; margin-bottom: 10px; }
+.insights-heading app-ui-icon, h3 app-ui-icon { color: var(--analytics-gain); }
+h2 { font-size: 1.16rem; letter-spacing: -.015em; }
+h3 { margin-bottom: 6px; font-size: .96rem; }
+h3 app-ui-icon, .notices app-ui-icon { --icon-size: 1rem; }
+p, .notices { color: var(--analytics-muted); line-height: 1.45; }
+.comparison-context { margin-bottom: 10px; font-size: .875rem; }
 .primary {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 9px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.insight { min-width: 0; padding: 12px; border: 1px solid #29343e; border-radius: 8px; }
-.amount { margin-top: 8px; overflow-wrap: anywhere; }
-.amount strong { color: #e7eaf0; font-variant-numeric: tabular-nums; }
-.notices { margin: 12px 0 0; padding-inline-start: 1.2rem; }
-.notices li + li { margin-top: 4px; }
-.data-quality { color: #ecd6bd; }
+.insight, .empty {
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid #2e463e;
+  border-radius: 9px;
+  background: #101b1a;
+}
+.amount { margin-top: 8px; overflow-wrap: anywhere; font-size: .875rem; }
+.amount strong { color: var(--analytics-ink); font-variant-numeric: tabular-nums; }
+.notices {
+  margin: 12px 0 0;
+  padding: 10px;
+  border-inline-start: 2px solid #977b52;
+  border-radius: 5px;
+  background: var(--analytics-inset);
+  list-style: none;
+  font-size: .875rem;
+}
+.notices li + li { margin-top: 6px; }
+.notices app-ui-icon, .data-quality { color: var(--analytics-warning); }

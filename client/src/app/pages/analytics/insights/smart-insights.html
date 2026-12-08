@@ -1,5 +1,8 @@
 <section class="insights" aria-labelledby="analytics-insights-heading">
-  <h2 id="analytics-insights-heading">Smart Insights</h2>
+  <div class="insights-heading">
+    <app-ui-icon name="dashboard" />
+    <h2 id="analytics-insights-heading">Smart Insights</h2>
+  </div>
 
   @if (insights().primary.length) {
     @if (insights().comparisonMode; as mode) {
@@ -12,7 +15,7 @@
     <ul class="primary">
       @for (insight of insights().primary; track insight.id) {
         <li class="insight" [attr.data-insight]="insight.id">
-          <h3>{{ insight.title }}</h3>
+          <h3><app-ui-icon [name]="icons[insight.id]" /> {{ insight.title }}</h3>
           <p>{{ insight.message }}</p>
           @if (insight.amount; as amount) {
             <p class="amount">{{ amount.label }} <strong>{{ amount.value | eurAmount }}</strong></p>
@@ -21,13 +24,15 @@
       }
     </ul>
   } @else {
-    <p>No financial insights are available for the selected period.</p>
+    <p class="empty">No financial insights are available for the selected period.</p>
   }
 
   @if (insights().notices.length) {
     <ul class="notices" aria-label="Insight context">
       @for (notice of insights().notices; track notice.id) {
-        <li [class.data-quality]="notice.kind === 'data-quality'">{{ notice.message }}</li>
+        <li [class.data-quality]="notice.kind === 'data-quality'">
+          <app-ui-icon [name]="notice.kind === 'data-quality' ? 'alert' : 'calendar'" /> {{ notice.message }}
+        </li>
       }
     </ul>
   }

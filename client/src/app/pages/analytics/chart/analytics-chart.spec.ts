@@ -64,6 +64,9 @@ describe('Analytics chart', () => {
     expect(points[3]).toBeLessThan(zero);
     expect(root.querySelectorAll('.trend-segment')).toHaveLength(2);
     expect(root.querySelectorAll('.empty-marker')).toHaveLength(1);
+    expect(root.querySelectorAll('.net-point.net-loss')).toHaveLength(1);
+    expect(root.querySelectorAll('.net-point.net-gain')).toHaveLength(2);
+    expect(root.querySelector('details > summary')?.textContent).toContain('data table');
     expect(root.querySelector('.empty-marker title')?.textContent).toContain('Mar 2026: No recorded transactions');
     expect(root.querySelector('tbody')?.textContent).toContain('-6.20 EUR');
     checkGeometry(root);

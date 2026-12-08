@@ -8,6 +8,23 @@ import { EurAmountPipe } from '../../utils/eur-amount.pipe';
 import { AnalyticsPreset, browserCalendar, presetPeriod, rangeError } from './analytics-dates';
 import { AnalyticsChart } from './chart/analytics-chart';
 import { SmartInsights } from './insights/smart-insights';
+import { UiIcon, UiIconName } from '../../components/ui-icon/ui-icon';
+
+type Tone = 'gain' | 'loss' | 'info';
+
+interface SummaryCard {
+  id: string;
+  label: string;
+  icon: UiIconName;
+  tone: Tone;
+  amount?: string | null;
+  count?: number;
+  detail?: string;
+}
+
+function resultTone(exact: string): Tone {
+  return exact === '0.00' ? 'info' : exact.startsWith('-') ? 'loss' : 'gain';
+}
 
 type View =
   | { kind: 'loading' }
@@ -16,7 +33,7 @@ type View =
 
 @Component({
   selector: 'app-analytics',
-  imports: [EurAmountPipe, AnalyticsChart, SmartInsights],
+  imports: [EurAmountPipe, AnalyticsChart, SmartInsights, UiIcon],
   templateUrl: './analytics.html',
   styleUrls: ['../date-range-controls.css', './analytics.css']
 })
@@ -42,28 +59,32 @@ export class Analytics {
   });
   protected readonly appliedPeriod = computed(() =>
     this.state() ? this.report()?.period ?? this.requestedPeriod() : null);
-  protected readonly cards = computed(() => {
+  protected readonly cards = computed<SummaryCard[]>(() => {
     const summary = this.report()?.summary;
     if (!summary) return [];
 
     const kind = summary.netResult === '0.00' ? 'Net Result'
       : summary.netResult.startsWith('-') ? 'Net Loss' : 'Net Gain';
     return [
-      { label: 'Total Wins', amount: summary.totalWins },
-      { label: 'Total Losses', amount: summary.totalLosses },
-      { label: kind, amount: summary.netResult.replace(/^-/, '') },
-      { label: 'Recorded Transactions', count: summary.transactionCount },
-      { label: 'Average Monthly Net Loss', amount: summary.averageMonthlyNetLoss,
+      { id: 'net', label: kind, icon: 'balance', tone: resultTone(summary.netResult),
+        amount: summary.netResult.replace(/^-/, '') },
+      { id: 'wins', label: 'Total Wins', icon: 'investments', tone: 'gain', amount: summary.totalWins },
+      { id: 'losses', label: 'Total Losses', icon: 'down', tone: 'loss', amount: summary.totalLosses },
+      { id: 'recorded', label: 'Recorded Transactions', icon: 'transactions', tone: 'info',
+        count: summary.transactionCount },
+      { id: 'average', label: 'Average Monthly Net Loss', icon: 'dashboard', tone: 'info',
+        amount: summary.averageMonthlyNetLoss,
         detail: `${summary.fullMonthsUsedForAverage} full ${summary.fullMonthsUsedForAverage === 1 ? 'month' : 'months'} in period` },
-      { label: 'Largest Recorded Loss', amount: summary.largestIndividualLoss }
+      { id: 'largest', label: 'Largest Recorded Loss', icon: 'alert', tone: 'loss', amount: summary.largestIndividualLoss }
     ];
   });
   protected readonly comparisonRows = computed(() => {
     const comparison = this.report()?.comparison;
     return comparison ? [
-      { label: 'Wins difference', delta: comparison.winsDelta, percent: comparison.winsChangePercent },
-      { label: 'Losses difference', delta: comparison.lossesDelta, percent: comparison.lossesChangePercent },
-      { label: 'Net result difference', delta: comparison.netResultDelta }
+      { label: 'Wins difference', delta: comparison.winsDelta, percent: comparison.winsChangePercent, tone: 'info' },
+      { label: 'Losses difference', delta: comparison.lossesDelta, percent: comparison.lossesChangePercent,
+        tone: comparison.lossesDelta !== '0.00' && !comparison.lossesDelta.startsWith('-') ? 'loss' : 'info' },
+      { label: 'Net result difference', delta: comparison.netResultDelta, tone: resultTone(comparison.netResultDelta) }
     ] : [];
   });
 

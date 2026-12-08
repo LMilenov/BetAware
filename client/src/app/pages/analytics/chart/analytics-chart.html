@@ -2,7 +2,7 @@
   <h2 [id]="chartId() + '-heading'">{{ heading() }}</h2>
   @if (isTrend()) {
     <p [id]="chartId() + '-description'">
-      Monthly recorded net results in EUR. The solid reference line is zero. Lines break at months with no recorded transactions.
+      Monthly net result in EUR. Positive values are above zero. The line breaks where there are no recorded transactions.
     </p>
   } @else {
     <p [id]="chartId() + '-description'">Recorded wins and losses grouped by calendar period, in EUR.</p>
@@ -23,7 +23,7 @@
       }
     </ul>
 
-    <div class="scroll-region" tabindex="0" role="region" [attr.aria-label]="heading() + ' plot, scroll horizontally if needed'">
+    <div class="scroll-region plot" tabindex="0" role="region" [attr.aria-label]="heading() + ' plot, scroll horizontally if needed'">
       <svg [attr.width]="plot().width" height="219" [attr.viewBox]="'0 0 ' + plot().width + ' 219'"
         role="img" [attr.aria-labelledby]="chartId() + '-title'"
         [attr.aria-describedby]="chartId() + '-description'">
@@ -65,7 +65,9 @@
               }
             } @else if (isTrend()) {
               @if (point.netY !== null) {
-                <circle class="net-point" [attr.cx]="point.x" [attr.cy]="point.netY" r="4">
+                <circle class="net-point" [class.net-loss]="point.period.totals.netResult.startsWith('-')"
+                  [class.net-gain]="point.period.totals.netResult !== '0.00' && !point.period.totals.netResult.startsWith('-')"
+                  [attr.cx]="point.x" [attr.cy]="point.netY" r="4">
                   <title>{{ point.label }}: {{ point.period.totals.netResult | eurAmount }}</title>
                 </circle>
               }
@@ -110,7 +112,7 @@
               <tr>
                 <th scope="row">{{ periodName(period) }}</th>
                 <td>{{ formatDate(period.startDate) }} – {{ formatDate(period.endDate) }}</td>
-                <td>{{ period.isPartial ? 'Partial' : 'Full' }}</td>
+                <td [class.partial-cell]="period.isPartial">{{ period.isPartial ? 'Partial' : 'Full' }}</td>
                 @if (!isTrend()) {
                   <td>{{ period.totals.totalWins | eurAmount }}</td>
                   <td>{{ period.totals.totalLosses | eurAmount }}</td>

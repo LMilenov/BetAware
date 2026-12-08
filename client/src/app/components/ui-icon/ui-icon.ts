@@ -2,6 +2,7 @@ import { Component, computed, input } from '@angular/core';
 
 const paths = {
   dashboard: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  calendar: 'M4 5h16v16H4z M4 10h16 M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2',
   transactions: 'M8 3v18m-4-4 4 4 4-4M16 21V3m-4 4 4-4 4 4',
   alternatives: 'm12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5',
   account: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 8v-2a6 6 0 0 1 6-4h4a6 6 0 0 1 6 4v2',

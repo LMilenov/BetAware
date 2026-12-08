@@ -125,6 +125,53 @@ describe('Analytics page', () => {
     expect(localStorage.length).toBe(1);
   });
 
+  it.each([
+    ['-1.01', 'Net Loss', 'loss', '1.01 EUR'],
+    ['54.01', 'Net Gain', 'gain', '54.01 EUR'],
+    ['0.00', 'Net Result', 'info', '0.00 EUR'],
+  ])('features %s with its label, local icon and correct semantic tone', (net, label, tone, amount) => {
+    const req = expectPeriod('2025-03-01');
+    const data = response(req);
+    flush(req, { summary: { ...data.summary, netResult: net } });
+    const card = page.querySelector('[data-metric="net"]')!;
+    expect(card.classList.contains('featured')).toBe(true);
+    expect(card.getAttribute('data-tone')).toBe(tone);
+    expect(card.querySelector('dt')?.textContent?.trim()).toBe(label);
+    expect(card.querySelector('dd')?.textContent?.trim()).toBe(amount);
+    expect(card.querySelector('app-ui-icon svg')?.getAttribute('aria-hidden')).toBe('true');
+    const paths = [...page.querySelectorAll('.metric svg path')].map(path => path.getAttribute('d'));
+    expect(paths).toHaveLength(6);
+    expect(new Set(paths).size).toBe(6);
+  });
+
+  it('styles an increase in losses as a loss and treats increased wins neutrally', () => {
+    const req = expectPeriod('2025-03-01');
+    const data = response(req);
+    flush(req, {
+      summary: { ...data.summary, largestIndividualLoss: null },
+      comparison: { ...data.comparison, winsDelta: '101.78', lossesDelta: '10.77', netResultDelta: '-3.32',
+        winsChangePercent: null, lossesChangePercent: '20.00' },
+    });
+    const results = [...page.querySelectorAll('.comparison-results > div')];
+    expect(results.map(row => row.getAttribute('data-tone'))).toEqual(['info', 'loss', 'loss']);
+    expect(results[0].querySelector('.unavailable')?.textContent).toBe('Percentage unavailable');
+    expect(results[1].textContent).toContain('+10.77 EUR');
+    expect(page.querySelector('[data-metric="largest"] .unavailable')?.textContent?.trim()).toBe('Unavailable');
+  });
+
+  it('keeps native controls labelled and associates validation with the date inputs', () => {
+    flush(expectPeriod('2025-03-01'));
+    expect(page.querySelector('select')?.labels?.[0].textContent).toContain('Period');
+    select('custom');
+    custom('2026-02-02', '2026-02-01');
+    const inputs = [...page.querySelectorAll<HTMLInputElement>('input[type="date"]')];
+    expect(inputs.map(input => input.labels?.[0].textContent?.trim())).toEqual(['Start date', 'End date']);
+    expect(inputs.every(input => input.getAttribute('aria-invalid') === 'true')).toBe(true);
+    const alertId = inputs[0].getAttribute('aria-describedby');
+    expect(page.querySelector('#' + alertId)?.getAttribute('role')).toBe('alert');
+    expect(page.querySelector('button[type="submit"]')?.textContent).toContain('Apply dates');
+  });
+
   it('requests every newly applied preset once and cancels superseded requests', () => {
     const old = expectPeriod('2025-03-01');
     select('3');
