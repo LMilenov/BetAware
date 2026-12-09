@@ -3,7 +3,7 @@
 ## Requirements
 
 - .NET 10 SDK and the compatible EF Core CLI. CI verifies with `dotnet-ef` 10.0.8.
-- Node.js 24 and npm 11.12.1, the package manager version declared in `client/package.json`.
+- Node.js 24.23.0 and Bun 1.4.5, as pinned in `client/package.json`. Obtain Bun from the [official release](https://github.com/oven-sh/bun/releases/tag/bun-v1.4.5) and verify the checksum for the selected platform and archive.
 - PostgreSQL 17 with a dedicated local development database and a role that can apply its schema.
 - Docker is optional for running the API container.
 
@@ -39,8 +39,8 @@ The migration command applies the existing schema locally. Schema migrations are
 
 ```bash
 cd client
-npm ci
-npm start
+bash scripts/build-frontend.sh prepare
+bun run start
 ```
 
 Open [the Angular client](http://localhost:4200). It calls the local API at [localhost:5194](http://localhost:5194). Register a local user and add synthetic transactions to exercise Dashboard, Transactions, Alternatives and Investments.
@@ -60,8 +60,9 @@ BETAWARE_TEST_POSTGRES_PORT=55432 dotnet test API.Tests/API.Tests.csproj
 dotnet build BetAware.sln --configuration Release
 
 cd client
-npm test -- --watch=false
-npm run build -- --configuration production
+bash scripts/build-frontend.sh prepare
+bun run test --watch=false
+bun run build --configuration production
 ```
 
 Use the actual disposable PostgreSQL port in place of the example 55432 before running the Backend tests. The built Angular site is in `client/dist/client/browser`. See [CI](../.github/workflows/ci.yml) for the full automation and timezone test loop.

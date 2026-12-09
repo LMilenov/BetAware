@@ -107,7 +107,7 @@ Production builds, local end-to-end testing and both exact-release CI jobs passe
 
 ## Local development
 
-Use the **.NET 10 SDK**, **Node.js 24**, **npm 11.12.1** and **PostgreSQL 17**. The [local development guide](docs/local-development.md) covers local secrets, existing EF migrations, optional synthetic catalogs, full test commands, production builds and Docker.
+Use the **.NET 10 SDK**, **Node.js 24.23.0**, **Bun 1.4.5** and **PostgreSQL 17**. The [local development guide](docs/local-development.md) covers local secrets, existing EF migrations, optional synthetic catalogs, full test commands, production builds and Docker.
 
 Once configured for a dedicated local database:
 
@@ -121,8 +121,8 @@ In a second terminal:
 
 ```bash
 cd client
-npm ci
-npm start
+bash scripts/build-frontend.sh prepare
+bun run start
 ```
 
 The client opens on [localhost:4200](http://localhost:4200). The API launch profile listens on [localhost:5194](http://localhost:5194).

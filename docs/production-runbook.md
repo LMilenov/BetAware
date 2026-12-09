@@ -6,7 +6,7 @@ The owner confirmed both Render services Live at `b23ddaebcfb73fb8230469d28fbb9f
 
 ## Startup and configuration
 
-Deployment topology: Render Docker web service for the API, Render static site for Angular, and Neon PostgreSQL. The Docker process runs as the built-in .NET non-root user and receives termination signals directly. Render supplies `PORT` or the image uses 10000. The static build uses Node.js 24, `npm ci`, `npm run build` from `client` and publishes `dist/client/browser` relative to that directory. Preserve the SPA rewrite to `/index.html`.
+Deployment topology: Render Docker web service for the API, Render static site for Angular, and Neon PostgreSQL. The Docker process runs as the built-in .NET non-root user and receives termination signals directly. Render supplies `PORT` or the image uses 10000. The live v1.4 static build configuration uses Node.js 24, `npm ci` and `npm run build` from `client`. The proposed v1.5 Phase A transition to Bun requires separate approval. Follow the [Phase A transition procedure](v1.5-build-security-preparation.md#render-transition-for-owner-approval). Preserve the `dist/client/browser` publish directory and the SPA rewrite to `/index.html`.
 
 Store the existing database string and signing material in provider-managed secret environment values. Preserve the JWT key, issuer, audience and current lifetime during rollout. Confirm without logging values that the existing HS512 key is at least 64 UTF-8 bytes. Configure explicit Angular HTTPS origin `Cors__AllowedOrigins__0`, keep `Admin__BootstrapEnabled=false`, and do not enable blanket forwarding environment switches. Refer to the README for placeholder names.
 

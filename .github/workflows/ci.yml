@@ -74,19 +74,35 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: client/package-lock.json
-      - run: npm ci
-      - run: npm test -- --watch=false
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Install verified Bun 1.4.5
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          bun_tmp="$(mktemp -d "$RUNNER_TEMP/betaware-bun.XXXXXX")"
+          bun_archive="$bun_tmp/bun-linux-x64-baseline.zip"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-x64-baseline.zip \
+            --output "$bun_archive"
+          printf '%s  %s\n' \
+            dcb23a18a1c2fff12d57bcef696dbbb42eb67fde29f43816ecb595459a24c463 "$bun_archive" \
+            | sha256sum --check
+          unzip -q "$bun_archive" -d "$bun_tmp"
+          install -m 755 "$bun_tmp/bun-linux-x64-baseline/bun" "$bun_tmp/bun"
+          printf '%s\n' "$bun_tmp" >> "$GITHUB_PATH"
+      - name: Install and audit frontend dependencies
+        run: bash scripts/build-frontend.sh prepare
+      - run: bun run test --watch=false
       - name: Test timezone-sensitive behavior
         shell: bash
         run: |
           for zone in UTC Europe/Sofia America/New_York Asia/Tokyo; do
             echo "Testing with TZ=$zone"
-            TZ="$zone" npm test -- --watch=false \
+            TZ="$zone" bun run test --watch=false \
               --include='**/transactions.spec.ts' \
               --include='**/dashboard.spec.ts' \
               --include='**/calendar-date.spec.ts'
           done
-      - run: npm run build -- --configuration production
+      - run: bun run build --configuration production
