@@ -32,6 +32,16 @@ Screenshots use synthetic data in the actual v1.3 application. See [all nine des
 | Alternatives | Compare recorded losses with 24 illustrative EUR examples across eight categories. Search, filter by category or affordability, and sort by price. |
 | Investments | Explore eight independent scenarios with selectable 1-, 5-, 10-, 25- and 50-year horizons. Each card updates independently. |
 
+## Advanced Analytics
+
+Advanced Analytics is available in production. The v1.5.0 GitHub release is being prepared. [Release preparation and verification](docs/v1.5-analytics-release.md)
+
+- Review recorded wins and losses, net result, transaction count, largest recorded loss and average monthly net loss.
+- Choose the last 3, 6, 12 or 24 months, or apply a custom calendar date range. Period Comparison shows the preceding dates and changes in recorded totals.
+- Explore the Monthly Financial Overview, Net Result Trend and Yearly Overview. Each visualization includes an expandable, keyboard-accessible data table with exact EUR values.
+- Smart Insights are deterministic rules applied to the report already loaded by the application. The rules describe recorded activity and flag incomplete or unusable data.
+- The report adapts to desktop and mobile layouts, with native date inputs and scrolling contained within charts and data tables.
+
 ## v1.4 account management and security
 
 The live application includes My Account, display name synchronization, email verification, password recovery, and password changes that revoke older sessions. Mailjet handles transactional mail. Production acceptance verified that a pending verification link survived a Backend restart and that reusing the consumed link was rejected. [Engineering](docs/v1.4-account-management-engineering.md) · [Security](docs/v1.4-account-management-security.md) · [Release record](docs/v1.4-account-management-release.md)
@@ -39,7 +49,7 @@ The live application includes My Account, display name synchronization, email ve
 ## Technology stack
 
 - **Backend** — C#, ASP.NET Core Web API on .NET 10, ASP.NET Core Identity, JWT bearer authentication, EF Core 10 and Npgsql.
-- **Frontend** — Angular 21.2.25, TypeScript 5.9.3 and RxJS 7.8.2, with responsive layouts and native form controls.
+- **Frontend** — Angular 21.2.25, TypeScript 5.9.3 and RxJS 7.8.2, with responsive layouts and native form controls. Frontend tooling uses Node.js 24.23.0 and Bun 1.4.5.
 - **Data and delivery** — PostgreSQL 17, Docker, GitHub Actions, Render static-site and API hosting, and Neon PostgreSQL.
 - **Tests** — xUnit for Backend tests, including integration tests with isolated PostgreSQL, and Vitest for Angular.
 
@@ -94,6 +104,19 @@ Render builds the Angular and Docker services from the repository. The frontend 
 
 ## Testing and quality
 
+| v1.5 evidence on the accepted production revision | Result |
+| --- | ---: |
+| Hosted Backend and Angular test suites | **174/174** and **200/200** |
+| Hosted and expanded local timezone suites | **77/77** hosted and **106/106** expanded locally per zone |
+| Full and production Bun audits | **0 findings** in each accepted hosted audit |
+| Public Angular artifacts | **23/23** matched by SHA-256 |
+| Owner-confirmed production acceptance | **10/10** desktop and **8/8** physical iPhone Chrome |
+
+The two timezone suites cover UTC, Europe/Sofia, America/New_York and Asia/Tokyo. The expanded local suite also runs the Analytics chart and insights specs. All executed suites cited above reported zero failures and skips. [Hosted CI](https://github.com/LMilenov/BetAware/actions/runs/48508573183) · [Final production evidence](docs/v1.5-analytics-release.md#verification-and-production-acceptance)
+
+<details>
+<summary>Historical v1.3 verification</summary>
+
 | v1.3 evidence | Result |
 | --- | ---: |
 | Backend and Angular automated tests | **242/242** (115 Backend, 127 Angular) |
@@ -105,6 +128,8 @@ Render builds the Angular and Docker services from the repository. The frontend 
 
 Production builds, local end-to-end testing and both exact-release CI jobs passed. Timezone executions, responsive checks and acceptance results are tracked separately from the 242 automated tests. [Engineering evidence](docs/v1.3-alternatives-engineering.md) · [Production acceptance](docs/v1.3-alternatives-release.md#final-production-acceptance)
 
+</details>
+
 ## Local development
 
 Use the **.NET 10 SDK**, **Node.js 24.23.0**, **Bun 1.4.5** and **PostgreSQL 17**. The [local development guide](docs/local-development.md) covers local secrets, existing EF migrations, optional synthetic catalogs, full test commands, production builds and Docker.
@@ -113,7 +138,7 @@ Once configured for a dedicated local database:
 
 ```bash
 dotnet restore BetAware.sln
-dotnet ef database update --project API
+ASPNETCORE_ENVIRONMENT=Development dotnet ef database update --project API
 dotnet run --project API --launch-profile http
 ```
 
@@ -125,7 +150,21 @@ bash scripts/build-frontend.sh prepare
 bun run start
 ```
 
-The client opens on [localhost:4200](http://localhost:4200). The API launch profile listens on [localhost:5194](http://localhost:5194).
+The client opens on [localhost:4200](http://localhost:4200). The API launch profile listens on [localhost:5194](http://localhost:5194). The preparation script installs from the frozen Bun lockfile, skips dependency lifecycle scripts and runs the full and production audits.
+
+From the repository root, use a separate disposable loopback PostgreSQL instance for Backend tests. Set its actual port in the first command:
+
+```bash
+BETAWARE_TEST_POSTGRES_PORT=55432 dotnet test API.Tests/API.Tests.csproj
+dotnet build BetAware.sln --configuration Release
+
+cd client
+bash scripts/build-frontend.sh prepare
+bun run test --watch=false
+bun run build --configuration production
+```
+
+The Angular production build is written to `client/dist/client/browser`.
 
 ## Deployment and release history
 
@@ -143,10 +182,11 @@ GitHub Actions builds and tests the Backend with isolated PostgreSQL and builds 
 
 - Multi-page Transactions pagination passed locally and remains unverified in production. Device and accessibility verification is limited to the documented test scope.
 - Browser tokens use localStorage, so script execution on the frontend origin is a security boundary. Production proxy partitioning remains an open verification item.
-- The deployment can experience cold starts. Angular Auto-Deploy has required a manual fallback on some releases. [Operational limitations](docs/production-runbook.md) · [Release evidence](docs/v1.3-alternatives-release.md#final-production-acceptance)
+- Very large transaction histories can be sensitive to the database query plan. The single-year Analytics chart can leave extra horizontal space. The deployment can experience cold starts. Angular Auto-Deploy has required a manual fallback on some releases. [Operational limitations](docs/production-runbook.md) · [Release evidence](docs/v1.3-alternatives-release.md#final-production-acceptance)
 
 ## Documentation
 
+- [v1.5 release preparation](docs/v1.5-analytics-release.md) · [Analytics API](docs/v1.5-analytics-backend.md) · [Angular Analytics](docs/v1.5-analytics-frontend.md)
 - [Local development and tests](docs/local-development.md) · [Screenshot gallery](docs/screenshots.md) · [Architecture](docs/architecture.md)
 - [v1.3 engineering review](docs/v1.3-alternatives-engineering.md) · [Alternatives catalog](docs/v1.3-alternatives-catalog.md) · [v1.3 release record](docs/v1.3-alternatives-release.md)
 - [Investment engineering](docs/v1.1-investment-engineering.md) · [Mobile verification matrix](docs/v1.2-mobile-test-matrix.md) · [Performance engineering](docs/stage-5-engineering.md)
