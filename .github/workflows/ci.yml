@@ -103,6 +103,7 @@ jobs:
             TZ="$zone" bun run test --watch=false \
               --include='**/transactions.spec.ts' \
               --include='**/dashboard.spec.ts' \
-              --include='**/calendar-date.spec.ts'
+              --include='**/calendar-date.spec.ts' \
+              --include='**/analytics.spec.ts'
           done
       - run: bun run build --configuration production
