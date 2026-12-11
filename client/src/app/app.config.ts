@@ -10,6 +10,7 @@ import {
 } from '@angular/common/http';
 
 import { routes } from './app.routes';
+import { demoNetworkGuard } from './demo/demo-network-guard';
 import { authInterceptor } from './interceptors/auth-interceptor';
 
 export const appConfig: ApplicationConfig = {
@@ -17,7 +18,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     provideHttpClient(
-      withInterceptors([authInterceptor])
+      withInterceptors([demoNetworkGuard, authInterceptor])
     )
   ]
 };
