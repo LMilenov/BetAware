@@ -1,3 +1,4 @@
+import { DEMO_WORKSPACE, WORKSPACE_DASHBOARD, workspaceLink } from '../../workspace/workspace-data';
 
 import { DecimalPipe } from '@angular/common';
 import {
@@ -12,7 +13,6 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
-  Dashboard as DashboardService,
   DashboardData
 } from '../../services/dashboard';
 import { Auth } from '../../services/auth';
@@ -31,32 +31,37 @@ import { UiIcon, transactionCategoryIcon } from '../../components/ui-icon/ui-ico
   styleUrls: ['./dashboard.css', '../date-range-controls.css']
 })
 export class Dashboard implements OnInit, OnDestroy {
+  protected readonly demoWorkspace = inject(DEMO_WORKSPACE, { optional: true });
+  protected readonly alternativesLink = workspaceLink(this.demoWorkspace, '/alternatives');
+  protected readonly investmentsLink = workspaceLink(this.demoWorkspace, '/investments');
   protected readonly currencyCode = EUR_CODE;
-  private readonly dashboardService = inject(DashboardService);
+  private readonly dashboardService = inject(WORKSPACE_DASHBOARD);
   private dashboardRequest?: Subscription;
 
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
   private readonly toastService = inject(ToastService);
 
-  private readonly account = inject(Account);
+  private readonly account = this.demoWorkspace ? null : inject(Account);
 
   protected readonly userLabel = computed(() => {
-    const profile = this.account.currentProfile();
+    const profile = this.account?.currentProfile();
     return profile?.displayName || profile?.email || '';
   });
 
   constructor() {
     effect(onCleanup => {
-      if (!this.auth.currentSession() || untracked(this.account.currentProfile)) return;
+      const account = this.account;
+      if (!account || !this.auth.currentSession() || untracked(account.currentProfile)) return;
 
       // Profile availability is independent of the financial dashboard data.
-      const request = untracked(() => this.account.profile().subscribe({ error: () => {} }));
+      const request = untracked(() => account.profile().subscribe({ error: () => {} }));
       onCleanup(() => request.unsubscribe());
     });
   }
 
   protected logout(): void {
+    if (this.demoWorkspace) return;
     this.auth.logout();
 
     this.toastService.info(
@@ -68,7 +73,7 @@ export class Dashboard implements OnInit, OnDestroy {
   }
 
   protected openAddTransaction(): void {
-    void this.router.navigate(['/transactions'], {
+    void this.router.navigate([workspaceLink(this.demoWorkspace, '/transactions')], {
       queryParams: { add: 'true' }
     });
   }

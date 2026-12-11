@@ -6,25 +6,27 @@
         <strong>Dashboard</strong>
       </div>
 
-      <div class="topbar-right">
-        <span class="live-indicator"></span>
+      @if (!demoWorkspace) {
+        <div class="topbar-right">
+          <span class="live-indicator"></span>
 
-        <div class="user-profile">
-          <div class="avatar">
-            {{ (userLabel() || 'U').charAt(0).toUpperCase() }}
+          <div class="user-profile">
+            <div class="avatar">
+              {{ (userLabel() || 'U').charAt(0).toUpperCase() }}
+            </div>
+
+            <div class="user-details">
+              <span class="user-label">Signed in as</span>
+              <strong>{{ userLabel() || 'Logged-in user' }}</strong>
+            </div>
           </div>
 
-          <div class="user-details">
-            <span class="user-label">Signed in as</span>
-            <strong>{{ userLabel() || 'Logged-in user' }}</strong>
-          </div>
+          <button type="button" class="logout-button" (click)="logout()">
+            <span aria-hidden="true"><app-ui-icon name="logout" /></span>
+            Logout
+          </button>
         </div>
-
-        <button type="button" class="logout-button" (click)="logout()">
-          <span aria-hidden="true"><app-ui-icon name="logout" /></span>
-          Logout
-        </button>
-      </div>
+      }
 
     </header>
 
@@ -255,7 +257,7 @@
               <span class="action-arrow"><app-ui-icon name="arrow" /></span>
             </button>
 
-            <button type="button" class="action-item" routerLink="/alternatives">
+            <button type="button" class="action-item" [routerLink]="alternativesLink">
               <span class="action-icon purple"><app-ui-icon name="alternatives" /></span>
               <span>
                 <strong>Explore alternatives</strong>
@@ -264,7 +266,7 @@
               <span class="action-arrow"><app-ui-icon name="arrow" /></span>
             </button>
 
-            <button type="button" class="action-item" routerLink="/investments">
+            <button type="button" class="action-item" [routerLink]="investmentsLink">
               <span class="action-icon blue"><app-ui-icon name="investments" /></span>
               <span>
                 <strong>Investment potential</strong>

@@ -1,7 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { provideRouter, RouterLink } from '@angular/router';
 import { vi } from 'vitest';
 import { environment } from '../../../environments/environment';
 import { Account } from '../../services/account';
@@ -155,8 +156,10 @@ describe('Dashboard', () => {
     expectPeriod('2025-09-01').flush(data());
     selectPeriod(3);
     expectPeriod('2025-12-01').flush(data());
-    const link = page.querySelector('[routerLink="/investments"]');
-    expect(link?.textContent).toContain('all-time losses');
+    fixture.detectChanges();
+    const link = fixture.debugElement.queryAll(By.directive(RouterLink))
+      .find(element => element.injector.get(RouterLink).urlTree?.toString() === '/investments');
+    expect(link?.nativeElement.textContent).toContain('all-time losses');
   });
 
   it('uses the browser calendar for a new year at local midnight', () => {

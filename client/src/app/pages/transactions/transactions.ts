@@ -1,3 +1,4 @@
+import { DEMO_WORKSPACE, WORKSPACE_TRANSACTIONS, workspaceLink } from '../../workspace/workspace-data';
 import {
   Component,
   DestroyRef,
@@ -15,7 +16,6 @@ import { Modal } from '../../components/modal/modal';
 import { UiIcon, transactionCategoryIcon } from '../../components/ui-icon/ui-icon';
 import { ToastService } from '../../services/toast';
 import {
-  TransactionsService,
   Transaction,
   CreateTransactionRequest
 } from '../../services/transactions';
@@ -55,8 +55,10 @@ function parseTransactionAmount(value: string): number | null {
   styleUrls: ['./transactions.css', './transaction-dialogs.css', '../date-range-controls.css']
 })
 export class Transactions implements OnInit {
+  protected readonly demoWorkspace = inject(DEMO_WORKSPACE, { optional: true });
+  protected readonly dashboardLink = workspaceLink(this.demoWorkspace);
   protected readonly currencyCode = EUR_CODE;
-  private readonly transactionsService = inject(TransactionsService);
+  private readonly transactionsService = inject(WORKSPACE_TRANSACTIONS);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toastService = inject(ToastService);
@@ -274,7 +276,7 @@ export class Transactions implements OnInit {
 
     this.deleting.set(true);
 
-    this.transactionsService.deleteTransaction(transaction.id).subscribe({
+    this.transactionsService.deleteTransaction(transaction.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.deleting.set(false);
         this.cancelDelete();
@@ -362,7 +364,7 @@ export class Transactions implements OnInit {
       : this.transactionsService.createTransaction(request);
 
 
-    operation.subscribe({
+    operation.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.saving.set(false);
         this.showForm.set(false);

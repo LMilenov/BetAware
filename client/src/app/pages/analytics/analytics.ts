@@ -1,7 +1,8 @@
+import { DEMO_WORKSPACE, WORKSPACE_ANALYTICS } from '../../workspace/workspace-data';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Subscription } from 'rxjs';
-import { AnalyticsPeriod, AnalyticsResponse, AnalyticsService } from '../../services/analytics';
+import { AnalyticsPeriod, AnalyticsResponse } from '../../services/analytics';
 import { Auth } from '../../services/auth';
 import { formatCalendarDate } from '../../utils/calendar-date';
 import { EurAmountPipe } from '../../utils/eur-amount.pipe';
@@ -38,11 +39,12 @@ type View =
   styleUrls: ['../date-range-controls.css', './analytics.css']
 })
 export class Analytics {
-  private readonly api = inject(AnalyticsService);
+  protected readonly demoWorkspace = inject(DEMO_WORKSPACE, { optional: true });
+  private readonly api = inject(WORKSPACE_ANALYTICS);
   private readonly auth = inject(Auth);
   private request?: Subscription;
   private requestVersion = 0;
-  private readonly owner = signal(this.auth.currentSession());
+  private readonly owner = signal(this.currentOwner());
   private readonly view = signal<View | null>(null);
   private readonly requestedPeriod = signal<AnalyticsPeriod | null>(null);
 
@@ -50,7 +52,7 @@ export class Analytics {
   protected readonly draft = signal<AnalyticsPeriod>({ startDate: '', endDate: '' });
   protected readonly draftError = signal('');
   protected readonly today = signal(browserCalendar().today);
-  protected readonly state = computed(() => this.owner() === this.auth.currentSession() && this.owner()
+  protected readonly state = computed(() => this.owner() === this.currentOwner() && this.owner()
     ? this.view()
     : null);
   protected readonly report = computed(() => {
@@ -91,7 +93,7 @@ export class Analytics {
   constructor() {
     inject(DestroyRef).onDestroy(() => this.cancelRequest());
     effect(() => {
-      const session = this.auth.currentSession();
+      const session = this.currentOwner();
       untracked(() => {
         this.cancelRequest();
         this.owner.set(session);
@@ -153,7 +155,7 @@ export class Analytics {
   }
 
   private load(period: AnalyticsPeriod, timeZone: string, retry = false): void {
-    const session = this.auth.getRequestSession();
+    const session = this.requestOwner();
     if (!session || session !== this.owner()) return;
 
     const previous = this.requestedPeriod();
@@ -165,12 +167,12 @@ export class Analytics {
     this.view.set({ kind: 'loading' });
     this.request = this.api.get(period, timeZone).subscribe({
       next: report => {
-        if (version === this.requestVersion && session === this.auth.getRequestSession()) {
+        if (version === this.requestVersion && session === this.requestOwner()) {
           this.view.set({ kind: 'success', report });
         }
       },
       error: (error: unknown) => {
-        if (version !== this.requestVersion || session !== this.auth.getRequestSession()) return;
+        if (version !== this.requestVersion || session !== this.requestOwner()) return;
 
         if (error instanceof HttpErrorResponse && error.status === 401) {
           this.view.set({ kind: 'unauthorized' });
@@ -181,6 +183,14 @@ export class Analytics {
         }
       },
     });
+  }
+
+  private currentOwner(): object | null {
+    return this.demoWorkspace ? this.demoWorkspace.owner() : this.auth.currentSession();
+  }
+
+  private requestOwner(): object | null {
+    return this.demoWorkspace ? this.demoWorkspace.requestOwner() : this.auth.getRequestSession();
   }
 
   private cancelRequest(): void {

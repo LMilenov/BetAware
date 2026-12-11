@@ -1,9 +1,10 @@
+import { DEMO_WORKSPACE, WORKSPACE_INVESTMENTS, workspaceLink } from '../../workspace/workspace-data';
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EUR_CODE, EurAmountPipe } from '../../utils/eur-amount.pipe';
-import { InvestmentHorizons, InvestmentsService } from '../../services/investments';
+import { InvestmentHorizons } from '../../services/investments';
 
 const scenarioIcons = new Map([
   ['S&P 500', 'M3 19h18M5 16v-4m5 4V9m5 7v-5m5 5V5'],
@@ -21,8 +22,10 @@ import { UiIcon } from '../../components/ui-icon/ui-icon';
   styleUrl: './investments.css'
 })
 export class Investments implements OnInit {
+  protected readonly demoWorkspace = inject(DEMO_WORKSPACE, { optional: true });
+  protected readonly dashboardLink = workspaceLink(this.demoWorkspace);
   protected readonly currencyCode = EUR_CODE;
-  private readonly service = inject(InvestmentsService);
+  private readonly service = inject(WORKSPACE_INVESTMENTS);
   private readonly destroyRef = inject(DestroyRef);
   private readonly selectedYears = signal<ReadonlyMap<number, number>>(new Map());
 

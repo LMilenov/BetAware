@@ -1,7 +1,8 @@
+import { DEMO_WORKSPACE, WORKSPACE_ALTERNATIVES, workspaceLink } from '../../workspace/workspace-data';
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { AlternativesCatalogResponse, AlternativesService } from '../../services/alternatives';
+import { AlternativesCatalogResponse } from '../../services/alternatives';
 import { EurAmountPipe } from '../../utils/eur-amount.pipe';
 import { isAlternativeSavingsGoal, normalizeAlternativeLabel, resolveAlternativeIcon } from './alternative-icon';
 
@@ -16,8 +17,10 @@ type CatalogOrder = 'default' | 'price-asc' | 'price-desc';
   styleUrl: './alternatives.css'
 })
 export class Alternatives implements OnInit {
+  protected readonly demoWorkspace = inject(DEMO_WORKSPACE, { optional: true });
+  protected readonly dashboardLink = workspaceLink(this.demoWorkspace);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly alternatives = inject(AlternativesService);
+  private readonly alternatives = inject(WORKSPACE_ALTERNATIVES);
 
   protected readonly iconFor = resolveAlternativeIcon;
   protected readonly isSavingsGoal = isAlternativeSavingsGoal;
