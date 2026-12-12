@@ -12,6 +12,7 @@
       @if (invalidLink()) {
         <p class="error" role="alert">This link is missing or invalid. Open the link in your email or request a new one.</p>
       }
+      <app-demo-account-notice [continueHere]="true" />
       @if (mode !== 'reset-password' || !invalidLink()) {
         <form #linkForm="ngForm" (ngSubmit)="submit(linkForm)" [attr.aria-busy]="busy()">
           @if (mode === 'forgot-password' || invalidLink()) {
@@ -51,7 +52,7 @@
           @if (error()) {
             <p class="error" role="alert">{{ error() }}</p>
           }
-          <button type="submit" [disabled]="busy() || linkForm.invalid">
+          <button type="submit" [disabled]="!!demo.snapshot() || busy() || linkForm.invalid">
             {{ busy() ? 'Please wait…' : mode === 'forgot-password' ? 'Send reset link' :
               invalidLink() ? 'Send verification link' : mode === 'reset-password' ? 'Reset password' : 'Verify email' }}
           </button>

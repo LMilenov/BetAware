@@ -6,19 +6,22 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { Account, AccountLink } from '../../services/account';
 import { Auth } from '../../services/auth';
+import { DemoSession } from '../../demo/demo-session';
+import { DemoAccountNotice } from '../../demo/demo-account-notice';
 import { differentPassword, passwordFormError, passwordRequirements } from './account-password';
 
 type Mode = 'forgot-password' | 'reset-password' | 'verify-email';
 
 @Component({
   selector: 'app-account-link-page',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, DemoAccountNotice],
   templateUrl: './account-link-page.html',
   styleUrl: './account.css',
 })
 export class AccountLinkPage {
   private readonly account = inject(Account);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly demo = inject(DemoSession);
   protected readonly auth = inject(Auth);
   protected readonly mode: Mode = inject(ActivatedRoute).snapshot.data['mode'];
   protected readonly passwordRequirements = passwordRequirements;
@@ -68,7 +71,7 @@ export class AccountLinkPage {
   }
 
   protected submit(form: NgForm): void {
-    if (this.busy() || this.status() || form.invalid) return;
+    if (this.busy() || this.status() || form.invalid || this.demo.resume()) return;
     this.error.set('');
     const forgot = this.mode === 'forgot-password';
     const reset = this.mode === 'reset-password';

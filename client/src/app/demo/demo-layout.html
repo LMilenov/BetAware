@@ -1,0 +1,41 @@
+@if (session.snapshot()) {
+  <section class="demo-strip" aria-label="Demo Mode">
+    <div class="demo-intro">
+      <div>
+        <strong>Demo Mode</strong>
+        <p>You are exploring fictional sample data.</p>
+        <p role="status">{{ notice() }}</p>
+      </div>
+      <div class="demo-actions">
+        <button type="button" (click)="ask('reset')">Reset Demo</button>
+        <button type="button" (click)="ask('exit')">Exit Demo</button>
+        <button type="button" (click)="ask('login')">Sign In</button>
+        <button type="button" (click)="ask('registration')">Create Account</button>
+      </div>
+    </div>
+    @if (resetError()) {
+      <p role="alert">{{ resetError() }}</p>
+    }
+    <nav aria-label="Demo pages">
+      @for (page of pages; track page.path) {
+        <a [routerLink]="page.path" routerLinkActive="current"
+          [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">{{ page.label }}</a>
+      }
+    </nav>
+  </section>
+  @for (view of [outlet()]; track view.generation) {
+    <router-outlet></router-outlet>
+  }
+
+  @if (prompt(); as message) {
+    <dialog appModal class="app-modal demo-confirm" aria-labelledby="demo-confirm-title"
+      aria-describedby="demo-confirm-description" (cancel)="$event.preventDefault(); cancel()">
+      <h2 id="demo-confirm-title">{{ message.title }}</h2>
+      <p id="demo-confirm-description">{{ message.detail }}</p>
+      <div class="demo-actions">
+        <button type="button" (click)="cancel()" autofocus>Cancel</button>
+        <button type="button" (click)="confirm()">{{ message.confirm }}</button>
+      </div>
+    </dialog>
+  }
+}

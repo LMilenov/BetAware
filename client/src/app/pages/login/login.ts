@@ -1,21 +1,45 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Auth } from '../../services/auth';
 import { ToastService } from '../../services/toast';
+import { DemoAccountNotice } from '../../demo/demo-account-notice';
+import { DemoSession } from '../../demo/demo-session';
 
 import { UiIcon } from '../../components/ui-icon/ui-icon';
 
 @Component({
   selector: 'app-login',
-  imports: [UiIcon, FormsModule, RouterLink],
+  imports: [UiIcon, FormsModule, RouterLink, DemoAccountNotice],
   templateUrl: './login.html',
   styleUrl: './login.css'
 })
 export class Login {
   protected readonly auth = inject(Auth);
+  protected readonly demo = inject(DemoSession);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly toastService = inject(ToastService);
+
+  protected readonly demoInvitation = inject(ActivatedRoute).snapshot.queryParamMap.get('demo') === 'start';
+  protected readonly demoLoading = signal(false);
+  protected readonly demoError = signal('');
+
+  protected async startDemo(): Promise<void> {
+    if (this.loading() || this.demoLoading()) return;
+    this.demoLoading.set(true);
+    this.demoError.set('');
+    try {
+      const current = this.demo.start();
+      const opened = await this.router.navigateByUrl(current ? '/demo' : '/', { replaceUrl: true });
+      if (!opened && !this.destroyRef.destroyed) this.demoError.set('Unable to open the demo. Try again.');
+    } catch {
+      if (!this.destroyRef.destroyed) this.demoError.set('Unable to open the demo. Try again.');
+    } finally {
+      if (!this.destroyRef.destroyed) this.demoLoading.set(false);
+    }
+  }
 
   protected email = '';
   protected password = '';
@@ -24,6 +48,7 @@ export class Login {
   protected readonly error = signal('');
 
   protected onSubmit(): void {
+    if (this.loading() || this.demoLoading() || this.demo.resume()) return;
     this.error.set('');
 
     if (!this.email.trim() || !this.password) {
@@ -36,7 +61,7 @@ export class Login {
     this.auth.login({
       email: this.email.trim(),
       password: this.password
-    }).subscribe({
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.loading.set(false);
 

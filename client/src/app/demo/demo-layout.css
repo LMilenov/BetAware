@@ -1,0 +1,66 @@
+.demo-strip {
+  background: #101a20;
+  color: #e6eff3;
+  border-bottom: 1px solid #31434d;
+  padding: 0.75rem clamp(1rem, 3vw, 2rem);
+}
+
+.demo-intro, .demo-actions, nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.demo-intro {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.demo-strip strong { color: #6ee7b7; }
+
+.demo-strip p {
+  margin: 0.2rem 0;
+  color: #c0cdd4;
+  font-size: 0.875rem;
+}
+
+nav { margin-top: 0.6rem; }
+
+.demo-actions button, nav a {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  padding: 0.45rem 0.65rem;
+  text-decoration: none;
+}
+
+.demo-actions button {
+  border-color: #536871;
+  cursor: pointer;
+}
+
+nav a.current, nav a:hover, .demo-actions button:hover {
+  background: #1c3038;
+  color: #a7f3d0;
+}
+
+.demo-strip :focus-visible, .demo-confirm :focus-visible {
+  outline: 2px solid #a7f3d0;
+  outline-offset: 2px;
+}
+
+.demo-confirm {
+  background: #101a20;
+  border: 1px solid #536871;
+  border-radius: 0.75rem;
+  color: #e6eff3;
+  max-width: min(27rem, calc(100vw - 2rem));
+  padding: 1.25rem;
+}
+
+.demo-confirm::backdrop { background: rgb(0 0 0 / 72%); }
+.demo-confirm h2 { margin: 0 0 0.65rem; }
+.demo-confirm .demo-actions { justify-content: flex-end; }

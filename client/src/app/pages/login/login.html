@@ -14,6 +14,8 @@
       </p>
     </div>
 
+    <app-demo-account-notice />
+
     <form (ngSubmit)="onSubmit()" #loginForm="ngForm">
       <div class="form-group">
         <label for="email">Email address</label>
@@ -47,7 +49,7 @@
         <p class="error-message" role="alert">{{ error() }}</p>
       }
 
-      <button type="submit" [disabled]="loading() || !loginForm.valid">
+      <button type="submit" [disabled]="loading() || demoLoading() || !!demo.snapshot() || !loginForm.valid">
         @if (loading()) {
           Signing in...
         } @else {
@@ -60,5 +62,15 @@
       Don't have an account?
       <a routerLink="/register">Create an account</a>
     </p>
+    <section class="demo-entry" aria-label="Explore the interactive demo">
+      @if (demoInvitation || demo.transition() === 'invalid-storage') {
+        <p role="status">This demo is unavailable. You can start a new demo below.</p>
+      }
+      <button type="button" (click)="startDemo()" [disabled]="loading() || demoLoading()">
+        {{ demo.snapshot() ? 'Resume Interactive Demo' : 'Try Interactive Demo' }}
+      </button>
+      <p>No registration required. Explore BetAware with sample financial data.</p>
+      @if (demoError()) { <p class="error-message" role="alert">{{ demoError() }}</p> }
+    </section>
   </div>
 </div>

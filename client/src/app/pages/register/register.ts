@@ -1,19 +1,25 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { timer } from 'rxjs';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../services/auth';
 import { ToastService } from '../../services/toast';
+import { DemoAccountNotice } from '../../demo/demo-account-notice';
+import { DemoSession } from '../../demo/demo-session';
 
 import { UiIcon } from '../../components/ui-icon/ui-icon';
 
 @Component({
   selector: 'app-register',
-  imports: [UiIcon, FormsModule, RouterLink],
+  imports: [UiIcon, FormsModule, RouterLink, DemoAccountNotice],
   templateUrl: './register.html',
   styleUrl: './register.css'
 })
 export class Register {
   protected readonly auth = inject(Auth);
+  protected readonly demo = inject(DemoSession);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly toastService = inject(ToastService);
 
@@ -26,6 +32,7 @@ export class Register {
   protected readonly error = signal('');
 
   protected onSubmit(): void {
+    if (this.loading() || this.demo.resume()) return;
     this.error.set('');
 
     if (!this.displayName.trim() || !this.email.trim() || !this.password) {
@@ -49,18 +56,17 @@ export class Register {
       displayName: this.displayName.trim(),
       email: this.email.trim(),
       password: this.password
-    }).subscribe({
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
-        this.loading.set(false);
-
         this.toastService.success(
           'If registration succeeded, you can sign in. Check your email or open My Account to request a verification link.',
           'Registration submitted'
         );
 
-        setTimeout(() => {
+        timer(1200).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+          this.loading.set(false);
           void this.router.navigateByUrl('/login');
-        }, 1200);
+        });
       },
 
       error: (err) => {

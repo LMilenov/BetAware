@@ -14,6 +14,8 @@
       </p>
     </div>
 
+    <app-demo-account-notice />
+
     <form (ngSubmit)="onSubmit()" #registerForm="ngForm">
       <div class="form-group">
         <label for="displayName">Full name</label>
@@ -74,7 +76,7 @@
 
       <button
         type="submit"
-        [disabled]="loading() || !registerForm.valid"
+        [disabled]="loading() || !!demo.snapshot() || !registerForm.valid"
       >
         @if (loading()) {
           Creating account...
