@@ -329,6 +329,10 @@ h1 {
   font-size: 11px;
 }
 
+@media (768px <= width < 1024px) {
+  .scenario-badge { min-height: var(--mobile-touch-size); }
+}
+
 @media (max-width: 700px) {
   .topbar { padding: 0 20px; }
   .content { padding: 28px 18px; }

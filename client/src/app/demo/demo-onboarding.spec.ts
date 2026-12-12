@@ -267,9 +267,24 @@ describe('demo onboarding through production routes', () => {
     await refresh();
     expect(router.url).toBe('/forgot-password');
     expect(harness.routeNativeElement!.querySelector<HTMLButtonElement>('button[type=submit]')?.disabled).toBe(true);
-    button('Leave Demo').click();
+    const leave = button('Leave Demo');
+    leave.focus();
+    leave.click();
     await refresh();
-    expect(harness.routeNativeElement!.textContent).toContain('will not be transferred');
+    const dialog = harness.routeNativeElement!.querySelector<HTMLDialogElement>('.account-transition')!;
+    expect(dialog.open).toBe(true);
+    expect(document.activeElement).toBe(button('Cancel', dialog));
+    expect(dialog.querySelector('#' + dialog.getAttribute('aria-describedby'))?.textContent)
+      .toContain('will not be transferred');
+    const escape = new Event('cancel', { cancelable: true });
+    dialog.dispatchEvent(escape);
+    await refresh();
+    expect(escape.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(leave);
+    expect(session.snapshot()).not.toBeNull();
+
+    leave.click();
+    await refresh();
     button('Continue').click();
     await refresh();
     expect(router.url).toBe('/forgot-password');

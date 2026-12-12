@@ -17,8 +17,10 @@ import { demoStatus } from './demo-status';
             aria-describedby="account-transition-description" (cancel)="$event.preventDefault(); confirming.set(false)">
             <h2 id="account-transition-title">Leave Demo?</h2>
             <p id="account-transition-description">Your temporary demo edits will be discarded and will not be transferred.</p>
-            <button type="button" (click)="confirming.set(false)" autofocus>Cancel</button>
-            <button type="button" (click)="leave()">Continue</button>
+            <div class="account-transition-actions">
+              <button type="button" (click)="confirming.set(false)" autofocus>Cancel</button>
+              <button type="button" (click)="leave()">Continue</button>
+            </div>
           </dialog>
         }
       } @else {
@@ -32,7 +34,19 @@ import { demoStatus } from './demo-status';
   styles: [`
     p { color: #c0cdd4; font-size: .875rem; }
     a { color: #a7f3d0; }
+    button {
+      min-height: var(--mobile-touch-size);
+      padding: .5rem .875rem;
+      border: 1px solid #77909b;
+      border-radius: .5rem;
+      background: #101a20;
+      color: #e6eff3;
+      font: inherit;
+      cursor: pointer;
+    }
+    button:focus-visible { outline: 2px solid #a7f3d0; outline-offset: 2px; }
     .account-transition { background: #101a20; color: #e6eff3; border: 1px solid #536871; border-radius: .75rem; }
+    .account-transition-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
     .account-transition::backdrop { background: rgb(0 0 0 / 72%); }
   `],
 })

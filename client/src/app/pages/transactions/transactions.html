@@ -228,7 +228,7 @@
         <section class="panel">
             <div class="table-heading">
                 <div>
-                    <h2>
+                    <h2 id="transaction-table-title">
                         {{ selectedCategory() === 'All'
                         ? 'All transactions'
                         : 'Filtered transactions' }}
@@ -264,7 +264,7 @@
                 </button>
             </ng-template>
 
-            <div class="table-wrapper">
+            <div class="table-wrapper" role="region" aria-labelledby="transaction-table-title" tabindex="0">
                 <table>
                     <thead>
                         <tr>

@@ -89,6 +89,15 @@ describe('Transactions form', () => {
     http.verify();
   });
 
+  it('exposes the scrollable transaction table as a named keyboard destination', () => {
+    const region = page.querySelector<HTMLElement>('.table-wrapper')!;
+    expect(region.getAttribute('role')).toBe('region');
+    expect(region.tabIndex).toBe(0);
+    expect(page.querySelector('#' + region.getAttribute('aria-labelledby'))?.textContent?.trim())
+      .toBe('All transactions');
+    expect(region.querySelector('table')).not.toBeNull();
+  });
+
   it('identifies EUR in negative amounts, totals and the deletion confirmation', () => {
     expect(page.querySelector('tbody .amount-column')?.textContent).toContain('-25.00 EUR');
     expect(page.textContent).toContain('0.00 EUR');
