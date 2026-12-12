@@ -360,6 +360,7 @@ describe('Analytics routing', () => {
     await harness.navigateByUrl('/analytics');
     const req = http.expectOne(request => request.url === url);
     req.flush(response(req));
+    http.expectOne(`${environment.apiUrl}/account/profile`).flush({ displayName: "Synthetic profile", email: "", emailVerified: false });
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Analytics');
     expect(harness.routeNativeElement?.querySelector('.sidebar a[aria-current="page"]')?.textContent).toContain('Analytics');

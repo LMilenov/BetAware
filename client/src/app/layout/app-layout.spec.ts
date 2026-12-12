@@ -2,6 +2,8 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
+import { Account, AccountProfile } from '../services/account';
+import { EMPTY } from 'rxjs';
 import { Auth } from '../services/auth';
 import { stubNativeDialogs } from '../../testing/native-dialog';
 import { AppLayout } from './app-layout';
@@ -15,6 +17,7 @@ describe('AppLayout navigation', () => {
   let router: Router;
   let loggedIn: ReturnType<typeof signal<boolean>>;
   let media: EventTarget;
+  const profile = signal<AccountProfile | null>(null);
   let restoreDialogs: () => void;
 
   beforeEach(async () => {
@@ -22,13 +25,15 @@ describe('AppLayout navigation', () => {
     media = new EventTarget();
     vi.stubGlobal('matchMedia', () => media);
     loggedIn = signal(true);
+    profile.set(null);
     TestBed.configureTestingModule({
       imports: [AppLayout],
       providers: [
         provideRouter(['', 'analytics', 'transactions', 'alternatives', 'investments', 'account', 'login'].map(path => ({
           path, component: RoutedPage
         }))),
-        { provide: Auth, useValue: { isLoggedIn: loggedIn, logout: () => loggedIn.set(false) } }
+        { provide: Auth, useValue: { isLoggedIn: loggedIn, currentSession: loggedIn, logout: () => loggedIn.set(false) } },
+        { provide: Account, useValue: { currentProfile: profile, profile: () => EMPTY } }
       ]
     });
     router = TestBed.inject(Router);
@@ -59,7 +64,7 @@ describe('AppLayout navigation', () => {
     expect(opener().getAttribute('aria-label')).toBe('Open navigation');
     expect(opener().getAttribute('aria-expanded')).toBe('false');
     const labels = (selector: string) => [...root.querySelectorAll(selector)].map(e => e.textContent?.trim());
-    expect(labels('.sidebar nav a')).toEqual(['Dashboard', 'Analytics', 'Transactions', 'Alternatives', 'Investments', 'My Account']);
+    expect(labels('.sidebar nav a')).toEqual(['Dashboard', 'Transactions', 'Analytics', 'Alternatives', 'Investments']);
     expect(labels('.sidebar nav a')).toEqual(labels('.mobile-drawer nav a'));
     expect(root.querySelector('.sidebar nav a[aria-current="page"]')?.textContent).toContain('Dashboard');
   });
@@ -107,12 +112,31 @@ describe('AppLayout navigation', () => {
     fixture.detectChanges();
     expect(router.url).toBe('/');
     expect(dialog().open).toBe(false);
-    expect(document.activeElement).toBe(opener());
+    expect(document.activeElement?.textContent?.trim()).toBe('Routed page');
+  });
+
+  it('updates both Account links with the unabridged Unicode name and decorative initials', async () => {
+    const rows = [...root.querySelectorAll<HTMLAnchorElement>('.session-section a[href="/account"]')];
+    expect(rows).toHaveLength(2);
+    expect(root.querySelector('.sidebar nav a[href="/account"]')).toBeNull();
+    expect(rows.every(row => row.querySelector('.session-avatar svg'))).toBe(true);
+    const name = '  Александра ' + 'Димитрова'.repeat(7) + '  ';
+    profile.set({ displayName: name, email: 'synthetic@example.test', emailVerified: false });
+    fixture.detectChanges();
+    for (const row of rows) {
+      expect(row.querySelector('strong')?.textContent).toBe(name.trim());
+      expect(row.querySelector('.session-avatar')?.textContent?.trim()).toBe('АД');
+      expect(row.querySelector('.session-avatar')?.getAttribute('aria-hidden')).toBe('true');
+      expect(row.querySelector('small')?.textContent).toBe('My Account');
+    }
+    await router.navigateByUrl('/account');
+    fixture.detectChanges();
+    expect(rows.every(row => row.getAttribute('aria-current') === 'page')).toBe(true);
   });
 
   it('closes the drawer and routes to Login when the user logs out', async () => {
     open();
-    dialog().querySelector<HTMLButtonElement>('.drawer-logout')!.click();
+    dialog().querySelector<HTMLButtonElement>('[aria-label="Account"] button')!.click();
     fixture.detectChanges();
     await fixture.whenStable();
     expect(dialog().open).toBe(false);

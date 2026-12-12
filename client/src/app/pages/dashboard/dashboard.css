@@ -505,32 +505,6 @@ h1 {
   white-space: nowrap;
 }
 
-.logout-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 9px 12px;
-  border: 1px solid #303a44;
-  border-radius: 8px;
-  background: #151d24;
-  color: #cbd5df;
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  transition: border-color 0.2s, background 0.2s, color 0.2s;
-}
-
-.logout-button:hover {
-  border-color: #f87171;
-  background: rgb(248 113 113 / 8%);
-  color: #fca5a5;
-}
-
-.logout-button:focus-visible {
-  outline: 2px solid #4ade80;
-  outline-offset: 3px;
-}
 
 /* Losses by category */
 .category-panel {
@@ -724,9 +698,7 @@ h1 {
     display: none;
   }
 
-  .logout-button {
-    padding: 8px 10px;
-  }
+
 
   .monthly-chart {
     padding: 16px 12px 10px;

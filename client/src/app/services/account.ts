@@ -1,6 +1,6 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
-import { defer, tap } from 'rxjs';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Observable, defer, filter, finalize, map, shareReplay, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Auth, SKIP_BEARER_TOKEN } from './auth';
 
@@ -15,6 +15,8 @@ export interface AccountLink {
   token: string;
 }
 
+type ProfileSession = NonNullable<ReturnType<Auth['getRequestSession']>>;
+
 @Injectable({ providedIn: 'root' })
 export class Account {
   private readonly http = inject(HttpClient);
@@ -22,27 +24,47 @@ export class Account {
   private readonly url = `${environment.apiUrl}/account`;
 
   private readonly profileSnapshot = signal<{
-    session: NonNullable<ReturnType<Auth['getRequestSession']>>;
+    session: ProfileSession;
     profile: AccountProfile;
   } | null>(null);
+
+  private pendingProfile?: { session: ProfileSession; response: Observable<AccountProfile> };
 
   readonly currentProfile = computed(() => {
     const snapshot = this.profileSnapshot();
     return snapshot && snapshot.session === this.auth.currentSession() ? snapshot.profile : null;
   });
 
-  profile() {
+  constructor() {
+    effect(() => {
+      const session = this.auth.currentSession();
+      if (untracked(this.profileSnapshot)?.session !== session) this.profileSnapshot.set(null);
+    });
+  }
+
+  profile(): Observable<AccountProfile> {
     return defer(() => {
       const session = this.auth.getRequestSession();
+      if (!session) return this.http.get<AccountProfile>(`${this.url}/profile`);
+      if (this.pendingProfile?.session === session) return this.pendingProfile.response;
+
       const snapshot = this.profileSnapshot();
-      return this.http.get<AccountProfile>(`${this.url}/profile`).pipe(
-        tap(profile => {
+      const response = this.http.get<AccountProfile>(`${this.url}/profile`).pipe(
+        filter(() => this.auth.getRequestSession() === session),
+        map(profile => {
           // A read started before a successful update must not restore the old name.
-          if (session && this.auth.getRequestSession() === session && this.profileSnapshot() === snapshot) {
-            this.profileSnapshot.set({ session, profile });
-          }
+          const current = this.profileSnapshot();
+          if (current !== snapshot && current?.session === session) return current.profile;
+          this.profileSnapshot.set({ session, profile });
+          return profile;
         }),
+        finalize(() => {
+          if (this.pendingProfile?.response === response) this.pendingProfile = undefined;
+        }),
+        shareReplay({ bufferSize: 1, refCount: true }),
       );
+      this.pendingProfile = { session, response };
+      return response;
     });
   }
 
@@ -50,6 +72,7 @@ export class Account {
     return defer(() => {
       const session = this.auth.getRequestSession();
       return this.http.put<AccountProfile>(`${this.url}/profile`, { displayName }).pipe(
+        filter(() => this.auth.getRequestSession() === session),
         tap(profile => {
           if (session && this.auth.getRequestSession() === session) {
             this.profileSnapshot.set({ session, profile });

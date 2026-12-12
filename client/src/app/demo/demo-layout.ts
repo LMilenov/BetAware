@@ -1,5 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterOutlet } from '@angular/router';
+import { WorkspaceFrame } from '../layout/workspace-frame';
+import { UiIcon } from '../components/ui-icon/ui-icon';
 import { Modal } from '../components/modal/modal';
 import { ToastService } from '../services/toast';
 import { DemoError, DemoSession } from './demo-session';
@@ -16,22 +18,14 @@ const promptText = {
 
 @Component({
   selector: 'app-demo-layout',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, Modal],
+  imports: [WorkspaceFrame, UiIcon, RouterOutlet, Modal],
   templateUrl: './demo-layout.html',
-  styleUrl: './demo-layout.css',
+  styleUrls: ['./demo-layout.css', '../layout/session-navigation.css'],
 })
 export class DemoLayout {
   protected readonly session = inject(DemoSession);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
-
-  protected readonly pages = [
-    { label: 'Dashboard', path: '/demo' },
-    { label: 'Transactions', path: '/demo/transactions' },
-    { label: 'Analytics', path: '/demo/analytics' },
-    { label: 'Alternatives', path: '/demo/alternatives' },
-    { label: 'Investments', path: '/demo/investments' },
-  ] as const;
 
   protected readonly action = signal<DemoAction | null>(null);
   protected readonly prompt = computed(() => {
@@ -60,7 +54,8 @@ export class DemoLayout {
     });
   }
 
-  protected ask(action: DemoAction): void {
+  protected ask(action: DemoAction, frame: WorkspaceFrame): void {
+    frame.closeDrawer();
     this.resetError.set('');
     this.action.set(action);
   }

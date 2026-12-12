@@ -215,6 +215,9 @@ describe('Auth routing', () => {
     await harness.fixture.whenStable();
     expect(TestBed.inject(Router).url).toBe('/account/details');
     expect(auth.getToken()).toBe(newer);
+    for (const profile of http.match(`${environment.apiUrl}/account/profile`)) {
+      if (!profile.cancelled) profile.flush({ displayName: "Synthetic profile", email: "", emailVerified: false });
+    }
     http.verify();
   });
 
@@ -268,6 +271,9 @@ describe('Auth routing', () => {
       expect(localStorage.getItem(key)).toBeNull();
       expect(firstError).toHaveBeenCalledOnce();
       expect(secondError).toHaveBeenCalledOnce();
-      http.verify();
+      for (const profile of http.match(`${environment.apiUrl}/account/profile`)) {
+      if (!profile.cancelled) profile.flush({ displayName: "Synthetic profile", email: "", emailVerified: false });
+    }
+    http.verify();
     });
 });

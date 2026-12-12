@@ -77,7 +77,7 @@ describe('demo onboarding through production routes', () => {
   async function confirm(action: string, label: string) {
     button(action).click();
     await refresh();
-    const modal = harness.routeNativeElement!.querySelector('dialog')!;
+    const modal = harness.routeNativeElement!.querySelector<HTMLDialogElement>('.demo-confirm')!;
     expect(modal.open).toBe(true);
     expect(modal.querySelector('[autofocus]')?.textContent?.trim()).toBe('Cancel');
     button(label, modal).click();
@@ -126,10 +126,35 @@ describe('demo onboarding through production routes', () => {
     http.expectNone(() => true);
   });
 
+  it('groups mobile demo actions without exposing a profile or leaving a nested drawer open', async () => {
+    const engine = TestBed.inject(DemoSession);
+    const initial = engine.start()!;
+    const empty = engine.commit(initial, [], initial.nextId);
+    await open('/demo/transactions');
+    const page = harness.routeNativeElement!;
+    expect(page.querySelectorAll('section[aria-label="Demo Session"]')).toHaveLength(2);
+    expect(page.querySelector('section[aria-label="Account"], a[href="/account"]')).toBeNull();
+    const opener = page.querySelector<HTMLButtonElement>('[aria-label="Open navigation"]')!;
+    opener.focus();
+    opener.click();
+    await refresh();
+    const drawer = page.querySelector<HTMLDialogElement>('#mobile-navigation')!;
+    expect(drawer.open).toBe(true);
+    button('Reset Demo', drawer).click();
+    await refresh();
+    const confirmation = page.querySelector<HTMLDialogElement>('.demo-confirm')!;
+    expect(drawer.open).toBe(false);
+    expect(confirmation.open).toBe(true);
+    expect(document.activeElement?.textContent?.trim()).toBe('Cancel');
+    button('Cancel', confirmation).click();
+    await refresh();
+    expect(document.activeElement).toBe(opener);
+    expect(session.snapshot()).toBe(empty);
+    http.expectNone(() => true);
+  });
+
   it('restores a valid snapshot at a requested page and rejects corrupted storage', async () => {
-    // Bootstrap a fixture with the public Login page, then restore through a fresh root injector.
-    await open('/login');
-    await enter();
+    TestBed.inject(DemoSession).start();
     const saved = sessionStorage.getItem(DEMO_STORAGE_KEY);
     expect(saved).toBeTruthy();
     TestBed.resetTestingModule();
@@ -160,7 +185,7 @@ describe('demo onboarding through production routes', () => {
     const changed = session.commit(original, [], original.nextId);
     button('Reset Demo').click();
     await refresh();
-    const dialog = harness.routeNativeElement!.querySelector('dialog')!;
+    const dialog = harness.routeNativeElement!.querySelector<HTMLDialogElement>('.demo-confirm')!;
     const cancel = button('Cancel', dialog);
     expect(cancel.hasAttribute('autofocus')).toBe(true);
     cancel.click();
@@ -254,8 +279,8 @@ describe('demo onboarding through production routes', () => {
 
   it('preserves previous data on write-blocked reset and reports unconfirmed cleanup on Exit', async () => {
     const storage = TestBed.inject(DemoStorage);
-    await open('/login');
-    await enter();
+    TestBed.inject(DemoSession).start();
+    await open('/demo/analytics');
     const saved = session.snapshot();
     vi.spyOn(storage, 'save').mockReturnValue('cleanup-unconfirmed');
     await confirm('Reset Demo', 'Reset demo');
@@ -272,15 +297,15 @@ describe('demo onboarding through production routes', () => {
 
   it('describes memory-only writes and keeps the snapshot usable', async () => {
     vi.spyOn(TestBed.inject(DemoStorage), 'save').mockReturnValue('memory-only');
-    await open('/login');
-    await enter();
+    TestBed.inject(DemoSession).start();
+    await open('/demo/analytics');
     expect(harness.routeNativeElement!.textContent).toContain('Refreshing this page may reset the demo.');
     expect(session.snapshot()?.transactions).toHaveLength(53);
   });
 
   it('switches an active demo to the real Dashboard when Auth receives a cross-tab login', async () => {
-    await open('/login');
-    await enter();
+    TestBed.inject(DemoSession).start();
+    await open('/demo/analytics');
     const saved = session.snapshot()!;
     const token = jwt(Math.floor(Date.now() / 1000) + 3600);
     replaceAuth(token);

@@ -1,8 +1,9 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, NgForm } from '@angular/forms';
 import { Observable, finalize } from 'rxjs';
 import { Account, AccountProfile } from '../../services/account';
+import { Auth } from '../../services/auth';
 import { ToastService } from '../../services/toast';
 import { differentPassword, passwordFormError, passwordRequirements } from './account-password';
 
@@ -19,7 +20,7 @@ export class MyAccount {
   private readonly destroyRef = inject(DestroyRef);
   private readonly toast = inject(ToastService);
 
-  protected readonly profile = signal<AccountProfile | null>(null);
+  protected readonly profile = this.account.currentProfile;
   protected readonly active = signal<Operation | null>(null);
   protected readonly result = signal<{ operation: Operation; error: boolean; message: string } | null>(null);
   protected readonly showPasswords = signal(false);
@@ -30,6 +31,19 @@ export class MyAccount {
   protected confirmation = '';
 
   constructor() {
+    const auth = inject(Auth);
+    let session = auth.currentSession();
+    effect(() => {
+      const current = auth.currentSession();
+      if (current === session) return;
+      session = current;
+      this.currentPassword = this.newPassword = this.confirmation = '';
+      this.showPasswords.set(false);
+      this.result.set(null);
+    });
+    effect(() => {
+      this.displayName = this.profile()?.displayName ?? '';
+    });
     this.load();
   }
 
@@ -74,7 +88,6 @@ export class MyAccount {
   }
 
   private setProfile(profile: AccountProfile): void {
-    this.profile.set(profile);
     this.displayName = profile.displayName;
   }
 

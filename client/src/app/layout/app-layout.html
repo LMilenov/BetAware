@@ -1,65 +1,22 @@
-<ng-template #brand>
-  <a class="brand" routerLink="/" aria-label="BetAware home" (click)="closeDrawer()">
-    <span class="brand-icon" aria-hidden="true">B</span>
-    <span>Bet<span class="brand-accent">Aware</span></span>
-  </a>
-</ng-template>
+<app-workspace-frame #frame [footer]="account">
+  <router-outlet />
+</app-workspace-frame>
 
-<ng-template #navigation>
-  <nav class="navigation" aria-label="Main navigation">
-    @for (item of items; track item.path) {
-      <a class="nav-item" [routerLink]="item.path" routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: item.path === '/' }" ariaCurrentWhenActive="page"
-        (click)="closeDrawer()">
-        <app-ui-icon [name]="item.icon" />
-        {{ item.label }}
-      </a>
-    }
-  </nav>
-</ng-template>
-
-<div class="app-shell">
-  <aside class="sidebar">
-    <ng-container [ngTemplateOutlet]="brand" />
-    <div class="nav-label">WORKSPACE</div>
-    <ng-container [ngTemplateOutlet]="navigation" />
-
-    <div class="sidebar-bottom">
-      <div class="status-indicator"></div>
-      <div>
-        <strong>BetAware</strong>
-        <small>Build better habits</small>
-      </div>
-    </div>
-  </aside>
-
-  <div class="layout-main">
-    <header class="mobile-header">
-      <button type="button" class="icon-button" aria-label="Open navigation"
-        aria-controls="mobile-navigation" [attr.aria-expanded]="drawerOpen()" (click)="openDrawer()">
-        <app-ui-icon name="menu" />
-      </button>
-      <a class="mobile-brand" routerLink="/" aria-label="BetAware home">Bet<span class="brand-accent">Aware</span></a>
-      <span class="mobile-page">{{ currentPage() }}</span>
-    </header>
-    <router-outlet />
-  </div>
-</div>
-
-<dialog #drawer class="mobile-drawer" id="mobile-navigation" aria-label="Navigation"
-  (cancel)="$event.preventDefault(); closeDrawer()" (click)="$event.target === drawer ? closeDrawer() : undefined">
-  <div class="drawer-content">
-    <div class="drawer-header">
-      <ng-container [ngTemplateOutlet]="brand" />
-      <button type="button" class="icon-button" aria-label="Close navigation" autofocus (click)="closeDrawer()">
-        <app-ui-icon name="close" />
-      </button>
-    </div>
-
-    <ng-container [ngTemplateOutlet]="navigation" />
-
-    <button type="button" class="nav-item drawer-logout" (click)="logout()">
-      <app-ui-icon name="logout" /> Logout
+<ng-template #account>
+  <section class="session-section" aria-label="Account">
+    <p class="session-label" aria-hidden="true">Account</p>
+    <a class="session-row" routerLink="/account" routerLinkActive="active" ariaCurrentWhenActive="page"
+      (click)="frame.selectRoute($event, '/account')">
+      <span class="session-avatar" aria-hidden="true">
+        @if (initials()) { {{ initials() }} } @else { <app-ui-icon name="account" /> }
+      </span>
+      <span class="session-identity">
+        <strong>{{ displayName() }}</strong>
+        <small>My Account</small>
+      </span>
+    </a>
+    <button type="button" class="session-row" (click)="logout(frame)">
+      <app-ui-icon name="logout" /> Sign Out
     </button>
-  </div>
-</dialog>
+  </section>
+</ng-template>

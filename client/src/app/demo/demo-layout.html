@@ -1,31 +1,39 @@
 @if (session.snapshot()) {
-  <section class="demo-strip" aria-label="Demo Mode">
-    <div class="demo-intro">
-      <div>
-        <strong>Demo Mode</strong>
-        <p>You are exploring fictional sample data.</p>
-        <p role="status">{{ notice() }}</p>
-      </div>
-      <div class="demo-actions">
-        <button type="button" (click)="ask('reset')">Reset Demo</button>
-        <button type="button" (click)="ask('exit')">Exit Demo</button>
-        <button type="button" (click)="ask('login')">Sign In</button>
-        <button type="button" (click)="ask('registration')">Create Account</button>
-      </div>
-    </div>
-    @if (resetError()) {
-      <p role="alert">{{ resetError() }}</p>
-    }
-    <nav aria-label="Demo pages">
-      @for (page of pages; track page.path) {
-        <a [routerLink]="page.path" routerLinkActive="current"
-          [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">{{ page.label }}</a>
+  <app-workspace-frame #frame [demo]="true" [footer]="demoSession">
+    <section class="demo-strip" aria-label="Demo Mode">
+      <strong>Demo Mode</strong>
+      <p>You are exploring fictional sample data.</p>
+      <p role="status">{{ notice() }}</p>
+      @if (resetError()) {
+        <p role="alert">{{ resetError() }}</p>
       }
-    </nav>
-  </section>
-  @for (view of [outlet()]; track view.generation) {
-    <router-outlet></router-outlet>
-  }
+    </section>
+    @for (view of [outlet()]; track view.generation) {
+      <router-outlet></router-outlet>
+    }
+  </app-workspace-frame>
+
+  <ng-template #demoSession>
+    <section class="session-section" aria-label="Demo Session">
+      <p class="session-label" aria-hidden="true">Demo Session</p>
+      <div class="session-row">
+        <span class="session-avatar" aria-hidden="true">DU</span>
+        <span class="session-identity"><strong>Demo User</strong><small>Sample data</small></span>
+      </div>
+      <button type="button" class="session-row" (click)="ask('reset', frame)">
+        <app-ui-icon name="refresh" /> Reset Demo
+      </button>
+      <button type="button" class="session-row" (click)="ask('exit', frame)">
+        <app-ui-icon name="logout" /> Exit Demo
+      </button>
+      <button type="button" class="session-row" (click)="ask('registration', frame)">
+        <app-ui-icon name="plus" /> Create Account
+      </button>
+      <button type="button" class="session-row" (click)="ask('login', frame)">
+        <app-ui-icon name="account" /> Sign In
+      </button>
+    </section>
+  </ng-template>
 
   @if (prompt(); as message) {
     <dialog appModal class="app-modal demo-confirm" aria-labelledby="demo-confirm-title"

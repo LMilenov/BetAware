@@ -17,7 +17,6 @@ import {
 } from '../../services/dashboard';
 import { Auth } from '../../services/auth';
 import { Account } from '../../services/account';
-import { ToastService } from '../../services/toast';
 import { formatCalendarDate, isSupportedCalendarDate, localCalendarDate } from '../../utils/calendar-date';
 import { EUR_CODE, EurAmountPipe } from '../../utils/eur-amount.pipe';
 import { Subscription } from 'rxjs';
@@ -40,7 +39,6 @@ export class Dashboard implements OnInit, OnDestroy {
 
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
-  private readonly toastService = inject(ToastService);
 
   private readonly account = this.demoWorkspace ? null : inject(Account);
 
@@ -58,18 +56,6 @@ export class Dashboard implements OnInit, OnDestroy {
       const request = untracked(() => account.profile().subscribe({ error: () => {} }));
       onCleanup(() => request.unsubscribe());
     });
-  }
-
-  protected logout(): void {
-    if (this.demoWorkspace) return;
-    this.auth.logout();
-
-    this.toastService.info(
-      'You have successfully signed out of your account.',
-      'Logged out'
-    );
-
-    void this.router.navigateByUrl('/login');
   }
 
   protected openAddTransaction(): void {
