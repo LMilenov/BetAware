@@ -658,4 +658,18 @@ Phase B passed 174/174 Backend and 300/300 Angular (474/474 combined), with zero
 
 The local acceptance startup blocker was an isolated PostgreSQL instance left running after the API and both clients stopped. The launcher refused to start a second instance. After a normal stop of that isolated database, the same database and synthetic account were restored and browser checks passed. The original login failure remains unexplained. Recovery changed only the temporary local environment.
 
-The deployed Render runtime remains unverified. Hosted CI must confirm the SDK and successful jobs for an approved later release revision. A separate stable-version security hotfix is an owner decision if deployed evidence shows exposure. No hosted CI, production configuration or deployment took place in Phase B. Stage 8 has not started. The physical iPhone Chrome real-account HTTPS acceptance gate remains mandatory.
+At Stage 7 closeout the deployed Render runtime and hosted CI were pending verification. Stage 7 Phase B was local. The subsequent deployment evidence and closure of the deferred real-account physical iPhone acceptance gate are recorded under Stage 8 below.
+
+### v1.6 Stage 8 — Production deployment and acceptance
+
+**Stages 1–8 are complete.** The Stage 8 candidate `c3bb66ba1b1bc50c299735580240680a2facdf36` was published by fast-forward and is Live on both Render services. API deployment `dep-dcf6ikh5efls73ecbmsg` used Auto-Deploy. Angular deployment `dep-dcf6n840916s73a2targ` was performed manually by the owner after a temporary mixed-version interval. Both services retain After CI Checks Pass. The recurring Angular Auto-Deploy issue remains unresolved.
+
+Exact-SHA hosted CI passed 174/174 Backend and 300/300 Angular tests, 474/474 combined, and 78/78 in each of four timezone runs. Expanded local Stage 7 coverage remains 214/214 per zone. The public Angular build matched 31/31 artifacts by SHA-256. API health, anonymous authorization, CORS, enforcing CSP and the expected security headers passed. Production Demo browser checks showed zero observed API requests and no CSP violations in the tested flows. Render build evidence ties the API to patched .NET and ASP.NET Core 10.0.16 and Identity EF Core 10.0.16. Direct inspection of loaded production assemblies remains unconfirmed.
+
+On December 14, 2026 the owner confirmed the exact post-deployment Neon target, expected schema, five migrations and one encrypted key row with zero plaintext, unencrypted, revocation or unexpected rows. No new migration was required. The owner verified Neon and Mailjet stayed within free quotas. The latest evidence records $0.00 in additional infrastructure charges.
+
+The owner accepted **10/10 Desktop** and **10/10 physical iPhone Chrome** production checks, including the deferred real-account mobile check. Production acceptance is **20/20**, local acceptance is **63/63** and cumulative acceptance is **83/83**. [Stage 8 production deployment and acceptance record](docs/v1.6-production-deployment.md)
+
+### v1.6 Stage 9 — Official release
+
+**Phase A prepared locally.** Stages 1–8 remain complete and production acceptance is recorded above. v1.5.0 remains the latest official release. Publishing the final documentation commit, creating and publishing the annotated v1.6.0 tag, and publishing the GitHub Release await separate owner approval. [Release documentation and proposed English release notes](docs/v1.6-release.md)

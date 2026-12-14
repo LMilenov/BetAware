@@ -2,7 +2,9 @@
 
 BetAware is a full-stack gambling awareness application. It helps people record wins and losses, understand their financial activity over time, and compare recorded losses with everyday expenses and hypothetical investment outcomes.
 
-[Live application](https://betaware-client.onrender.com) · [GitHub Releases](https://github.com/LMilenov/BetAware/releases) · [Screenshot gallery](docs/screenshots.md) · [Run locally](docs/local-development.md)
+[Try Interactive Demo](https://betaware-client.onrender.com) · [GitHub Releases](https://github.com/LMilenov/BetAware/releases) · [Screenshot gallery](docs/screenshots.md) · [Run locally](docs/local-development.md)
+
+**Try it without an account.** Open BetAware and select **Try Interactive Demo** on the Login screen. The demo starts with 53 fictional transactions, and changes stay in your browser session.
 
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
 ![Angular 21](https://img.shields.io/badge/Angular-21-DD0031)
@@ -32,9 +34,15 @@ Screenshots use synthetic data in the actual v1.3 application. See [all nine des
 | Alternatives | Compare recorded losses with 24 illustrative EUR examples across eight categories. Search, filter by category or affordability, and sort by price. |
 | Investments | Explore eight independent scenarios with selectable 1-, 5-, 10-, 25- and 50-year horizons. Each card updates independently. |
 
+## Interactive Demo and navigation
+
+- Add, edit and delete fictional transactions and see Dashboard, Analytics, Alternatives and Investments update. Refresh restores a usable browser-session snapshot, Reset restores the original sample data, and Exit ends the demo.
+- Demo CRUD and reporting run locally. Real accounts keep their own authenticated records, with My Account and Sign Out grouped separately from Workspace links.
+- Display-name changes update the profile and avatar immediately in the tested flows. Desktop and mobile navigation include improved focus handling, responsive controls and keyboard access. The owner verified selected VoiceOver flows on a physical iPhone in Chrome. [Production deployment and acceptance](docs/v1.6-production-deployment.md)
+
 ## Advanced Analytics
 
-Advanced Analytics is available in production. The v1.5.0 GitHub release is being prepared. [Release preparation and verification](docs/v1.5-analytics-release.md)
+Advanced Analytics is available in production. It was introduced in the [v1.5.0 release](https://github.com/LMilenov/BetAware/releases/tag/v1.5.0). [Engineering and verification](docs/v1.5-analytics-release.md)
 
 - Review recorded wins and losses, net result, transaction count, largest recorded loss and average monthly net loss.
 - Choose the last 3, 6, 12 or 24 months, or apply a custom calendar date range. Period Comparison shows the preceding dates and changes in recorded totals.
@@ -42,7 +50,7 @@ Advanced Analytics is available in production. The v1.5.0 GitHub release is bein
 - Smart Insights are deterministic rules applied to the report already loaded by the application. The rules describe recorded activity and flag incomplete or unusable data.
 - The report adapts to desktop and mobile layouts, with native date inputs and scrolling contained within charts and data tables.
 
-## v1.4 account management and security
+## Account management and security
 
 The live application includes My Account, display name synchronization, email verification, password recovery, and password changes that revoke older sessions. Mailjet handles transactional mail. Production acceptance verified that a pending verification link survived a Backend restart and that reusing the consumed link was rejected. [Engineering](docs/v1.4-account-management-engineering.md) · [Security](docs/v1.4-account-management-security.md) · [Release record](docs/v1.4-account-management-release.md)
 
@@ -50,12 +58,12 @@ The live application includes My Account, display name synchronization, email ve
 
 - **Backend** — C#, ASP.NET Core Web API on .NET 10, ASP.NET Core Identity, JWT bearer authentication, EF Core 10 and Npgsql.
 - **Frontend** — Angular 21.2.25, TypeScript 5.9.3 and RxJS 7.8.2, with responsive layouts and native form controls. Frontend tooling uses Node.js 24.23.0 and Bun 1.4.5.
-- **Data and delivery** — PostgreSQL 17, Docker, GitHub Actions, Render static-site and API hosting, and Neon PostgreSQL.
+- **Data and delivery** — PostgreSQL 17, Docker, GitHub Actions, Render static-site and API hosting, Neon PostgreSQL and Mailjet for transactional email.
 - **Tests** — xUnit for Backend tests, including integration tests with isolated PostgreSQL, and Vitest for Angular.
 
 ## Architecture
 
-### Application requests
+### Authenticated requests and Interactive Demo
 
 ```mermaid
 flowchart TD
@@ -63,12 +71,16 @@ flowchart TD
     Frontend["Angular client"]
     Api["ASP.NET Core REST controllers"]
     Identity["Identity, JWT and authorization"]
+    Demo["Demo reports and fictional records"]
+    Storage["Browser sessionStorage"]
     Services["Transaction and reporting logic"]
     Data["EF Core and Npgsql"]
     Postgres["Neon PostgreSQL"]
 
     Browser --> Frontend
-    Frontend -->|"HTTPS JSON and bearer token"| Identity
+    Frontend -->|"Authenticated HTTPS requests"| Identity
+    Frontend -->|"Interactive Demo"| Demo
+    Demo --> Storage
     Identity -->|"Authorized requests"| Api
     Api -->|"User-scoped requests"| Services
     Identity --> Data
@@ -104,15 +116,15 @@ Render builds the Angular and Docker services from the repository. The frontend 
 
 ## Testing and quality
 
-| v1.5 evidence on the accepted production revision | Result |
+| v1.6 evidence for the accepted production revision | Result |
 | --- | ---: |
-| Hosted Backend and Angular test suites | **174/174** and **200/200** |
-| Hosted and expanded local timezone suites | **77/77** hosted and **106/106** expanded locally per zone |
+| Hosted Backend and Angular test suites | **174/174** and **300/300**, **474/474** combined |
+| Timezone suites | **78/78** hosted and **214/214** expanded locally per zone |
 | Full and production Bun audits | **0 findings** in each accepted hosted audit |
-| Public Angular artifacts | **23/23** matched by SHA-256 |
-| Owner-confirmed production acceptance | **10/10** desktop and **8/8** physical iPhone Chrome |
+| Public Angular artifacts | **31/31** matched by SHA-256 |
+| Owner-confirmed acceptance | **63/63** local, **20/20** production, **83/83** cumulative |
 
-The two timezone suites cover UTC, Europe/Sofia, America/New_York and Asia/Tokyo. The expanded local suite also runs the Analytics chart and insights specs. All executed suites cited above reported zero failures and skips. [Hosted CI](https://github.com/LMilenov/BetAware/actions/runs/48508573183) · [Final production evidence](docs/v1.5-analytics-release.md#verification-and-production-acceptance)
+The two timezone suites cover UTC, Europe/Sofia, America/New_York and Asia/Tokyo. Production acceptance includes 10/10 desktop and 10/10 physical iPhone Chrome checks. [Hosted CI](https://github.com/LMilenov/BetAware/actions/runs/49094318417) · [Production evidence](docs/v1.6-production-deployment.md)
 
 <details>
 <summary>Historical v1.3 verification</summary>
@@ -177,16 +189,21 @@ GitHub Actions builds and tests the Backend with isolated PostgreSQL and builds 
 | [v1.2.0 — Mobile Experience](https://github.com/LMilenov/BetAware/releases/tag/v1.2.0) | Mobile navigation, responsive cards and native date controls. |
 | [v1.3.0 — Alternatives Expansion](https://github.com/LMilenov/BetAware/releases/tag/v1.3.0) | Expanded catalog, client-side search, filters and sorting. |
 | [v1.4.0 — Account Management & Security](https://github.com/LMilenov/BetAware/releases/tag/v1.4.0) | Account management, transactional email and encrypted key persistence. |
+| [v1.5.0 — Advanced Analytics](https://github.com/LMilenov/BetAware/releases/tag/v1.5.0) | Analytics reports, charts, exact data tables and deterministic Smart Insights. |
+
+The v1.6 application is Live. Official v1.6.0 publication is pending. [v1.6 release record](docs/v1.6-release.md)
 
 ## Known limitations
 
 - Multi-page Transactions pagination passed locally and remains unverified in production. Device and accessibility verification is limited to the documented test scope.
+- Demo edits are scoped to browser-session storage. Memory-only operation can lose edits on refresh and blocked writes preserve the earlier accepted snapshot.
 - Browser tokens use localStorage, so script execution on the frontend origin is a security boundary. Production proxy partitioning remains an open verification item.
 - Very large transaction histories can be sensitive to the database query plan. The single-year Analytics chart can leave extra horizontal space. The deployment can experience cold starts. Angular Auto-Deploy has required a manual fallback on some releases. [Operational limitations](docs/production-runbook.md) · [Release evidence](docs/v1.3-alternatives-release.md#final-production-acceptance)
 
 ## Documentation
 
-- [v1.5 release preparation](docs/v1.5-analytics-release.md) · [Analytics API](docs/v1.5-analytics-backend.md) · [Angular Analytics](docs/v1.5-analytics-frontend.md)
+- [v1.6 release documentation](docs/v1.6-release.md) · [Production acceptance](docs/v1.6-production-deployment.md) · [Demo architecture](docs/v1.6-demo-session-engine.md)
+- [v1.5 release record](docs/v1.5-analytics-release.md) · [Analytics API](docs/v1.5-analytics-backend.md) · [Angular Analytics](docs/v1.5-analytics-frontend.md)
 - [Local development and tests](docs/local-development.md) · [Screenshot gallery](docs/screenshots.md) · [Architecture](docs/architecture.md)
 - [v1.3 engineering review](docs/v1.3-alternatives-engineering.md) · [Alternatives catalog](docs/v1.3-alternatives-catalog.md) · [v1.3 release record](docs/v1.3-alternatives-release.md)
 - [Investment engineering](docs/v1.1-investment-engineering.md) · [Mobile verification matrix](docs/v1.2-mobile-test-matrix.md) · [Performance engineering](docs/stage-5-engineering.md)
