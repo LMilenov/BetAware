@@ -30,6 +30,8 @@ public static class AccountRateLimiting
                 CreatePartition(context, () => CreateOptions(20, TimeSpan.FromMinutes(10), 10)));
             options.AddPolicy(PasswordChangePolicy, context =>
                 CreatePartition(context, () => CreateOptions(10, TimeSpan.FromMinutes(10), 10)));
+            FinancialRateLimiting.AddPolicies(options);
+
             options.OnRejected = async (context, cancellationToken) =>
             {
                 var response = context.HttpContext.Response;
@@ -127,7 +129,7 @@ public static class AccountRateLimiting
         return RateLimitPartition.GetSlidingWindowLimiter(address?.ToString() ?? "unknown", _ => createOptions());
     }
 
-    private static SlidingWindowRateLimiterOptions CreateOptions(int permitLimit, TimeSpan window, int segments) =>
+    internal static SlidingWindowRateLimiterOptions CreateOptions(int permitLimit, TimeSpan window, int segments) =>
         new()
         {
             PermitLimit = permitLimit,

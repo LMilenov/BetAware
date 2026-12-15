@@ -17,7 +17,7 @@ namespace API.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.4")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -146,6 +146,125 @@ namespace API.Migrations
                         .HasDatabaseName("UserNameIndex");
 
                     b.ToTable("AspNetUsers", (string)null);
+                });
+
+            modelBuilder.Entity("API.Entities.FinancialGoals.FinancialGoal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("TargetAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<DateOnly?>("TargetDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "RequestId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FinancialGoals_UserId_RequestId");
+
+                    b.ToTable("FinancialGoals", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_FinancialGoals_Amount", " \"TargetAmount\" BETWEEN 0.01 AND 1000000.00 ");
+
+                            t.HasCheckConstraint("CK_FinancialGoals_Category", " \"Category\" IN ('Vehicle', 'Home', 'EmergencyFund', 'Travel', 'Education', 'Technology', 'Other') ");
+
+                            t.HasCheckConstraint("CK_FinancialGoals_Date", " \"TargetDate\" BETWEEN DATE '2000-01-01' AND DATE '2100-12-31' ");
+
+                            t.HasCheckConstraint("CK_FinancialGoals_Ids", " \"Id\" <> '00000000-0000-0000-0000-000000000000' AND \"RequestId\" <> '00000000-0000-0000-0000-000000000000' ");
+
+                            t.HasCheckConstraint("CK_FinancialGoals_Name", "length(\"Name\") > 0 AND\n\"Name\" = btrim(\"Name\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\0085\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000')");
+
+                            t.HasCheckConstraint("CK_FinancialGoals_Timestamps", "isfinite(\"CreatedAtUtc\") AND\n(\"UpdatedAtUtc\" IS NULL OR (isfinite(\"UpdatedAtUtc\") AND \"UpdatedAtUtc\" >= \"CreatedAtUtc\"))");
+
+                            t.HasCheckConstraint("CK_FinancialGoals_Version", " \"Version\" >= 1 ");
+                        });
+                });
+
+            modelBuilder.Entity("API.Entities.FinancialGoals.GoalContribution", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<DateOnly?>("ContributionDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset?>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("GoalId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GoalId", "RequestId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_GoalContributions_GoalId_RequestId");
+
+                    b.HasIndex("GoalId", "ContributionDate", "Id")
+                        .IsDescending(false, true, true)
+                        .HasDatabaseName("IX_GoalContributions_ActiveHistory")
+                        .HasFilter(" \"DeletedAtUtc\" IS NULL ");
+
+                    b.ToTable("GoalContributions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_GoalContributions_Ids", " \"Id\" <> '00000000-0000-0000-0000-000000000000' AND \"RequestId\" <> '00000000-0000-0000-0000-000000000000' ");
+
+                            t.HasCheckConstraint("CK_GoalContributions_State", "(\"DeletedAtUtc\" IS NULL AND \"Amount\" IS NOT NULL AND \"Amount\" BETWEEN 0.01 AND 100000.00\n AND \"ContributionDate\" IS NOT NULL AND \"ContributionDate\" BETWEEN DATE '2000-01-01' AND DATE '2100-12-31'\n AND \"CreatedAtUtc\" IS NOT NULL AND isfinite(\"CreatedAtUtc\")\n AND (\"UpdatedAtUtc\" IS NULL OR (isfinite(\"UpdatedAtUtc\") AND \"UpdatedAtUtc\" >= \"CreatedAtUtc\")))\nOR\n(\"DeletedAtUtc\" IS NOT NULL AND isfinite(\"DeletedAtUtc\") AND \"Amount\" IS NULL\n AND \"ContributionDate\" IS NULL AND \"Note\" IS NULL AND \"CreatedAtUtc\" IS NULL AND \"UpdatedAtUtc\" IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("API.Entities.GamblingTransaction", b =>
@@ -357,6 +476,26 @@ namespace API.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("API.Entities.FinancialGoals.FinancialGoal", b =>
+                {
+                    b.HasOne("API.Entities.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("API.Entities.FinancialGoals.GoalContribution", b =>
+                {
+                    b.HasOne("API.Entities.FinancialGoals.FinancialGoal", "Goal")
+                        .WithMany("Contributions")
+                        .HasForeignKey("GoalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Goal");
+                });
+
             modelBuilder.Entity("API.Entities.GamblingTransaction", b =>
                 {
                     b.HasOne("API.Entities.AppUser", "User")
@@ -422,6 +561,11 @@ namespace API.Migrations
             modelBuilder.Entity("API.Entities.AppUser", b =>
                 {
                     b.Navigation("Transactions");
+                });
+
+            modelBuilder.Entity("API.Entities.FinancialGoals.FinancialGoal", b =>
+                {
+                    b.Navigation("Contributions");
                 });
 #pragma warning restore 612, 618
         }

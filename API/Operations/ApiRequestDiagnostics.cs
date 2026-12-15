@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using API.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API.Operations;
@@ -60,9 +61,14 @@ internal sealed class ApiRequestDiagnostics(
         }
         finally
         {
-            logger.LogInformation("HTTP {Method} {Route} returned {StatusCode} in {ElapsedMs:F1} ms, trace {TraceId}.",
-                SafeMethod(context.Request.Method), Route(context), loggedStatus ?? context.Response.StatusCode,
-                Stopwatch.GetElapsedTime(started).TotalMilliseconds, traceId);
+            var status = loggedStatus ?? context.Response.StatusCode;
+            // Financial rejections can occur at arbitrary volume. Keep them out of per-request logs.
+            if (status != StatusCodes.Status429TooManyRequests || !FinancialRateLimiting.AppliesTo(context))
+            {
+                logger.LogInformation("HTTP {Method} {Route} returned {StatusCode} in {ElapsedMs:F1} ms, trace {TraceId}.",
+                    SafeMethod(context.Request.Method), Route(context), status,
+                    Stopwatch.GetElapsedTime(started).TotalMilliseconds, traceId);
+            }
         }
     }
 

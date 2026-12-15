@@ -142,6 +142,8 @@ internal partial class Program
         builder.Services.AddScoped<ITokenService>(services => new TokenService(
             services.GetRequiredService<UserManager<AppUser>>(), issuerSigningKey, issuer, audience, jwtLifetime));
         builder.Services.AddScoped<IDashboardService, DashboardService>();
+        builder.Services.AddScoped<FinancialGoalsService>();
+        builder.Services.AddScoped<WhatIfHistoricalBaselineService>();
         builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
         builder.Services.AddScoped<IAlternativesService, AlternativesService>();
         builder.Services.AddScoped<IInvestmentsService, InvestmentsService>();
@@ -215,10 +217,12 @@ internal partial class Program
             await next(context);
         });
         app.UseCors("AngularClient");
-        app.UseRateLimiter();
+        // Existing account rules are evaluated before authentication. Financial rules require a validated owner.
+        app.UseWhen(context => !FinancialRateLimiting.AppliesTo(context), branch => branch.UseRateLimiter());
 
         app.UseAuthentication();
         app.UseAuthorization();
+        app.UseWhen(FinancialRateLimiting.AppliesTo, branch => branch.UseRateLimiter());
 
         app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false })
             .AllowAnonymous();
