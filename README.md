@@ -30,9 +30,19 @@ Screenshots use synthetic data in the actual v1.3 application. See [all nine des
 | Area | What users can do |
 | --- | --- |
 | Dashboard | Review wins, losses, net result, win rate, monthly activity and category breakdowns for the same selected period. |
+| Financial Goals | Set EUR targets, record and correct contributions, review progress and open What If with the goal’s remaining amount. |
+| What If Simulator | Compare up to three hypothetical reductions using a manual budget or a historical baseline, with exact monthly values and optional goal estimates. |
 | Transactions | Create, edit and delete personal records. Filter by category and calendar dates, and navigate results with cursor pagination. |
 | Alternatives | Compare recorded losses with 24 illustrative EUR examples across eight categories. Search, filter by category or affordability, and sort by price. |
 | Investments | Explore eight independent scenarios with selectable 1-, 5-, 10-, 25- and 50-year horizons. Each card updates independently. |
+
+## Financial Goals and What If
+
+Track manually recorded contributions toward a goal and see progress from the Dashboard. Goal summaries are independent of the Dashboard transaction period. Open **Model this goal** to carry the remaining amount into What If.
+
+What If can use the average monthly net loss from the previous 12 completed calendar months or a manually entered baseline. View a projection chart and exact EUR values, then compare scenarios. Simulations stay on the page and do not record contributions. Projections are illustrative.
+
+Both features are available in Interactive Demo with fictional data and browser-session storage. [v1.7 release record](docs/v1.7-release.md)
 
 ## Interactive Demo and navigation
 
@@ -116,6 +126,19 @@ Render builds the Angular and Docker services from the repository. The frontend 
 
 ## Testing and quality
 
+| v1.7 evidence for accepted production Revision B | Result |
+| --- | ---: |
+| Backend and Angular regression suites | **232/232** and **460/460**, **692** unique repository tests |
+| Expanded local timezone coverage | **357/357** in each of UTC, Europe/Sofia, America/New_York and Asia/Tokyo |
+| Hosted CI and Bun audits | Both jobs passed, with **0 findings** in the full and production audits |
+| Public Angular artifacts | **37/37** exact path and SHA-256 matches |
+| Owner-confirmed production acceptance | **25/25** across Revisions A and B |
+
+The physical iPhone and VoiceOver waiver for v1.7 remains in effect. [Hosted CI](https://github.com/LMilenov/BetAware/actions/runs/50000683623) · [Verification and limitations](docs/v1.7-release.md)
+
+<details>
+<summary>Historical v1.6 verification</summary>
+
 | v1.6 evidence for the accepted production revision | Result |
 | --- | ---: |
 | Hosted Backend and Angular test suites | **174/174** and **300/300**, **474/474** combined |
@@ -125,6 +148,8 @@ Render builds the Angular and Docker services from the repository. The frontend 
 | Owner-confirmed acceptance | **63/63** local, **20/20** production, **83/83** cumulative |
 
 The two timezone suites cover UTC, Europe/Sofia, America/New_York and Asia/Tokyo. Production acceptance includes 10/10 desktop and 10/10 physical iPhone Chrome checks. [Hosted CI](https://github.com/LMilenov/BetAware/actions/runs/49094318417) · [Production evidence](docs/v1.6-production-deployment.md)
+
+</details>
 
 <details>
 <summary>Historical v1.3 verification</summary>
@@ -190,8 +215,9 @@ GitHub Actions builds and tests the Backend with isolated PostgreSQL and builds 
 | [v1.3.0 — Alternatives Expansion](https://github.com/LMilenov/BetAware/releases/tag/v1.3.0) | Expanded catalog, client-side search, filters and sorting. |
 | [v1.4.0 — Account Management & Security](https://github.com/LMilenov/BetAware/releases/tag/v1.4.0) | Account management, transactional email and encrypted key persistence. |
 | [v1.5.0 — Advanced Analytics](https://github.com/LMilenov/BetAware/releases/tag/v1.5.0) | Analytics reports, charts, exact data tables and deterministic Smart Insights. |
+| [v1.6.0 — Interactive Demo & Navigation Improvements](https://github.com/LMilenov/BetAware/releases/tag/v1.6.0) | Local fictional workspace and responsive navigation improvements. |
 
-The v1.6 application is Live. Official v1.6.0 publication is pending. [v1.6 release record](docs/v1.6-release.md)
+The accepted v1.7 application is live. Official v1.7.0 tag and GitHub Release publication are pending. [Release record](docs/v1.7-release.md)
 
 ## Known limitations
 
@@ -202,6 +228,7 @@ The v1.6 application is Live. Official v1.6.0 publication is pending. [v1.6 rele
 
 ## Documentation
 
+- [v1.7 release record and proposed release notes](docs/v1.7-release.md) · [Production deployment](docs/v1.7-production-deployment.md) · [Testing and security review](docs/v1.7-testing-security-review.md)
 - [v1.6 release documentation](docs/v1.6-release.md) · [Production acceptance](docs/v1.6-production-deployment.md) · [Demo architecture](docs/v1.6-demo-session-engine.md)
 - [v1.5 release record](docs/v1.5-analytics-release.md) · [Analytics API](docs/v1.5-analytics-backend.md) · [Angular Analytics](docs/v1.5-analytics-frontend.md)
 - [Local development and tests](docs/local-development.md) · [Screenshot gallery](docs/screenshots.md) · [Architecture](docs/architecture.md)
