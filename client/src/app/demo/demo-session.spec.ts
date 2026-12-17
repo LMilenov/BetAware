@@ -1,3 +1,4 @@
+import { seedDemoGoals } from './demo-goal-seed';
 import { DOCUMENT } from '@angular/common';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -44,7 +45,7 @@ describe('Demo session and storage', () => {
         { provide: Auth, useValue: { currentSession: real, getRequestSession: real } },
       ],
     });
-    return TestBed.inject(DemoSession);
+    return preparedSession();
   }
 
   function store(snapshot: DemoSnapshot) {
@@ -255,3 +256,9 @@ describe('Demo session and storage', () => {
     expect(tab.snapshot.has(DEMO_STORAGE_KEY)).toBe(false);
   });
 });
+
+function preparedSession() {
+  const session = TestBed.inject(DemoSession);
+  session.prepareGoals(seedDemoGoals);
+  return session;
+}

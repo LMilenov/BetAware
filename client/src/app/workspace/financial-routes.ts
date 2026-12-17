@@ -6,4 +6,6 @@ export const financialRoutes: Routes = [
   { path: 'transactions', loadComponent: () => import('../pages/transactions/transactions').then(m => m.Transactions) },
   { path: 'alternatives', loadComponent: () => import('../pages/alternatives/alternatives').then(m => m.Alternatives) },
   { path: 'investments', loadComponent: () => import('../pages/investments/investments').then(m => m.Investments) },
+  { path: 'financial-goals', title: 'Financial Goals', loadComponent: () => import('../pages/financial-goals/financial-goals').then(m => m.FinancialGoalsPage) },
+  { path: 'what-if', title: 'What If', loadComponent: () => import('../pages/what-if/what-if').then(m => m.WhatIfPage) },
 ];

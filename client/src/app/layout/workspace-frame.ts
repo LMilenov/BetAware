@@ -10,6 +10,8 @@ const links: readonly { label: string; path: string; icon: UiIconName }[] = [
   { label: 'Analytics', path: '/analytics', icon: 'balance' },
   { label: 'Alternatives', path: '/alternatives', icon: 'alternatives' },
   { label: 'Investments', path: '/investments', icon: 'investments' },
+  { label: 'Financial Goals', path: '/financial-goals', icon: 'balance' },
+  { label: 'What If', path: '/what-if', icon: 'investments' },
 ];
 
 @Component({
@@ -88,6 +90,7 @@ export class WorkspaceFrame {
       if (!heading) return;
       heading.tabIndex = -1;
       heading.focus();
+      if (heading.hasAttribute('data-reveal-on-focus')) heading.scrollIntoView?.({ block: 'nearest' });
     }, { injector: this.injector });
   }
 }

@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { provideRouter, RouterLink } from '@angular/router';
+import { provideRouter, Router, RouterLink } from '@angular/router';
 import { vi } from 'vitest';
 import { environment } from '../../../environments/environment';
 import { Account } from '../../services/account';
@@ -84,6 +84,7 @@ describe('Dashboard', () => {
   afterEach(() => {
     localStorage.removeItem(tokenKey);
     vi.useRealTimers();
+    http.match(req => req.url.endsWith('/financial-goals/dashboard-summary'));
     http.verify();
   });
 
@@ -118,6 +119,7 @@ describe('Dashboard', () => {
   it('loads the persisted name after restoration, clears it on logout and loads it after login again', () => {
     expectPeriod('2025-03-01').flush(data());
     fixture.destroy();
+    http.match(req => req.url.endsWith('/financial-goals/dashboard-summary'));
     http.verify();
     TestBed.resetTestingModule();
     localStorage.setItem(tokenKey, token());
@@ -329,4 +331,52 @@ describe('Dashboard', () => {
     expect(page.textContent).toContain('Your recorded gambling activity');
     expect(page.textContent).not.toContain('UI PREVIEW');
   });
+
+  it('reports a rate-limited goal summary without retrying it or hiding transaction statistics', () => {
+    expectPeriod('2025-03-01').flush(data({ totalTransactions: 4 }));
+    signIn();
+    http.expectOne(profileUrl).flush(originalProfile);
+    http.expectOne(r => r.url.endsWith('/financial-goals/dashboard-summary'))
+      .flush(null, { status: 429, statusText: 'Too Many Requests' });
+    fixture.detectChanges();
+    expect(page.querySelector('app-dashboard-goals [role="alert"]')?.textContent).toContain('Please try again shortly');
+    expect(page.textContent).toContain('Financial overview');
+    selectPeriod(6);
+    expectPeriod('2025-09-01').flush(data());
+    http.expectNone(r => r.url.endsWith('/financial-goals/dashboard-summary'));
+  });
+
+  it('keeps the goal summary independent of transaction filters and retries its own errors', () => {
+    expectPeriod('2025-03-01').flush(data({ totalTransactions: 4 }));
+    signIn();
+    http.expectOne(profileUrl).flush(originalProfile);
+    const summary = () => http.expectOne(r => r.url.endsWith('/financial-goals/dashboard-summary'));
+    summary().flush({}, { status: 503, statusText: 'Unavailable' });
+    fixture.detectChanges();
+    expect(page.textContent).toContain('Financial Goals are temporarily unavailable');
+    expect(page.textContent).toContain('Financial overview');
+    selectPeriod(6);
+    expectPeriod('2025-09-01').flush(data());
+    http.expectNone(r => r.url.endsWith('/financial-goals/dashboard-summary'));
+    [...page.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Retry goals')!.click();
+    summary().flush({ activeCount: 2, overdueCount: 1, completedCount: 3, featuredGoal: {
+      id: 'travel', name: 'Travel plan', savedAmount: '80.00', targetAmount: '100.00',
+      remainingAmount: '20.00', progressPercent: '80.00',
+    } });
+    fixture.detectChanges();
+    expect(page.textContent).toContain('Incomplete: 2 · Overdue: 1 · Completed: 3');
+    expect(page.textContent).toContain('Travel plan');
+    expect(page.textContent).toContain('Remaining: 20.00 EUR');
+    const action = page.querySelector<HTMLButtonElement>('app-dashboard-goals button.primary-action')!;
+    expect(action.textContent?.trim()).toBe('Model this goal');
+    expect(action.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    const model = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    action.click();
+    expect(model).toHaveBeenCalledWith('/what-if', {
+      info: { whatIfGoal: 'travel', owner: TestBed.inject(Auth).currentSession() },
+    });
+    model.mockRestore();
+    http.expectNone(apiUrl);
+  });
+
 });

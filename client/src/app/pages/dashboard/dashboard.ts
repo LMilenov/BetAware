@@ -1,3 +1,4 @@
+import { DashboardGoals } from './dashboard-goals';
 import { DEMO_WORKSPACE, WORKSPACE_DASHBOARD, workspaceLink } from '../../workspace/workspace-data';
 
 import { DecimalPipe } from '@angular/common';
@@ -25,7 +26,7 @@ import { UiIcon, transactionCategoryIcon } from '../../components/ui-icon/ui-ico
 
 @Component({
   selector: 'app-dashboard',
-  imports: [UiIcon, DecimalPipe, EurAmountPipe, RouterLink],
+  imports: [DashboardGoals, UiIcon, DecimalPipe, EurAmountPipe, RouterLink],
   templateUrl: './dashboard.html',
   styleUrls: ['./dashboard.css', '../date-range-controls.css']
 })

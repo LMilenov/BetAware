@@ -1,0 +1,10 @@
+fieldset { border: 0; padding: 0; margin: 0; min-inline-size: 0; display: grid; gap: 5px; }
+label { font-weight: 600; color: #dce5eb; }
+input, select, textarea { box-sizing: border-box; width: 100%; min-width: 0; color: #e7eef4; background: #0c1116;
+  border: 1px solid #64748b; border-radius: 8px; padding: 9px 10px; min-height: 44px; font: inherit; color-scheme: dark; scroll-margin-block: 12px; }
+textarea { resize: vertical; }
+[aria-invalid="true"] { border-color: #fca5a5; }
+.field-error { color: #fca5a5; min-height: .65rem; font-size: .86rem; margin-bottom: 4px; }
+.save { font: inherit; font-weight: 650; color: #092116; background: #4ade80; border: 0; border-radius: 8px;
+  min-height: 44px; padding: 8px 14px; justify-self: start; cursor: pointer; }
+fieldset:disabled .save { opacity: .6; cursor: not-allowed; }

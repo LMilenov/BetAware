@@ -1,3 +1,4 @@
+import { seedDemoGoals } from './demo-goal-seed';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,7 +25,7 @@ describe('Demo transaction provider', () => {
     TestBed.configureTestingModule({
       providers: [{ provide: Auth, useValue: { currentSession: real, getRequestSession: real } }],
     });
-    session = TestBed.inject(DemoSession);
+    session = preparedSession();
     provider = TestBed.inject(DemoTransactions);
     session.start();
   });
@@ -165,3 +166,9 @@ describe('Demo transaction provider', () => {
     expect(rejected).toBe(true);
   });
 });
+
+function preparedSession() {
+  const session = TestBed.inject(DemoSession);
+  session.prepareGoals(seedDemoGoals);
+  return session;
+}

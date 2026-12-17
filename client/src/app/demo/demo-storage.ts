@@ -1,6 +1,7 @@
+import type { DemoGoalData } from './demo-goal-model';
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
-import { DemoSnapshot, MAX_DEMO_BYTES, byteLength, validSnapshot } from './demo-model';
+import { DemoSnapshot, MAX_DEMO_BYTES, byteLength, validSnapshot, validLegacySnapshot } from './demo-model';
 
 export const DEMO_STORAGE_KEY = 'betaware:demo:v1';
 export const DEMO_INVALID_KEY = 'betaware:demo:v1:invalid';
@@ -8,14 +9,14 @@ export type DemoPersistence = 'persistent' | 'memory-only' | 'cleanup-unconfirme
 
 type RestoreResult =
   | { kind: 'restored'; snapshot: DemoSnapshot }
-  | { kind: 'missing' }
+  | { kind: 'missing' | 'upgrade-blocked' }
   | { kind: 'invalid' | 'unavailable'; persistence: DemoPersistence };
 
 @Injectable({ providedIn: 'root' })
 export class DemoStorage {
   private readonly document = inject(DOCUMENT);
 
-  restore(): RestoreResult {
+  restore(seed?: (anchor: string) => DemoGoalData): RestoreResult {
     let raw: string | null;
     try {
       const storage = this.storage();
@@ -33,6 +34,20 @@ export class DemoStorage {
       try {
         const snapshot: unknown = JSON.parse(raw);
         if (validSnapshot(snapshot)) return { kind: 'restored', snapshot };
+        if (validLegacySnapshot(snapshot)) {
+          if (!seed) return { kind: 'upgrade-blocked' };
+          try {
+            const upgraded = { ...snapshot, ...seed(snapshot.anchor), schemaVersion: 2, version: snapshot.version + 1 };
+            const serialized = JSON.stringify(upgraded);
+            if (byteLength(serialized) <= MAX_DEMO_BYTES && validSnapshot(upgraded)) {
+              this.storage().setItem(DEMO_STORAGE_KEY, serialized);
+              return { kind: 'restored', snapshot: upgraded };
+            }
+          } catch {
+            // A failed upgrade must preserve the previous checkpoint and allow retry.
+          }
+          return { kind: 'upgrade-blocked' };
+        }
       } catch {
         // Invalid JSON follows the same cleanup path as an invalid schema.
       }

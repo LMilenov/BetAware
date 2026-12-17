@@ -1,6 +1,7 @@
+import { DemoGoalData, validDemoGoals } from './demo-goal-model';
 import { isSupportedCalendarDate } from '../utils/calendar-date';
 
-export const DEMO_SCHEMA_VERSION = 1;
+export const DEMO_SCHEMA_VERSION = 2;
 export const DEMO_DATASET_VERSION = 1;
 export const MAX_DEMO_RECORDS = 500;
 export const MAX_DEMO_BYTES = 512 * 1024;
@@ -21,7 +22,7 @@ export interface DemoTransaction {
   readonly updatedAt: string | null;
 }
 
-export interface DemoSnapshot {
+export interface DemoSnapshot extends DemoGoalData {
   readonly schemaVersion: typeof DEMO_SCHEMA_VERSION;
   readonly datasetVersion: typeof DEMO_DATASET_VERSION;
   readonly sessionId: string;
@@ -30,6 +31,8 @@ export interface DemoSnapshot {
   readonly nextId: number;
   readonly transactions: readonly DemoTransaction[];
 }
+
+export type LegacyDemoSnapshot = Omit<DemoSnapshot, keyof DemoGoalData | 'schemaVersion'> & { schemaVersion: 1 };
 
 export type DemoCheckpoint = Pick<DemoSnapshot, 'sessionId' | 'version'>;
 
@@ -100,14 +103,22 @@ function validRecord(value: unknown, formats: Map<string, Intl.DateTimeFormat>):
 }
 
 export function validSnapshot(value: unknown): value is DemoSnapshot {
-  if (!exactKeys(value, [
-    'schemaVersion', 'datasetVersion', 'sessionId', 'anchor', 'version', 'nextId', 'transactions',
-  ])) return false;
+  return validState(value, DEMO_SCHEMA_VERSION);
+}
+
+export function validLegacySnapshot(value: unknown): value is LegacyDemoSnapshot {
+  return validState(value, 1);
+}
+
+function validState(value: unknown, version: 1 | 2): boolean {
+  const keys = ['schemaVersion', 'datasetVersion', 'sessionId', 'anchor', 'version', 'nextId', 'transactions'];
+  if (version === 2) keys.push('goals', 'goalContributions');
+  if (!exactKeys(value, keys)) return false;
 
   const records = value['transactions'];
   const nextId = value['nextId'];
   const anchor = value['anchor'];
-  if (value['schemaVersion'] !== DEMO_SCHEMA_VERSION || value['datasetVersion'] !== DEMO_DATASET_VERSION ||
+  if (value['schemaVersion'] !== version || value['datasetVersion'] !== DEMO_DATASET_VERSION ||
       typeof value['sessionId'] !== 'string' || !/^[0-9a-f]{32}$/.test(value['sessionId']) ||
       !isDay(anchor) || anchor < '0003-01-01' ||
       anchor > new Date(Date.now() + 14 * 3_600_000).toISOString().slice(0, 10) ||
@@ -122,7 +133,7 @@ export function validSnapshot(value: unknown): value is DemoSnapshot {
         (record.id < FIRST_LOCAL_ID && !isSeedId(record.id))) return false;
     ids.add(record.id);
   }
-  return true;
+  return version === 1 || validDemoGoals(value);
 }
 
 const seedMonthSizes = [4, 2, 0, 3] as const;
@@ -138,7 +149,9 @@ function isSeedId(id: number): boolean {
 }
 
 export function freezeSnapshot(snapshot: DemoSnapshot): DemoSnapshot {
-  for (const record of snapshot.transactions) Object.freeze(record);
-  Object.freeze(snapshot.transactions);
+  for (const rows of [snapshot.transactions, snapshot.goals, snapshot.goalContributions]) {
+    for (const record of rows) Object.freeze(record);
+    Object.freeze(rows);
+  }
   return Object.freeze(snapshot);
 }

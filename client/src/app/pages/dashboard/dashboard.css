@@ -1,5 +1,6 @@
 :host {
   display: block;
+  --dashboard-topbar-height: 70px;
   min-height: 100vh;
   color: #e7eaf0;
 }
@@ -13,7 +14,7 @@
   top: 0;
   z-index: 5;
   display: flex;
-  min-height: 70px;
+  min-height: var(--dashboard-topbar-height);
   align-items: center;
   justify-content: space-between;
   padding: 0 38px;
@@ -94,6 +95,7 @@ p {
 }
 
 h1 {
+  scroll-margin-block-start: calc(var(--dashboard-topbar-height) + 8px);
   margin-bottom: 9px;
   color: #f5f7fa;
   font-size: clamp(28px, 3vw, 35px);
@@ -751,6 +753,7 @@ h1 {
 
 @media (max-width: 767.98px) {
   .topbar { display: none; }
+  .page-heading h1 { scroll-margin-block-start: calc(70px + env(safe-area-inset-top)); }
   .page-content { padding: 20px var(--mobile-gutter) 28px; }
   .page-heading { flex-wrap: wrap; margin-bottom: 18px; gap: 12px; }
   .period-button { min-height: var(--mobile-touch-size); }

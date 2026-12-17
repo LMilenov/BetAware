@@ -1,3 +1,4 @@
+import { seedDemoGoals } from './demo-goal-seed';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -34,7 +35,7 @@ describe('demo workspace providers', () => {
       providers: [provideRouter([]), provideHttpClient(withInterceptors([demoNetworkGuard, authInterceptor])),
         provideHttpClientTesting(), ...provideDemoWorkspace('/isolated-demo')],
     });
-    TestBed.inject(DemoSession).start();
+    preparedSession().start();
   });
 
   afterEach(() => {
@@ -83,7 +84,7 @@ describe('demo workspace providers', () => {
   });
 
   it('discards unsent operations after a mutation, reset, exit or real-session priority', async () => {
-    const session = TestBed.inject(DemoSession);
+    const session = preparedSession();
     const dashboard = TestBed.inject(WORKSPACE_DASHBOARD);
     const transactions = TestBed.inject(WORKSPACE_TRANSACTIONS);
     const oldRead = dashboard.getDashboard();
@@ -114,7 +115,7 @@ describe('demo workspace providers', () => {
   });
 
   it('rejects validation and blocked storage writes without changing the prior snapshot', async () => {
-    const session = TestBed.inject(DemoSession);
+    const session = preparedSession();
     const before = session.snapshot();
     const transactions = TestBed.inject(WORKSPACE_TRANSACTIONS);
     await expect(firstValueFrom(transactions.createTransaction({ ...write, amount: .001 })))
@@ -130,3 +131,9 @@ describe('demo workspace providers', () => {
     }
   });
 });
+
+function preparedSession() {
+  const session = TestBed.inject(DemoSession);
+  session.prepareGoals(seedDemoGoals);
+  return session;
+}

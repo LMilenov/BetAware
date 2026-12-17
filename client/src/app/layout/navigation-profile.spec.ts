@@ -63,6 +63,7 @@ describe('authenticated workspace profile navigation', () => {
       for (const request of http.match(req => req.url === `${base}/Dashboard`)) {
         request.flush(null, {status: 503, statusText: 'Synthetic'});
       }
+      http.match(req => req.url.endsWith('/financial-goals/dashboard-summary'));
       http.verify();
     } finally {
       TestBed.resetTestingModule();

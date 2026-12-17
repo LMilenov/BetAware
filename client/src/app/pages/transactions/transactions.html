@@ -16,7 +16,7 @@
                     Keep track of your recorded wins and losses.
                 </p>
             </div>
-            <button type="button" class="add-button" (click)="openForm()">
+            <button type="button" class="add-button primary-action" (click)="openForm()">
                 <app-ui-icon name="plus" /> Add transaction
             </button>
             <div class="total-badge">
@@ -193,7 +193,7 @@
                         <button type="button" class="refresh-button" (click)="cancelForm()" [disabled]="saving()">
                             Cancel
                         </button>
-                        <button type="submit" class="add-button" [disabled]="saving()">
+                        <button type="submit" class="add-button primary-action" [disabled]="saving()">
                             @if (saving()) {
                             Saving...
                             } @else {

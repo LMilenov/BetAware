@@ -57,7 +57,7 @@ The live application includes My Account, display name synchronization, email ve
 ## Technology stack
 
 - **Backend** — C#, ASP.NET Core Web API on .NET 10, ASP.NET Core Identity, JWT bearer authentication, EF Core 10 and Npgsql.
-- **Frontend** — Angular 21.2.25, TypeScript 5.9.3 and RxJS 7.8.2, with responsive layouts and native form controls. Frontend tooling uses Node.js 24.23.0 and Bun 1.4.5.
+- **Frontend** — Angular 21.2.25, TypeScript 5.9.3 and RxJS 7.8.2, with responsive layouts and native form controls. Frontend tooling uses Node.js 24.24.0 and Bun 1.4.5.
 - **Data and delivery** — PostgreSQL 17, Docker, GitHub Actions, Render static-site and API hosting, Neon PostgreSQL and Mailjet for transactional email.
 - **Tests** — xUnit for Backend tests, including integration tests with isolated PostgreSQL, and Vitest for Angular.
 
@@ -144,7 +144,7 @@ Production builds, local end-to-end testing and both exact-release CI jobs passe
 
 ## Local development
 
-Use the **.NET 10 SDK**, **Node.js 24.23.0**, **Bun 1.4.5** and **PostgreSQL 17**. The [local development guide](docs/local-development.md) covers local secrets, existing EF migrations, optional synthetic catalogs, full test commands, production builds and Docker.
+Use the **.NET 10 SDK**, **Node.js 24.24.0**, **Bun 1.4.5** and **PostgreSQL 17**. The [local development guide](docs/local-development.md) covers local secrets, existing EF migrations, optional synthetic catalogs, full test commands, production builds and Docker.
 
 Once configured for a dedicated local database:
 

@@ -145,24 +145,6 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.015); }
   font-size: 11px;
 }
 
-.add-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 11px 15px;
-  border: 1px solid #22c55e;
-  border-radius: 9px;
-  background: #22c55e;
-  color: #07110a;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.2s, transform 0.2s;
-}
-.add-button:hover:not(:disabled) { background: #4ade80; transform: translateY(-1px); }
-.add-button:disabled { opacity: 0.5; cursor: not-allowed; }
 .actions-cell { display: flex; align-items: center; gap: 8px; }
 .edit-button,
 .delete-button {
@@ -252,7 +234,7 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.015); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .add-button, .edit-button, .delete-button, .cancel-button, .confirm-delete-button, .filter-chip { transition: none; }
+  .edit-button, .delete-button, .cancel-button, .confirm-delete-button, .filter-chip { transition: none; }
   .modal-backdrop, .delete-modal, .transaction-modal { animation: none; }
 }
 .transaction-cards { display: none; }

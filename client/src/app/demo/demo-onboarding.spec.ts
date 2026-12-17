@@ -1,3 +1,4 @@
+import { seedDemoGoals } from './demo-goal-seed';
 import { DOCUMENT } from '@angular/common';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -52,7 +53,7 @@ describe('demo onboarding through production routes', () => {
 
   async function open(path: string) {
     harness = await RouterTestingHarness.create(path);
-    session = TestBed.inject(DemoSession);
+    session = preparedSession();
     await refresh();
   }
 
@@ -127,7 +128,7 @@ describe('demo onboarding through production routes', () => {
   });
 
   it('groups mobile demo actions without exposing a profile or leaving a nested drawer open', async () => {
-    const engine = TestBed.inject(DemoSession);
+    const engine = preparedSession();
     const initial = engine.start()!;
     const empty = engine.commit(initial, [], initial.nextId);
     await open('/demo/transactions');
@@ -154,7 +155,7 @@ describe('demo onboarding through production routes', () => {
   });
 
   it('restores a valid snapshot at a requested page and rejects corrupted storage', async () => {
-    TestBed.inject(DemoSession).start();
+    preparedSession().start();
     const saved = sessionStorage.getItem(DEMO_STORAGE_KEY);
     expect(saved).toBeTruthy();
     TestBed.resetTestingModule();
@@ -206,7 +207,7 @@ describe('demo onboarding through production routes', () => {
     ['Sign In', 'Continue to sign in', '/login', 'login'],
     ['Create Account', 'Continue to registration', '/register', 'registration'],
   ])('invalidates the snapshot before %s and denies history entry', async (action, label, url, transition) => {
-    TestBed.inject(DemoSession).start();
+    preparedSession().start();
     await open('/demo/analytics');
     const saved = session.snapshot()!;
     await confirm(action, label);
@@ -294,7 +295,7 @@ describe('demo onboarding through production routes', () => {
 
   it('preserves previous data on write-blocked reset and reports unconfirmed cleanup on Exit', async () => {
     const storage = TestBed.inject(DemoStorage);
-    TestBed.inject(DemoSession).start();
+    preparedSession().start();
     await open('/demo/analytics');
     const saved = session.snapshot();
     vi.spyOn(storage, 'save').mockReturnValue('cleanup-unconfirmed');
@@ -312,14 +313,14 @@ describe('demo onboarding through production routes', () => {
 
   it('describes memory-only writes and keeps the snapshot usable', async () => {
     vi.spyOn(TestBed.inject(DemoStorage), 'save').mockReturnValue('memory-only');
-    TestBed.inject(DemoSession).start();
+    preparedSession().start();
     await open('/demo/analytics');
     expect(harness.routeNativeElement!.textContent).toContain('Refreshing this page may reset the demo.');
     expect(session.snapshot()?.transactions).toHaveLength(53);
   });
 
   it('switches an active demo to the real Dashboard when Auth receives a cross-tab login', async () => {
-    TestBed.inject(DemoSession).start();
+    preparedSession().start();
     await open('/demo/analytics');
     const saved = session.snapshot()!;
     const token = jwt(Math.floor(Date.now() / 1000) + 3600);
@@ -334,6 +335,7 @@ describe('demo onboarding through production routes', () => {
     const requests = http.match(() => true);
     expect(requests.map(request => request.request.url).sort()).toEqual([
       `${environment.apiUrl}/Dashboard`, `${environment.apiUrl}/account/profile`,
+      `${environment.apiUrl}/financial-goals/dashboard-summary`,
     ].sort());
     expect(requests.every(request => request.request.headers.get('Authorization') === `Bearer ${token}`)).toBe(true);
     for (const request of requests) request.flush({}, { status: 500, statusText: 'Fixture complete' });
@@ -349,3 +351,9 @@ describe('demo onboarding through production routes', () => {
     for (const request of http.match(() => true)) request.flush({}, { status: 500, statusText: 'Fixture complete' });
   });
 });
+
+function preparedSession() {
+  const session = TestBed.inject(DemoSession);
+  session.prepareGoals(seedDemoGoals);
+  return session;
+}

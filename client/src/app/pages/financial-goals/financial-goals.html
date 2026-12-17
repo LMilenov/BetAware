@@ -1,0 +1,148 @@
+<main class="goals-page" aria-labelledby="financial-goals-title">
+  <header class="page-header">
+    <div><h1 id="financial-goals-title">Financial Goals</h1>
+      <p>Track savings you record for each goal. These amounts do not represent verified bank balances.</p>
+    </div>
+    <button id="add-financial-goal" type="button" class="primary" [disabled]="!canChange() || listing() || !!listError() || goals().length >= maxGoals"
+      (click)="open({ kind: 'newGoal' })">New goal</button>
+  </header>
+
+  <p class="announcement" role="status">{{ announcement() }}</p>
+  @if (!dialog() && pending()) { <ng-container *ngTemplateOutlet="recoveryPanel" /> }
+  @if (!dialog() && review(); as latest) { <ng-container *ngTemplateOutlet="reviewValues; context: { $implicit: latest }" /> }
+
+  <div class="goals-layout">
+    <section class="panel goals-list" aria-labelledby="goal-list-title" [attr.aria-busy]="listing()">
+      <div class="section-header"><h2 id="goal-list-title" tabindex="-1">Your goals</h2>
+        <button type="button" [disabled]="listing() || saving()" (click)="loadList(); reloadSelected()">Refresh goals</button>
+      </div>
+      @if (listing()) { <p role="status">{{ goals().length ? 'Refreshing goals…' : 'Loading goals…' }}</p> }
+      @if (listError()) {
+        <p role="alert">{{ listError() }}</p>
+        <button type="button" (click)="loadList()">Retry goals</button>
+      }
+      @if (!listing() && !listError() && !goals().length) { <p>No financial goals yet. Create a goal to start tracking savings.</p> }
+      @if (goals().length >= maxGoals) { <p>You have {{ maxGoals }} goals. Delete one to create another.</p> }
+      @if (!listError()) {
+        <ul aria-label="Select a goal">
+          @for (goal of goals(); track goal.id) {
+            <li><button type="button" class="goal-selector" [attr.aria-pressed]="selectedId() === goal.id"
+              [disabled]="saving()" (click)="select(goal.id)">
+              <strong>{{ goal.name }}</strong><span>{{ goal.status }} · {{ goal.progressPercent }}%</span>
+            </button></li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="panel" aria-labelledby="goal-details-title" [attr.aria-busy]="loadingGoal()">
+      <h2 id="goal-details-title" tabindex="-1">Goal details</h2>
+      @if (loadingGoal()) { <p role="status">Loading goal…</p> }
+      @else if (goalError()) {
+        <p role="alert">{{ goalError() }}</p><button type="button" (click)="reloadSelected()">Retry goal</button>
+      }
+      @else if (selected(); as goal) {
+        <app-goal-card [goal]="goal" />
+        <div class="actions">
+          <button type="button" [disabled]="!canChange()" (click)="modelGoal(goal.id)">Model this goal</button>
+          <button type="button" class="primary" [disabled]="!canChange()" (click)="open({ kind: 'newEntry', goal })">Add savings</button>
+          <button type="button" [disabled]="!canChange()" (click)="open({ kind: 'editGoal', goal })">Edit goal</button>
+          <button type="button" class="danger" [disabled]="!canChange()" (click)="open({ kind: 'deleteGoal', goal })">Delete goal</button>
+        </div>
+        <app-goal-contribution-history [entries]="entries()" [loading]="loadingHistory()" [more]="cursor() !== null"
+          [error]="historyError()" [notice]="historyNotice()" [disabled]="!canChange()"
+          (next)="nextHistory()" (edit)="open({ kind: 'editEntry', goal, entry: $event })"
+          (remove)="open({ kind: 'deleteEntry', goal, entry: $event })" />
+      } @else { <p>Select a goal to see its progress and contribution history.</p> }
+    </section>
+  </div>
+</main>
+
+@if (dialog(); as state) {
+  <dialog appModal class="app-modal goal-dialog" aria-labelledby="goal-dialog-title" (cancel)="close($event)">
+    <h2 id="goal-dialog-title">
+      @switch (state.kind) {
+        @case ('newGoal') { New goal }
+        @case ('editGoal') { Edit goal }
+        @case ('deleteGoal') { Permanently delete goal }
+        @case ('newEntry') { Add savings }
+        @case ('editEntry') { Edit contribution }
+        @case ('deleteEntry') { Delete contribution }
+      }
+    </h2>
+    @if (saving()) { <p role="status">Saving…</p> }
+    @if (mutationError()) { <p role="alert">{{ mutationError() }}</p> }
+    @if (pending() && !saving()) { <ng-container *ngTemplateOutlet="recoveryPanel" /> }
+    @if (reviewing()) { <p role="status">Checking current values…</p> }
+    @if (review(); as latest) {
+      <ng-container *ngTemplateOutlet="reviewValues; context: { $implicit: latest }" />
+      @if (reviewRequired() && !reviewUnavailable() && !pending()) {
+        <button type="button" (click)="acceptReview()">I reviewed the current values</button>
+      }
+    } @else if (reviewRequired() && !reviewing() && !pending()) {
+      <button type="button" (click)="reloadReview()">Reload current values</button>
+    }
+
+    @switch (state.kind) {
+      @case ('newGoal') {
+        <app-goal-form [disabled]="dialogBlocked()" [errors]="fields()" (submitted)="saveGoal($event)" />
+      }
+      @case ('editGoal') {
+        <app-goal-form [initial]="state.goal" [disabled]="dialogBlocked()" [errors]="fields()" (submitted)="saveGoal($event)" />
+      }
+      @case ('newEntry') {
+        <app-goal-contribution-form [today]="today()" [disabled]="dialogBlocked()" [errors]="fields()" (submitted)="saveContribution($event)" />
+      }
+      @case ('editEntry') {
+        <app-goal-contribution-form [initial]="state.entry" [today]="today()" [disabled]="dialogBlocked()"
+          [errors]="fields()" (submitted)="saveContribution($event)" />
+      }
+      @case ('deleteGoal') {
+        <p>This permanently removes {{ state.goal.name }} and its entire contribution history.</p>
+        <button type="button" class="danger" [disabled]="dialogBlocked()" (click)="confirmDelete()">Permanently delete goal</button>
+      }
+      @case ('deleteEntry') {
+        <p>This removes the entry and its amount from your savings history. A deletion marker is kept until the goal is deleted.</p>
+        <button type="button" class="danger" [disabled]="dialogBlocked()" (click)="confirmDelete()">Remove contribution</button>
+      }
+    }
+    <button type="button" class="cancel" [disabled]="saving()"
+      [attr.autofocus]="state.kind === 'deleteGoal' || state.kind === 'deleteEntry' ? '' : null" (click)="close()">Cancel</button>
+  </dialog>
+}
+
+<ng-template #recoveryPanel>
+  @if (pending(); as operation) {
+    <section class="recovery" aria-label="Previous financial change">
+      @if (!dialog() && mutationError()) { <p role="alert">{{ mutationError() }}</p> }
+      @if (pendingConflict()) {
+        <p role="status">Review the current records before creating another entry. The original request ID is already in use.</p>
+        <button type="button" (click)="showConflictRecords()" [disabled]="reviewedConflict() && listing()">Review current records</button>
+        @if (reviewedConflict()) {
+          <button type="button" [disabled]="!canResolveConflict()" (click)="dismissConflict()">I reviewed the records</button>
+        }
+      } @else if (operation.kind === 'goal' || operation.kind === 'contribution') {
+        <p role="status">The previous creation may have succeeded. Retry the same request before creating another.</p>
+        <button type="button" [disabled]="saving()" (click)="retryCreation()">Retry same creation</button>
+      } @else {
+        <p role="status">The previous change may have succeeded. Check the current record before trying again.</p>
+        <button type="button" [disabled]="reviewing()" (click)="checkWrite()">Check current record</button>
+      }
+    </section>
+  }
+</ng-template>
+
+<ng-template #reviewValues let-latest>
+  <div class="recovery" role="status">
+    @if (latest.goal) {
+      <p>Current version {{ latest.goal.version }} · {{ latest.goal.name }} · {{ category(latest.goal.category) }} ·
+        {{ latest.goal.targetAmount | eurAmount }} target · {{ latest.goal.savedAmount | eurAmount }} saved.</p>
+      <p>Target date: {{ latest.goal.targetDate ? date(latest.goal.targetDate) : 'No target date' }}.
+        @if (latest.goal.description) { {{ latest.goal.description }} }</p>
+      @if (latest.entry) {
+        <p>Current contribution: {{ latest.entry.amount | eurAmount }} on {{ latest.entry.contributionDate }}.
+          @if (latest.entry.note) { {{ latest.entry.note }} }</p>
+      } @else if (latest.entry === null) { <p>This contribution is no longer available.</p> }
+    } @else { <p>This goal is no longer available.</p> }
+  </div>
+</ng-template>

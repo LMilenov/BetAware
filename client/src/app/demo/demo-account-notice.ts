@@ -1,5 +1,6 @@
+import { seedDemoGoals } from './demo-goal-seed';
 import { Component, inject, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Modal } from '../components/modal/modal';
 import { DemoSession } from './demo-session';
 import { demoStatus } from './demo-status';
@@ -27,6 +28,17 @@ import { demoStatus } from './demo-status';
         <p role="status">To continue with a real account, <a routerLink="/demo">return to the demo</a>
           and choose Sign In or Create Account. Your sample data will stay separate.</p>
       }
+    } @else if (session.transition() === 'upgrade-blocked') {
+      <p role="alert">Your previous demo data could not be upgraded. Retry or reset to discard old demo edits.</p>
+      <button type="button" (click)="recover(false)">Retry upgrade</button>
+      <button type="button" (click)="confirming.set(true)">Reset Demo</button>
+      @if (confirming()) {
+        <dialog appModal class="app-modal account-transition" aria-labelledby="demo-reset-title" (cancel)="$event.preventDefault(); confirming.set(false)">
+          <h2 id="demo-reset-title">Discard previous demo edits?</h2>
+          <button type="button" (click)="confirming.set(false)" autofocus>Cancel</button>
+          <button type="button" (click)="recover(true)">Discard and reset</button>
+        </dialog>
+      }
     } @else if (session.persistence() === 'cleanup-unconfirmed') {
       <p role="status">{{ cleanup }}</p>
     }
@@ -52,9 +64,16 @@ import { demoStatus } from './demo-status';
 })
 export class DemoAccountNotice {
   protected readonly session = inject(DemoSession);
+  private readonly router = inject(Router);
   readonly continueHere = input(false);
   protected readonly confirming = signal(false);
   protected readonly cleanup = demoStatus['cleanup-unconfirmed'];
+
+  protected recover(reset: boolean): void {
+    this.confirming.set(false);
+    this.session.prepareGoals(seedDemoGoals, !reset);
+    if (this.session.recoverUpgrade(reset) || this.session.resume()) void this.router.navigateByUrl('/demo');
+  }
 
   protected leave(): void {
     this.confirming.set(false);

@@ -22,12 +22,12 @@ require 'Expected a non-empty package.json.' test -s package.json
 for lockfile in package-lock.json npm-shrinkwrap.json pnpm-lock.yaml yarn.lock bun.lockb; do
   require "Unexpected dependency lockfile: $lockfile" test ! -e "$lockfile"
 done
-require 'Expected Node.js v24.23.0.' test "$(node --version)" = v24.23.0
+require 'Expected Node.js v24.24.0.' test "$(node --version)" = v24.24.0
 require 'Expected Bun 1.4.5.' test "$(bun --version)" = 1.4.5
 require 'Unexpected Bun revision.' test "$(bun -e 'console.log(Bun.revision)')" = a7733435cf40429e3b35c36072769df2052b80f1
 require 'Unexpected frontend package configuration.' node -e '
   const manifest = require("./package.json");
-  const valid = manifest.engines?.node === "24.23.0" &&
+  const valid = manifest.engines?.node === "24.24.0" &&
     manifest.packageManager === "bun@1.4.5" &&
     manifest.scripts?.build === "ng build" &&
     manifest.scripts?.test === "ng test";

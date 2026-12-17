@@ -22,6 +22,28 @@ button {
 }
 
 
+.primary-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 15px;
+  border: 1px solid #22c55e;
+  border-radius: 9px;
+  background: #22c55e;
+  color: #07110a;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+.primary-action:hover:not(:disabled) { background: #4ade80; transform: translateY(-1px); }
+.primary-action:disabled { opacity: 0.5; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+  .primary-action { transition: none; }
+}
+
 :root {
   --mobile-gutter: 16px;
   --mobile-card-padding: 14px;

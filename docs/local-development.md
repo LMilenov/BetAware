@@ -3,7 +3,7 @@
 ## Requirements
 
 - .NET 10 SDK and the compatible EF Core CLI. CI verifies with `dotnet-ef` 10.0.8.
-- Node.js 24.23.0 and Bun 1.4.5, as pinned in `client/package.json`. Obtain Bun from the [official release](https://github.com/oven-sh/bun/releases/tag/bun-v1.4.5) and verify the checksum for the selected platform and archive.
+- Node.js 24.24.0 and Bun 1.4.5, as pinned in `client/package.json`. Obtain Bun from the [official release](https://github.com/oven-sh/bun/releases/tag/bun-v1.4.5) and verify the checksum for the selected platform and archive.
 - PostgreSQL 17 with a dedicated local development database and a role that can apply its schema.
 - Docker is optional for running the API container.
 

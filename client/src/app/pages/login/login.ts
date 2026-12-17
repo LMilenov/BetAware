@@ -1,3 +1,4 @@
+import { seedDemoGoals } from '../../demo/demo-goal-seed';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -31,7 +32,9 @@ export class Login {
     this.demoLoading.set(true);
     this.demoError.set('');
     try {
+      this.demo.prepareGoals(seedDemoGoals);
       const current = this.demo.start();
+      if (!current && this.demo.transition() === 'upgrade-blocked') return;
       const opened = await this.router.navigateByUrl(current ? '/demo' : '/', { replaceUrl: true });
       if (!opened && !this.destroyRef.destroyed) this.demoError.set('Unable to open the demo. Try again.');
     } catch {

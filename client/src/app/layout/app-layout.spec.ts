@@ -29,7 +29,7 @@ describe('AppLayout navigation', () => {
     TestBed.configureTestingModule({
       imports: [AppLayout],
       providers: [
-        provideRouter(['', 'analytics', 'transactions', 'alternatives', 'investments', 'account', 'login'].map(path => ({
+        provideRouter(['', 'analytics', 'transactions', 'alternatives', 'investments', 'financial-goals', 'what-if', 'account', 'login'].map(path => ({
           path, component: RoutedPage
         }))),
         { provide: Auth, useValue: { isLoggedIn: loggedIn, currentSession: loggedIn, logout: () => loggedIn.set(false) } },
@@ -64,7 +64,7 @@ describe('AppLayout navigation', () => {
     expect(opener().getAttribute('aria-label')).toBe('Open navigation');
     expect(opener().getAttribute('aria-expanded')).toBe('false');
     const labels = (selector: string) => [...root.querySelectorAll(selector)].map(e => e.textContent?.trim());
-    expect(labels('.sidebar nav a')).toEqual(['Dashboard', 'Transactions', 'Analytics', 'Alternatives', 'Investments']);
+    expect(labels('.sidebar nav a')).toEqual(['Dashboard', 'Transactions', 'Analytics', 'Alternatives', 'Investments', 'Financial Goals', 'What If']);
     expect(labels('.sidebar nav a')).toEqual(labels('.mobile-drawer nav a'));
     expect(root.querySelector('.sidebar nav a[aria-current="page"]')?.textContent).toContain('Dashboard');
   });
@@ -113,6 +113,17 @@ describe('AppLayout navigation', () => {
     expect(router.url).toBe('/');
     expect(dialog().open).toBe(false);
     expect(document.activeElement?.textContent?.trim()).toBe('Routed page');
+  });
+
+  it('reveals an opted-in heading after selecting the current page from the drawer', () => {
+    const heading = root.querySelector('h1')!;
+    heading.setAttribute('data-reveal-on-focus', '');
+    heading.scrollIntoView = vi.fn();
+    open();
+    dialog().querySelector<HTMLAnchorElement>('a[href="/"]')!.click();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(heading);
+    expect(heading.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
   });
 
   it('updates both Account links with the unabridged Unicode name and decorative initials', async () => {

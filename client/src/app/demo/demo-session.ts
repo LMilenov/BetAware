@@ -1,3 +1,4 @@
+import type { DemoGoalData } from './demo-goal-model';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Auth } from '../services/auth';
 import { localCalendarDate } from '../utils/calendar-date';
@@ -11,7 +12,7 @@ import { DemoPersistence, DemoStorage } from './demo-storage';
 type DemoSessionPersistence = DemoPersistence | 'write-blocked';
 
 type DemoTransition = 'none' | 'started' | 'restored' | 'reset' | 'exited' | 'login' |
-  'registration' | 'real-session' | 'invalid-storage' | 'storage-unavailable';
+  'registration' | 'real-session' | 'invalid-storage' | 'storage-unavailable' | 'upgrade-blocked';
 
 export class DemoError extends Error {
   constructor(readonly code: 'stale' | 'capacity' | 'validation' | 'storage', message: string, readonly field?: string) {
@@ -23,6 +24,7 @@ export class DemoError extends Error {
 export class DemoSession {
   private readonly auth = inject(Auth);
   private readonly storage = inject(DemoStorage);
+  private seedGoals?: (anchor: string) => DemoGoalData;
   private readonly state = signal({
     snapshot: null as DemoSnapshot | null,
     persistence: 'persistent' as DemoSessionPersistence,
@@ -32,6 +34,11 @@ export class DemoSession {
   readonly mode = computed(() => this.auth.currentSession() ? 'authenticated'
     : this.state().snapshot ? 'demo' : 'anonymous');
   readonly snapshot = computed(() => this.mode() === 'demo' ? this.state().snapshot : null);
+  private readonly resetVersion = signal(0);
+  readonly identity = computed(() => {
+    const active = this.snapshot();
+    return active ? active.sessionId + ':' + this.resetVersion() : null;
+  });
   readonly persistence = computed(() => this.state().persistence);
   readonly transition = computed(() => this.state().transition);
   // A real token may arrive just before the effect tears down the old workspace.
@@ -40,7 +47,8 @@ export class DemoSession {
   constructor() {
     if (this.auth.getRequestSession()) {
       // A real session wins even when both were restored from a prior browser run.
-      if (this.storage.restore().kind === 'restored') this.end('real-session');
+      const saved = this.storage.restore();
+      if (saved.kind === 'restored' || saved.kind === 'upgrade-blocked') this.end('real-session');
     } else {
       this.restore();
     }
@@ -48,14 +56,25 @@ export class DemoSession {
     effect(() => {
       if (this.auth.currentSession()) {
         untracked(() => {
-          if (this.workspaceActive()) this.end('real-session');
+          if (this.workspaceActive() || this.transition() === 'upgrade-blocked') this.end('real-session');
         });
       }
     });
   }
 
+  prepareGoals(seed: (anchor: string) => DemoGoalData, attemptUpgrade = true): void {
+    if (this.realSessionTakesPriority() || this.seedGoals) return;
+    this.seedGoals = seed;
+    if (attemptUpgrade && this.transition() === 'upgrade-blocked') this.restore();
+  }
+
+  private seed(anchor: string): DemoGoalData {
+    if (!this.seedGoals) throw new Error('Demo goals were not prepared.');
+    return this.seedGoals(anchor);
+  }
+
   start(): DemoSnapshot | null {
-    if (this.realSessionTakesPriority()) return null;
+    if (this.realSessionTakesPriority() || this.transition() === 'upgrade-blocked') return null;
     const active = this.snapshot();
     if (active) return active;
 
@@ -64,7 +83,7 @@ export class DemoSession {
     return this.save({
       schemaVersion: DEMO_SCHEMA_VERSION, datasetVersion: DEMO_DATASET_VERSION,
       sessionId: Array.from(id, byte => byte.toString(16).padStart(2, '0')).join(''),
-      anchor, version: 1, nextId: FIRST_LOCAL_ID, transactions: generateDemoTransactions(anchor),
+      anchor, version: 1, nextId: FIRST_LOCAL_ID, transactions: generateDemoTransactions(anchor), ...this.seed(anchor),
     }, 'started', true);
   }
 
@@ -82,9 +101,30 @@ export class DemoSession {
 
   reset(expected: DemoCheckpoint): DemoSnapshot {
     const current = this.requireCurrent(expected);
-    return this.save({
-      ...current, version: current.version + 1, transactions: generateDemoTransactions(current.anchor),
+    const reset = this.save({
+      ...current, version: current.version + 1, transactions: generateDemoTransactions(current.anchor), ...this.seed(current.anchor),
     }, 'reset');
+    this.resetVersion.update(version => version + 1);
+    return reset;
+  }
+
+  recoverUpgrade(reset = false): DemoSnapshot | null {
+    if (this.realSessionTakesPriority() || this.transition() !== 'upgrade-blocked') return null;
+    if (reset) {
+      this.end('reset');
+      if (this.persistence() === 'cleanup-unconfirmed') {
+        this.state.update(state => ({ ...state, transition: 'upgrade-blocked' }));
+        return null;
+      }
+      return this.start();
+    }
+    this.restore();
+    return this.snapshot();
+  }
+
+  commitGoals(expected: DemoCheckpoint, data: DemoGoalData): DemoSnapshot {
+    const current = this.requireCurrent(expected);
+    return this.save({ ...current, ...data, version: current.version + 1 }, this.transition());
   }
 
   exit(expected: DemoCheckpoint): void {
@@ -109,15 +149,17 @@ export class DemoSession {
 
   private realSessionTakesPriority(): boolean {
     if (!this.auth.getRequestSession()) return false;
-    if (this.workspaceActive()) this.end('real-session');
+    if (this.workspaceActive() || this.transition() === 'upgrade-blocked') this.end('real-session');
     return true;
   }
 
   private restore(): void {
-    const restored = this.storage.restore();
+    const restored = this.storage.restore(this.seedGoals);
     if (restored.kind === 'restored') {
       this.state.set({ snapshot: freezeSnapshot(restored.snapshot), persistence: 'persistent', transition: 'restored' });
-    } else if (restored.kind !== 'missing') {
+    } else if (restored.kind === 'upgrade-blocked') {
+      this.state.set({ snapshot: null, persistence: 'write-blocked', transition: 'upgrade-blocked' });
+    } else if (restored.kind === 'invalid' || restored.kind === 'unavailable') {
       this.state.set({
         snapshot: null, persistence: restored.persistence,
         transition: restored.kind === 'invalid' ? 'invalid-storage' : 'storage-unavailable',

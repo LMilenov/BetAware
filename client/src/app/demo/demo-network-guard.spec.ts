@@ -1,3 +1,4 @@
+import { seedDemoGoals } from './demo-goal-seed';
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -29,7 +30,7 @@ describe('Demo network and real authentication boundary', () => {
     http = TestBed.inject(HttpTestingController);
     client = TestBed.inject(HttpClient);
     auth = TestBed.inject(Auth);
-    session = TestBed.inject(DemoSession);
+    session = preparedSession();
   });
 
   afterEach(() => {
@@ -125,3 +126,9 @@ describe('Demo network and real authentication boundary', () => {
     expect(sessionStorage.getItem(DEMO_STORAGE_KEY)).toBeNull();
   });
 });
+
+function preparedSession() {
+  const session = TestBed.inject(DemoSession);
+  session.prepareGoals(seedDemoGoals);
+  return session;
+}

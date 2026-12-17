@@ -1,0 +1,126 @@
+<main>
+  <h1>What If Simulator</h1>
+  <p>Explore hypothetical savings from reducing gambling losses. Results depend on actual behavior and exclude investment returns, inflation and fees. The simulator records no contributions.</p>
+
+  @if (historyInUse()) {
+    <section class="panel" aria-labelledby="what-if-history">
+      <h2 id="what-if-history">Historical baseline</h2>
+      @if (historyState() === 'loading') {
+        <p role="status">Loading historical baseline…</p>
+      } @else if (historyState() === 'error' || historyState() === 'rate-limited') {
+        <p role="alert">{{ historyState() === 'rate-limited' ? rateLimitMessage + ' You can still choose Manual.' : 'Could not load historical data. You can retry or choose Manual for a scenario.' }}</p>
+        <button type="button" (click)="loadHistory()">Retry historical data</button>
+      }
+      @if (history(); as data) {
+        <p>{{ formatDate(data.startDate) }} – {{ formatDate(data.endDate) }} · {{ data.monthCount }} completed months. Empty months count and the current month is excluded.</p>
+        @if (data.grossLosses !== null && data.wins !== null) {
+          <p>Recorded losses: {{ data.grossLosses | eurAmount }} · Recorded wins: {{ data.wins | eurAmount }}</p>
+        }
+        @switch (data.status) {
+          @case ('Available') {
+            <p>Average monthly net loss: <strong>{{ data.monthlyBaseline! | eurAmount }}</strong></p>
+            @if (data.monthlyBaseline === '0.00') {
+              <p>Recorded activity shows no positive net loss for this period. Zero is a valid historical baseline.</p>
+            }
+          }
+          @case ('NoHistory') { <p>No usable recorded activity in this period. Choose Manual to enter a baseline.</p> }
+          @case ('Unavailable') { <p>Reliable historical data is unavailable. Choose Manual to enter a baseline.</p> }
+          @case ('AboveLimit') { <p>Historical baseline exceeds 100,000.00 EUR per month. Choose Manual to enter a supported amount.</p> }
+        }
+        @if (data.invalidInRangeCount || data.undatedCount) {
+          <p>Excluded records: {{ data.invalidInRangeCount }} invalid in this period and {{ data.undatedCount }} undated.</p>
+        }
+      }
+    </section>
+  }
+
+  <section class="panel settings" aria-label="Shared projection settings">
+    <label>Horizon (months)
+      <input inputmode="numeric" [value]="horizonText()" (input)="horizonText.set($event.target.value)"
+        [attr.aria-invalid]="horizon() === null" aria-describedby="what-if-horizon-help">
+    </label>
+    <p id="what-if-horizon-help">Enter a whole number from 1 to 120.</p>
+    <label>Financial goal (optional)
+      <select #goalSelect [disabled]="goalState() !== 'ready'" (change)="goalId.set(goalSelect.value)">
+        <option value="" [selected]="!goalId()">No goal selected</option>
+        @for (goal of goals(); track goal.id) { <option [value]="goal.id" [selected]="goal.id === goalId()">{{ goal.name }}</option> }
+      </select>
+    </label>
+    @if (goalState() === 'loading') { <p role="status">Loading financial goals…</p> }
+    @if (goalState() === 'ready' && !goals().length) { <p>No financial goals to select.</p> }
+    @if (goalState() === 'error' || goalState() === 'rate-limited') {
+      <p role="alert">{{ goalState() === 'rate-limited' ? rateLimitMessage : 'Could not load financial goals.' }} You can still simulate savings.</p>
+      <button type="button" (click)="loadGoals()">Retry goals</button>
+    }
+  </section>
+
+  <div class="scenarios">
+    @for (model of models(); track model.item.id) {
+      @let item = model.item;
+      <section class="panel" [attr.aria-labelledby]="'what-if-scenario-' + item.id">
+        <h2 [id]="'what-if-scenario-' + item.id">{{ model.label }}</h2>
+        @if (item.id !== 1) {
+          <button type="button" (click)="remove(item.id)" [attr.aria-label]="'Remove ' + model.label">Remove</button>
+        }
+        <label>Baseline source
+          <select #source [value]="item.mode" (change)="update(item.id, { mode: source.value === 'Manual' ? 'Manual' : 'Historical' })">
+            <option>Historical</option><option>Manual</option>
+          </select>
+        </label>
+        @if (item.mode === 'Manual') {
+          <label>Monthly baseline (EUR)
+            <input inputmode="decimal" [value]="item.amount" (input)="update(item.id, { amount: $event.target.value })"
+              [attr.aria-invalid]="model.manual === null" [attr.aria-describedby]="model.manual === null ? 'what-if-amount-' + item.id : null">
+          </label>
+          @if (model.manual === null) {
+            <p [id]="'what-if-amount-' + item.id">Enter 0.00 to 100,000.00 with up to two decimal places. Use a period as the separator.</p>
+          }
+        }
+        <label>Reduction slider
+          <input type="range" min="0" max="10000" step="1" [value]="model.reduction?.replace('.', '') ?? 0"
+            [attr.aria-valuetext]="(model.reduction ?? '0.00') + '%'"
+            (input)="setSlider(item.id, $event.target.value)">
+        </label>
+        <label>Reduction (%)
+          <input inputmode="decimal" [value]="item.reduction" (input)="update(item.id, { reduction: $event.target.value })"
+            [attr.aria-invalid]="model.reduction === null" [attr.aria-describedby]="model.reduction === null ? 'what-if-rate-' + item.id : null">
+        </label>
+        @if (model.reduction === null) {
+          <p [id]="'what-if-rate-' + item.id">Enter 0.00 to 100.00 with up to two decimal places.</p>
+        }
+        @if (model.result; as result) {
+          <dl>
+            <div><dt>Potential monthly savings</dt><dd>{{ result.monthlySavings | eurAmount }}</dd></div>
+            <div><dt>Annual equivalent (12 months)</dt><dd>{{ result.annualEquivalent | eurAmount }}</dd></div>
+            <div><dt>Total after {{ horizon() }} months</dt><dd>{{ result.projectedSavings | eurAmount }}</dd></div>
+          </dl>
+          @if (result.goal; as projection) {
+            <h3>Goal projection</h3>
+            <p>{{ selectedGoal()?.status }} · Remaining: {{ selectedGoal()!.remainingAmount | eurAmount }}
+              @if (selectedGoal()?.targetDate; as date) { · Target date: {{ formatDate(date) }} }
+            </p>
+            @if (projection.monthsToGoal === 0) {
+              <p>Goal completed. No additional months needed.</p>
+            } @else if (projection.monthsToGoal === null) {
+              <p>Goal unreachable with zero monthly savings.</p>
+            } @else {
+              <p>Estimated time to goal: {{ projection.monthsToGoal }} months.</p>
+              @if (projection.completionDate; as date) {
+                <p>Projected completion: {{ formatDate(date) }}.
+                  @if (projection.exceedsTargetDate === true) { After the target date. }
+                  @if (projection.exceedsTargetDate === false) { On or before the target date. }
+                </p>
+              } @else { <p>The goal is beyond this horizon.</p> }
+            }
+            <p>Shortfall at this horizon: {{ projection.shortfall | eurAmount }}</p>
+          }
+        }
+      </section>
+    }
+  </div>
+  <button class="add" type="button" [disabled]="scenarios().length === 3" (click)="add()">Add comparison</button>
+  <p class="sr-only" role="status">{{ series().length }} valid scenarios.</p>
+  @if (series().length && horizon(); as months) {
+    <app-what-if-projection-chart [series]="series()" [months]="months" />
+  }
+</main>

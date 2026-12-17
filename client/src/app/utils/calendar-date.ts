@@ -26,3 +26,9 @@ export function formatCalendarDate(value: string | null): string {
 
   return `${value.slice(8, 10)} ${monthLabels[Number(value.slice(5, 7)) - 1]} ${value.slice(0, 4)}`;
 }
+
+export function anchoredMonth(day: string, months: number): string {
+  const [year, month, date] = day.split('-').map(Number);
+  const last = new Date(Date.UTC(year, month + months, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month - 1 + months, Math.min(last, date))).toISOString().slice(0, 10);
+}
