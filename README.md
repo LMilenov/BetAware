@@ -36,6 +36,10 @@ Screenshots use synthetic data in the actual v1.3 application. See [all nine des
 | Alternatives | Compare recorded losses with 24 illustrative EUR examples across eight categories. Search, filter by category or affordability, and sort by price. |
 | Investments | Explore eight independent scenarios with selectable 1-, 5-, 10-, 25- and 50-year horizons. Each card updates independently. |
 
+## Visual refresh
+
+BetAware v1.8 is live in production. It retains the dark theme, green brand, logo and navigation. Dashboard, Transactions, Analytics, Alternatives and Investments share clearer financial values, tables, charts and category cues. Financial Goals makes progress and remaining amounts easier to scan, and What If gives its three scenarios distinct labels and line styles. Account, sign-in, registration, recovery and Interactive Demo use the same presentation patterns. Existing workflows, calculation rules and data contracts are preserved. [Visual refresh and verification](docs/v1.8-visual-refresh.md)
+
 ## Financial Goals and What If
 
 Track manually recorded contributions toward a goal and see progress from the Dashboard. Goal summaries are independent of the Dashboard transaction period. Open **Model this goal** to carry the remaining amount into What If.
@@ -126,6 +130,19 @@ Render builds the Angular and Docker services from the repository. The frontend 
 
 ## Testing and quality
 
+| v1.8 verification | Result |
+| --- | --- |
+| Local regression suites | **232/232 Backend** and **462/462 Angular** |
+| Local timezone coverage | **462/462** in each of UTC, Europe/Sofia, America/New_York and Asia/Tokyo |
+| Hosted CI and Bun audits | Both jobs passed, with **0 findings** in the full and production audits |
+| Public Angular artifacts | **35/37** exact SHA-256 matches and **37/37** content matches after normalizing generated font URLs and the stylesheet filename |
+| Owner-confirmed acceptance | **15/15 local** and **9/9 main production checks**. The production physical iPhone and VoiceOver checks also passed within the agreed checklist. |
+
+[Hosted CI](https://github.com/LMilenov/BetAware/actions/runs/50262091453) · [v1.8 release record](docs/v1.8-release.md)
+
+<details>
+<summary>Historical v1.7 verification</summary>
+
 | v1.7 evidence for accepted production Revision B | Result |
 | --- | ---: |
 | Backend and Angular regression suites | **232/232** and **460/460**, **692** unique repository tests |
@@ -135,6 +152,8 @@ Render builds the Angular and Docker services from the repository. The frontend 
 | Owner-confirmed production acceptance | **25/25** across Revisions A and B |
 
 The physical iPhone and VoiceOver waiver for v1.7 remains in effect. [Hosted CI](https://github.com/LMilenov/BetAware/actions/runs/50000683623) · [Verification and limitations](docs/v1.7-release.md)
+
+</details>
 
 <details>
 <summary>Historical v1.6 verification</summary>
@@ -217,7 +236,7 @@ GitHub Actions builds and tests the Backend with isolated PostgreSQL and builds 
 | [v1.5.0 — Advanced Analytics](https://github.com/LMilenov/BetAware/releases/tag/v1.5.0) | Analytics reports, charts, exact data tables and deterministic Smart Insights. |
 | [v1.6.0 — Interactive Demo & Navigation Improvements](https://github.com/LMilenov/BetAware/releases/tag/v1.6.0) | Local fictional workspace and responsive navigation improvements. |
 
-The accepted v1.7 application is live. Official v1.7.0 tag and GitHub Release publication are pending. [Release record](docs/v1.7-release.md)
+The [v1.7.0 GitHub Release](https://github.com/LMilenov/BetAware/releases/tag/v1.7.0) is published. The v1.8 application is live and accepted in production. The v1.8 tag and GitHub Release await separate approval. [v1.8 release record](docs/v1.8-release.md)
 
 ## Known limitations
 
@@ -227,6 +246,8 @@ The accepted v1.7 application is live. Official v1.7.0 tag and GitHub Release pu
 - Very large transaction histories can be sensitive to the database query plan. The single-year Analytics chart can leave extra horizontal space. The deployment can experience cold starts. Angular Auto-Deploy has required a manual fallback on some releases. [Operational limitations](docs/production-runbook.md) · [Release evidence](docs/v1.3-alternatives-release.md#final-production-acceptance)
 
 ## Documentation
+
+- [v1.8 release record and proposed release notes](docs/v1.8-release.md) · [Visual refresh engineering and verification](docs/v1.8-visual-refresh.md)
 
 - [v1.7 release record and proposed release notes](docs/v1.7-release.md) · [Production deployment](docs/v1.7-production-deployment.md) · [Testing and security review](docs/v1.7-testing-security-review.md)
 - [v1.6 release documentation](docs/v1.6-release.md) · [Production acceptance](docs/v1.6-production-deployment.md) · [Demo architecture](docs/v1.6-demo-session-engine.md)
