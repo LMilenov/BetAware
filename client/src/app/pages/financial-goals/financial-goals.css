@@ -28,3 +28,16 @@ button.danger, [role="alert"] { color: #fca5a5; }
   .goals-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .panel { padding: 12px; }
 }
+
+.goals-layout { align-items: start; }
+.goal-selector { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 9px; padding: 14px; }
+.goal-selector[aria-pressed=true] { box-shadow: inset 3px 0 var(--brand); }
+.goal-selector .goal-meta, .goal-selector progress { grid-column: 1 / -1; }
+.goal-meta { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+.goal-empty { padding: 36px 12px; border: 1px dashed var(--edge); border-radius: var(--radius); text-align: center; }
+.goal-empty app-ui-icon { display: block; margin: 0 auto 10px; color: var(--brand); --icon-size: 2rem; }
+.actions .danger { border-color: #80484b; }
+@media (max-width: 960px) {
+  .goals-layout { grid-template-columns: minmax(0, 1fr); }
+  .goals-list ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
+}

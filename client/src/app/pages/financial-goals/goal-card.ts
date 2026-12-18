@@ -1,3 +1,4 @@
+import { UiIcon } from '../../components/ui-icon/ui-icon';
 import { Component, computed, input } from '@angular/core';
 import { FinancialGoalDto } from '../../services/financial-goals.models';
 import { EurAmountPipe } from '../../utils/eur-amount.pipe';
@@ -5,13 +6,14 @@ import { categoryLabel, formatCalendarDate, shortDeadline } from './goal-input';
 
 @Component({
   selector: 'app-goal-card',
-  imports: [EurAmountPipe],
+  imports: [UiIcon, EurAmountPipe],
   template: `
     <article>
-      <header><span>{{ category(goal().category) }}</span><strong [class.overdue]="goal().status === 'Overdue'">{{ goal().status }}</strong></header>
+      <header><span><app-ui-icon class="category-mark" [attr.data-category]="goal().category" [name]="goal().category" /> {{ category(goal().category) }}</span>
+        <strong class="goal-status" [attr.data-status]="goal().status">{{ goal().status }}</strong></header>
       <h3>{{ goal().name }}</h3>
       @if (goal().description) { <p class="description">{{ goal().description }}</p> }
-      <dl>
+      <dl class="goal-values">
         <div><dt>Recorded savings</dt><dd>{{ goal().savedAmount | eurAmount }}</dd></div>
         <div><dt>Target amount</dt><dd>{{ goal().targetAmount | eurAmount }}</dd></div>
         <div><dt>Remaining amount</dt><dd>{{ goal().remainingAmount | eurAmount }}</dd></div>
@@ -38,8 +40,8 @@ import { categoryLabel, formatCalendarDate, shortDeadline } from './goal-input';
     article { border: 1px solid #252f36; border-radius: 12px; background: #11171d; padding: 18px; }
     header, dl { display: flex; flex-wrap: wrap; gap: 12px 20px; justify-content: space-between; }
     header, dt, .caption { color: #aab8c5; font-size: .88rem; }
-    header strong, .caption strong { color: #4ade80; }
-    header .overdue { color: #fca5a5; }
+    header { align-items: center; }
+    .caption strong { color: var(--brand); }
     h3 { margin: 8px 0; }
     h3, .description, dd { overflow-wrap: anywhere; }
     .description { color: #cbd6df; white-space: pre-wrap; }

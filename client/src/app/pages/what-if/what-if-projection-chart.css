@@ -2,9 +2,9 @@ section{background:#0e1419;border:1px solid #252f36;border-radius:12px;padding:1
 h2{font-size:1.15rem;margin:0 0 8px}
 ul{display:flex;flex-wrap:wrap;gap:8px 18px;list-style:none;padding:0}
 .key{display:inline-block;width:25px;border-top:3px solid #4ade80;vertical-align:middle;margin-right:6px}
-li:nth-child(2) .key{border-color:#7dd3fc;border-top-style:dashed}
-li:nth-child(3) .key{border-color:#fcd34d;border-top-style:dotted}
-.plot{max-width:850px;font-size:.875rem}
+li:nth-child(2) .key{border-color:var(--blue);border-top-style:dashed}
+li:nth-child(3) .key{border-color:var(--violet);border-top-style:dotted}
+.plot{max-width:1000px;margin-inline:auto;font-size:.875rem}
 .scale{margin:0 0 .25rem;overflow-wrap:anywhere}
 svg{display:block;width:100%}
 .months{position:relative;margin-inline:5.66%;height:1.5em}
@@ -14,8 +14,8 @@ svg{display:block;width:100%}
 .month-label{text-align:center;margin:0}
 .axis,polyline{fill:none;stroke:#8496a3;vector-effect:non-scaling-stroke}
 polyline{stroke:#4ade80;stroke-width:2}
-polyline:nth-of-type(2){stroke:#7dd3fc;stroke-dasharray:8 4}
-polyline:nth-of-type(3){stroke:#fcd34d;stroke-dasharray:2 4}
+polyline:nth-of-type(2){stroke:var(--blue);stroke-dasharray:8 4}
+polyline:nth-of-type(3){stroke:var(--violet);stroke-dasharray:2 4}
 summary{cursor:pointer;padding:12px 0;min-height:20px}
 .table-region{overflow:auto;max-height:24rem}
 table{width:100%;border-collapse:collapse;text-align:left}

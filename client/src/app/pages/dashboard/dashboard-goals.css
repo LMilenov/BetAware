@@ -1,0 +1,18 @@
+section {
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  padding: var(--panel-space);
+  margin: 18px 0;
+  overflow-wrap: anywhere;
+}
+h2 { margin: 0 0 12px; font-size: 1.2rem; }
+h3 { margin: 16px 0 0; }
+.goal-counts, .goal-track { display: flex; align-items: center; gap: 8px; }
+.goal-counts { flex-wrap: wrap; color: var(--muted); font-size: .875rem; }
+.goal-track { margin-bottom: 12px; color: var(--brand); }
+progress { flex: 1; min-width: 0; }
+a, button { margin-right: 12px; min-height: 44px; max-width: 100%; }
+a { display: inline-flex; align-items: center; color: var(--blue); font-size: .9rem; font-weight: 600; }
+a:last-child { color: var(--violet); }
+a:hover { text-decoration-thickness: 2px; }

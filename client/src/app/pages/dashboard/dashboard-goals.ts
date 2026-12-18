@@ -22,15 +22,25 @@ import { calendarDelay, goalCalendar } from '../financial-goals/goal-input';
       }
       @if (summary(); as data) {
         @if (data.activeCount || data.completedCount) {
-          <p>Incomplete: {{ data.activeCount }} · Overdue: {{ data.overdueCount }} · Completed: {{ data.completedCount }}</p>
+          <div class="goal-counts">
+            <span class="goal-status">Incomplete: {{ data.activeCount }}</span> ·
+            <span class="goal-status" data-status="Overdue">Overdue: {{ data.overdueCount }}</span> ·
+            <span class="goal-status" data-status="Completed">Completed: {{ data.completedCount }}</span>
+          </div>
         } @else { <p>No financial goals yet.</p> }
         @if (data.featuredGoal; as goal) {
-          <h3>{{ goal.name }}</h3>
-          <p>Recorded savings: {{ goal.savedAmount | eurAmount }} · Target: {{ goal.targetAmount | eurAmount }}
-            · Remaining: {{ goal.remainingAmount | eurAmount }} · {{ goal.progressPercent }}%</p>
-          <progress aria-label="Featured goal progress" [value]="goal.progressPercent" max="100"></progress>
+          <h3><app-ui-icon class="category-mark" [attr.data-category]="goal.category" [name]="goal.category" /> {{ goal.name }}</h3>
+          <div class="goal-values">
+            <div>Recorded savings: <strong>{{ goal.savedAmount | eurAmount }}</strong></div>
+            <div>Target: <strong>{{ goal.targetAmount | eurAmount }}</strong></div>
+            <div>Remaining: <strong>{{ goal.remainingAmount | eurAmount }}</strong></div>
+          </div>
+          <div class="goal-track">
+            <progress aria-label="Featured goal progress" [value]="goal.progressPercent" max="100"></progress>
+            <strong>{{ goal.progressPercent }}%</strong>
+          </div>
           <button type="button" class="primary-action" (click)="modelGoal(goal.id)">
-            <app-ui-icon name="investments" /> <span>Model this goal</span>
+            <app-ui-icon name="calculator" /> <span>Model this goal</span>
           </button>
         }
       }
@@ -38,10 +48,7 @@ import { calendarDelay, goalCalendar } from '../financial-goals/goal-input';
       <a [routerLink]="whatIfLink">Open What If</a>
     </section>
   `,
-  styles: `section{background:#0e1419;border:1px solid #252f36;border-radius:12px;padding:14px;margin:12px 0}
-    a,button,progress{margin-inline-end:12px}a{color:#86efac}button{min-height:var(--mobile-touch-size)}
-    .primary-action{max-inline-size:100%;margin-block:4px;text-align:start}
-    progress{max-width:100%;accent-color:#4ade80}h3{overflow-wrap:anywhere}`,
+  styleUrl: './dashboard-goals.css',
 })
 export class DashboardGoals {
   private readonly provider = inject(WORKSPACE_GOAL_SUMMARY);

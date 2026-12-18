@@ -44,7 +44,12 @@ import { formatCalendarDate } from './goal-input';
     li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
       border: 1px solid #252f36; border-radius: 8px; padding: 12px; background: #11171d; overflow-wrap: anywhere; }
     li div { min-width: 0; }
-    time { margin-inline-start: 10px; }
+    li strong { color: var(--brand); font-variant-numeric: tabular-nums; }
+    time { display: block; margin-top: 5px; font-size: .875rem; font-variant-numeric: tabular-nums; }
+    .actions button:last-child { color: var(--coral); }
+    @media (max-width: 480px) {
+      .actions, button { width: 100%; }
+    }
     li p { margin: 4px 0 0; white-space: pre-wrap; }
     .actions { display: flex; flex-wrap: wrap; gap: 6px; }
     button { min-height: 44px; border: 1px solid #3b4650; color: #dce5eb; background: #121b22;

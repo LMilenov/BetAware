@@ -28,7 +28,13 @@
           @for (goal of goals(); track goal.id) {
             <li><button type="button" class="goal-selector" [attr.aria-pressed]="selectedId() === goal.id"
               [disabled]="saving()" (click)="select(goal.id)">
-              <strong>{{ goal.name }}</strong><span>{{ goal.status }} · {{ goal.progressPercent }}%</span>
+              <app-ui-icon class="category-mark" [attr.data-category]="goal.category" [name]="goal.category" />
+              <strong>{{ goal.name }}</strong>
+              <span class="goal-meta">
+                <span class="goal-status" [attr.data-status]="goal.status">{{ goal.status }}</span>
+                {{ goal.progressPercent }}%
+              </span>
+              <progress aria-hidden="true" [value]="goal.progressPercent" max="100"></progress>
             </button></li>
           }
         </ul>
@@ -53,7 +59,7 @@
           [error]="historyError()" [notice]="historyNotice()" [disabled]="!canChange()"
           (next)="nextHistory()" (edit)="open({ kind: 'editEntry', goal, entry: $event })"
           (remove)="open({ kind: 'deleteEntry', goal, entry: $event })" />
-      } @else { <p>Select a goal to see its progress and contribution history.</p> }
+      } @else { <p class="goal-empty"><app-ui-icon name="other" /> Select a goal to see its progress and contribution history.</p> }
     </section>
   </div>
 </main>

@@ -811,3 +811,9 @@ GitHub main and both Render Live deployments use `8962b87f1ee561a3de65672b2ee632
 ### v1.7 Stage 10 — Phase A local release preparation
 
 The owner authorized local release preparation and one documentation-only commit based directly on accepted production Revision B `8962b87f1ee561a3de65672b2ee6323c757220c8`. The final README, release record and proposed English GitHub release notes describe the verified deployment and its limitations. The documentation push, annotated tag and stable Latest GitHub Release await separate approvals. The published v1.7.0 release remains pending. [Release record and publication gates](docs/v1.7-release.md)
+
+## BetAware v1.8.0 — Visual Refresh & UI Improvements
+
+The owner identified v1.7.0 at `9ac24835a00202024a071069bfb880651d0d3246` as the released baseline, superseding the earlier release-preparation status. The isolated `codex/v1.8-visual-refresh` worktree contains the local presentation candidate. The owner approved the visual design, confirmed that existing functionality continues to work as expected and reported **15/15 passed local manual acceptance checks**. One local implementation commit is authorized. Production deployment requires separate approval.
+
+Local engineering verification passed **232/232 Backend** and **462/462 Angular** tests, including 462/462 Angular in each of four time zones. The production build and dependency audits passed. Local Chrome comparisons cover 13 screens at six widths with 52 before/after images. Physical iPhone and VoiceOver checks remain outstanding and are outside the 15/15 result. The v1.7 exemption does not carry forward. See [local verification and proposed production deployment plan](docs/v1.8-visual-refresh.md).

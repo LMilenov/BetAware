@@ -1,4 +1,5 @@
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { UiIcon } from '../../components/ui-icon/ui-icon';
 import { HttpErrorResponse } from '@angular/common/http';
 import { afterNextRender, Component, computed, DestroyRef, effect, inject, Injector, signal, untracked } from '@angular/core';
 import { Observable, Subscription, catchError, forkJoin, of, throwError } from 'rxjs';
@@ -55,7 +56,7 @@ function nullableRead<T>(request: Observable<T>): Observable<T | null> {
 
 @Component({
   selector: 'app-financial-goals',
-  imports: [GoalCard, GoalForm, GoalContributionForm, GoalContributionHistory, Modal, NgTemplateOutlet, EurAmountPipe],
+  imports: [UiIcon, GoalCard, GoalForm, GoalContributionForm, GoalContributionHistory, Modal, NgTemplateOutlet, EurAmountPipe],
   templateUrl: './financial-goals.html',
   styleUrl: './financial-goals.css',
 })

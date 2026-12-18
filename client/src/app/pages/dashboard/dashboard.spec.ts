@@ -360,12 +360,14 @@ describe('Dashboard', () => {
     http.expectNone(r => r.url.endsWith('/financial-goals/dashboard-summary'));
     [...page.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Retry goals')!.click();
     summary().flush({ activeCount: 2, overdueCount: 1, completedCount: 3, featuredGoal: {
-      id: 'travel', name: 'Travel plan', savedAmount: '80.00', targetAmount: '100.00',
+      id: 'travel', name: 'Travel plan', category: 'Travel', savedAmount: '80.00', targetAmount: '100.00',
       remainingAmount: '20.00', progressPercent: '80.00',
     } });
     fixture.detectChanges();
     expect(page.textContent).toContain('Incomplete: 2 · Overdue: 1 · Completed: 3');
     expect(page.textContent).toContain('Travel plan');
+    expect(page.querySelector('app-dashboard-goals [data-category="Travel"] svg')).toBeTruthy();
+    expect(page.querySelectorAll('app-dashboard-goals .goal-values strong')).toHaveLength(3);
     expect(page.textContent).toContain('Remaining: 20.00 EUR');
     const action = page.querySelector<HTMLButtonElement>('app-dashboard-goals button.primary-action')!;
     expect(action.textContent?.trim()).toBe('Model this goal');

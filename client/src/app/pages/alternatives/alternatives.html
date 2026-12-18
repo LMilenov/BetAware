@@ -95,7 +95,7 @@
       @for (item of visibleItems(); track item.id) {
       <article class="alternative-card">
         <div class="card-top">
-          <div class="alternative-icon" aria-hidden="true">
+          <div class="alternative-icon category-mark" [attr.data-category]="item.category" aria-hidden="true">
             @let icon = iconFor(item.name, item.category);
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
               stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false"

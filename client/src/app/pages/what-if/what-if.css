@@ -20,3 +20,47 @@ dt{margin:0}
 dd{margin:0;font-size:1.15rem;font-weight:650;overflow-wrap:anywhere}
 @media(max-width:720px){main{padding:12px}}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.baseline, .settings, .scenarios dl { display: grid; gap: 12px; }
+.baseline { grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr)); }
+.baseline p, dl > div {
+  padding: 14px;
+  margin: 0;
+  border-radius: 10px;
+  background: var(--inset);
+  font-size: .9rem;
+}
+.baseline strong { display: block; margin: 5px 0; color: var(--ink); font-size: 1.1rem; }
+.baseline .loss strong { color: var(--coral); }
+.baseline .win strong { color: var(--teal); }
+.baseline .average strong { color: var(--brand); }
+.settings { align-items: start; }
+.settings label { margin: 0; max-width: none; }
+.settings p { margin: 0; font-size: .875rem; }
+.scenarios section { --series: var(--brand); border-top: 3px solid var(--series); }
+.scenarios section:nth-child(2) { --series: var(--blue); }
+.scenarios section:nth-child(3) { --series: var(--violet); }
+.scenario-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 44px;
+}
+.scenario-heading h2 { margin: 0; }
+.scenario-heading button { color: var(--muted); font-size: .875rem; }
+.scenarios h2, .scenarios dd { color: var(--series); }
+.scenarios input[type=range] { accent-color: var(--series); cursor: pointer; }
+.scenarios dd { margin-top: 5px; }
+.scenarios label { max-width: none; font-size: .9375rem; }
+.scenarios h3 { margin-top: 20px; }
+.scenarios section > p:last-child { font-weight: 600; color: var(--ink); }
+.add { color: var(--brand); border-color: #417b60; font-weight: 600; }
+@media (min-width: 720px) {
+  .settings { grid-template-columns: minmax(0,1fr) minmax(0,2fr); }
+  .settings label:nth-of-type(2) { grid-column: 2; grid-row: 1; }
+  .scenarios section:only-child { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 18px; }
+  .scenarios section:only-child > :is(header,h3,p,dl) { grid-column: 1 / -1; }
+  .scenarios section:only-child dl { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}

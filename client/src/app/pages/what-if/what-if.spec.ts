@@ -73,6 +73,13 @@ describe('What If page', () => {
     vi.restoreAllMocks();
   });
 
+  it('separates historical losses, wins and the monthly baseline', () => {
+    loaded();
+    expect(root.querySelector('.baseline .loss')?.textContent).toContain('1500.00 EUR');
+    expect(root.querySelector('.baseline .win')?.textContent).toContain('300.00 EUR');
+    expect(root.querySelector('.baseline .average')?.textContent).toContain('100.00 EUR');
+  });
+
   it('shows authenticated history, its full period, exclusions and the annual equivalent', () => {
     expect(view()).toContain('Loading historical baseline');
     loaded();

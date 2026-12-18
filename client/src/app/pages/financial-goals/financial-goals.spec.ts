@@ -85,6 +85,17 @@ describe('FinancialGoalsPage', () => {
     resetDialog();
   });
 
+  it('shows each goal’s category, status and progress before selection', () => {
+    list([car, { ...car, id: 'b', category: 'Education', status: 'Overdue', progressPercent: '39.25' }]);
+    const choices = root.querySelectorAll('.goal-selector');
+    expect(choices[0].querySelector('[data-category="Vehicle"] svg')).toBeTruthy();
+    expect(choices[1].querySelector('.goal-status')?.textContent).toBe('Overdue');
+    expect(choices[1].querySelector('progress')?.value).toBe(39.25);
+    expect(choices[1].textContent).toContain('39.25%');
+    select();
+    expect(choices[0].getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('shows initial loading, a recoverable list failure, and an empty state', () => {
     expect(root.textContent).toContain('Loading goals');
     request('').flush({ private: 'do not render' }, { status: 503, statusText: 'Unavailable' });

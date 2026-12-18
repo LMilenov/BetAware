@@ -7,11 +7,11 @@ import { UiIcon, UiIconName } from '../components/ui-icon/ui-icon';
 const links: readonly { label: string; path: string; icon: UiIconName }[] = [
   { label: 'Dashboard', path: '', icon: 'dashboard' },
   { label: 'Transactions', path: '/transactions', icon: 'transactions' },
-  { label: 'Analytics', path: '/analytics', icon: 'balance' },
+  { label: 'Analytics', path: '/analytics', icon: 'analytics' },
   { label: 'Alternatives', path: '/alternatives', icon: 'alternatives' },
   { label: 'Investments', path: '/investments', icon: 'investments' },
-  { label: 'Financial Goals', path: '/financial-goals', icon: 'balance' },
-  { label: 'What If', path: '/what-if', icon: 'investments' },
+  { label: 'Financial Goals', path: '/financial-goals', icon: 'other' },
+  { label: 'What If', path: '/what-if', icon: 'calculator' },
 ];
 
 @Component({

@@ -12,13 +12,14 @@
         <button type="button" (click)="loadHistory()">Retry historical data</button>
       }
       @if (history(); as data) {
-        <p>{{ formatDate(data.startDate) }} – {{ formatDate(data.endDate) }} · {{ data.monthCount }} completed months. Empty months count and the current month is excluded.</p>
+        <div class="baseline"><p><strong>{{ formatDate(data.startDate) }} – {{ formatDate(data.endDate) }}</strong>  {{ data.monthCount }} completed months. Empty months count and the current month is excluded.</p>
         @if (data.grossLosses !== null && data.wins !== null) {
-          <p>Recorded losses: {{ data.grossLosses | eurAmount }} · Recorded wins: {{ data.wins | eurAmount }}</p>
+          <p class="loss">Recorded losses: <strong>{{ data.grossLosses | eurAmount }}</strong></p>
+          <p class="win">Recorded wins: <strong>{{ data.wins | eurAmount }}</strong></p>
         }
         @switch (data.status) {
           @case ('Available') {
-            <p>Average monthly net loss: <strong>{{ data.monthlyBaseline! | eurAmount }}</strong></p>
+            <p class="average">Average monthly net loss: <strong>{{ data.monthlyBaseline! | eurAmount }}</strong></p>
             @if (data.monthlyBaseline === '0.00') {
               <p>Recorded activity shows no positive net loss for this period. Zero is a valid historical baseline.</p>
             }
@@ -27,6 +28,7 @@
           @case ('Unavailable') { <p>Reliable historical data is unavailable. Choose Manual to enter a baseline.</p> }
           @case ('AboveLimit') { <p>Historical baseline exceeds 100,000.00 EUR per month. Choose Manual to enter a supported amount.</p> }
         }
+        </div>
         @if (data.invalidInRangeCount || data.undatedCount) {
           <p>Excluded records: {{ data.invalidInRangeCount }} invalid in this period and {{ data.undatedCount }} undated.</p>
         }
@@ -58,10 +60,12 @@
     @for (model of models(); track model.item.id) {
       @let item = model.item;
       <section class="panel" [attr.aria-labelledby]="'what-if-scenario-' + item.id">
-        <h2 [id]="'what-if-scenario-' + item.id">{{ model.label }}</h2>
-        @if (item.id !== 1) {
-          <button type="button" (click)="remove(item.id)" [attr.aria-label]="'Remove ' + model.label">Remove</button>
-        }
+        <header class="scenario-heading">
+          <h2 [id]="'what-if-scenario-' + item.id">{{ model.label }}</h2>
+          @if (item.id !== 1) {
+            <button type="button" (click)="remove(item.id)" [attr.aria-label]="'Remove ' + model.label">Remove</button>
+          }
+        </header>
         <label>Baseline source
           <select #source [value]="item.mode" (change)="update(item.id, { mode: source.value === 'Manual' ? 'Manual' : 'Historical' })">
             <option>Historical</option><option>Manual</option>

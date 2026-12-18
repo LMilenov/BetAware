@@ -308,15 +308,8 @@ h1 {
   border-radius: 50%;
 }
 
-.legend-dot-win {
-  background: #4ade80;
-  box-shadow: 0 0 8px rgb(74 222 128 / 25%);
-}
-
-.legend-dot-loss {
-  background: #f87171;
-  box-shadow: 0 0 8px rgb(248 113 113 / 20%);
-}
+.legend-dot-win { background: var(--teal); }
+.legend-dot-loss { background: var(--coral); }
 
 .chart-state {
   display: grid;
@@ -371,23 +364,23 @@ h1 {
 }
 
 .net-chart .positive-segment {
-  stroke: #4ade80;
+  stroke: var(--teal);
   filter: drop-shadow(0 0 3px rgb(74 222 128 / 12%));
 }
 
 .net-chart .negative-segment {
-  stroke: #f87171;
+  stroke: var(--coral);
   filter: drop-shadow(0 0 3px rgb(248 113 113 / 10%));
 }
 
 .net-chart .positive-point {
-  fill: #4ade80;
+  fill: var(--teal);
   stroke: #11171d;
   stroke-width: 2;
 }
 
 .net-chart .negative-point {
-  fill: #f87171;
+  fill: var(--coral);
   stroke: #11171d;
   stroke-width: 2;
 }
