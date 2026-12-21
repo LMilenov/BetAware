@@ -144,6 +144,7 @@ internal partial class Program
         builder.Services.AddScoped<IDashboardService, DashboardService>();
         builder.Services.AddScoped<FinancialGoalsService>();
         builder.Services.AddScoped<WhatIfHistoricalBaselineService>();
+        builder.Services.AddScoped<SmartInsightsService>();
         builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
         builder.Services.AddScoped<IAlternativesService, AlternativesService>();
         builder.Services.AddScoped<IInvestmentsService, InvestmentsService>();

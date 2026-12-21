@@ -387,8 +387,14 @@ public sealed partial class FinancialGoalsTests
     private sealed class GoalQueryCounter : DbCommandInterceptor
     {
         private int reads;
+        private int transactionReads;
         internal int GoalReads => reads;
-        internal void Reset() => Interlocked.Exchange(ref reads, 0);
+        internal int TransactionReads => transactionReads;
+        internal void Reset()
+        {
+            Interlocked.Exchange(ref reads, 0);
+            Interlocked.Exchange(ref transactionReads, 0);
+        }
 
         public override ValueTask<InterceptionResult<System.Data.Common.DbDataReader>> ReaderExecutingAsync(
             System.Data.Common.DbCommand command, CommandEventData eventData, InterceptionResult<System.Data.Common.DbDataReader> result,
@@ -398,6 +404,9 @@ public sealed partial class FinancialGoalsTests
                 (command.CommandText.Contains("\"FinancialGoals\"", StringComparison.Ordinal) ||
                  command.CommandText.Contains("\"GoalContributions\"", StringComparison.Ordinal)))
                 Interlocked.Increment(ref reads);
+            if (command.CommandText.StartsWith("SELECT", StringComparison.Ordinal) &&
+                command.CommandText.Contains("\"GamblingTransactions\"", StringComparison.Ordinal))
+                Interlocked.Increment(ref transactionReads);
             return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
         }
     }

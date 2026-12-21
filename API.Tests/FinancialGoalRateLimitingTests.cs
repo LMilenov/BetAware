@@ -23,7 +23,7 @@ public sealed partial class FinancialGoalsTests
         var goal = created.Headers.Location!.PathAndQuery;
         using var entry = await Send(owner, HttpMethod.Post, goal + "/contributions", Contribution(Guid.NewGuid()), 201, "1");
         var reads = new[] { Root, goal, Root + "/dashboard-summary", goal + "/contributions",
-            entry.Headers.Location!.PathAndQuery, "/api/what-if/historical-baseline" };
+            entry.Headers.Location!.PathAndQuery, "/api/what-if/historical-baseline", "/api/smart-insights" };
 
         for (var index = 0; index < 60; index++)
         {
