@@ -30,6 +30,7 @@ Screenshots use synthetic data in the actual v1.3 application. See [all nine des
 | Area | What users can do |
 | --- | --- |
 | Dashboard | Review wins, losses, net result, win rate, monthly activity and category breakdowns for the same selected period. |
+| Smart Insights | Explore completed-month financial trends, recorded activity, goal progress and a Monthly Recap. |
 | Financial Goals | Set EUR targets, record and correct contributions, review progress and open What If with the goal’s remaining amount. |
 | What If Simulator | Compare up to three hypothetical reductions using a manual budget or a historical baseline, with exact monthly values and optional goal estimates. |
 | Transactions | Create, edit and delete personal records. Filter by category and calendar dates, and navigate results with cursor pagination. |
@@ -38,7 +39,13 @@ Screenshots use synthetic data in the actual v1.3 application. See [all nine des
 
 ## Visual refresh
 
-BetAware v1.8 is live in production. It retains the dark theme, green brand, logo and navigation. Dashboard, Transactions, Analytics, Alternatives and Investments share clearer financial values, tables, charts and category cues. Financial Goals makes progress and remaining amounts easier to scan, and What If gives its three scenarios distinct labels and line styles. Account, sign-in, registration, recovery and Interactive Demo use the same presentation patterns. Existing workflows, calculation rules and data contracts are preserved. [Visual refresh and verification](docs/v1.8-visual-refresh.md)
+The v1.8 visual refresh established the current dark theme, green brand, logo and navigation. Dashboard, Transactions, Analytics, Alternatives and Investments share clearer financial values, tables, charts and category cues. Financial Goals makes progress and remaining amounts easier to scan, and What If gives its three scenarios distinct labels and line styles. Account, sign-in, registration, recovery and Interactive Demo use the same presentation patterns. Existing workflows, calculation rules and data contracts are preserved. [Visual refresh and verification](docs/v1.8-visual-refresh.md)
+
+## Smart Insights
+
+BetAware v1.9 brings Smart Insights to the Dashboard and a dedicated workspace page. Financial Trends, Activity Patterns and Goals & Opportunities use category-specific icons and colors. Monthly Recap compares completed months and shows recorded wins, losses and goal contributions. The featured goal links to What If with its remaining amount.
+
+The same deterministic rules power authenticated and Interactive Demo views. The protected API returns owner-scoped aggregates, while Demo runs on fictional browser-session data. The feature uses no external AI service. Insights reflect recorded activity within the available periods. [v1.9 release record](docs/v1.9-release.md)
 
 ## Financial Goals and What If
 
@@ -61,7 +68,7 @@ Advanced Analytics is available in production. It was introduced in the [v1.5.0 
 - Review recorded wins and losses, net result, transaction count, largest recorded loss and average monthly net loss.
 - Choose the last 3, 6, 12 or 24 months, or apply a custom calendar date range. Period Comparison shows the preceding dates and changes in recorded totals.
 - Explore the Monthly Financial Overview, Net Result Trend and Yearly Overview. Each visualization includes an expandable, keyboard-accessible data table with exact EUR values.
-- Smart Insights are deterministic rules applied to the report already loaded by the application. The rules describe recorded activity and flag incomplete or unusable data.
+- The Analytics report includes deterministic observations based on the data it has loaded. The rules describe recorded activity and flag incomplete or unusable data.
 - The report adapts to desktop and mobile layouts, with native date inputs and scrolling contained within charts and data tables.
 
 ## Account management and security
@@ -129,6 +136,16 @@ Render builds the Angular and Docker services from the repository. The frontend 
 - **Release operations.** Existing Admin endpoints supported the catalog expansion without a schema change. Read-only inventory and a private, interruption-safe journal supported verification, resumption and targeted rollback. [Engineering review](docs/v1.3-alternatives-engineering.md)
 
 ## Testing and quality
+
+| v1.9 verification | Result |
+| --- | --- |
+| Hosted regression suites | **233/233 Backend** and **480/480 Angular**, **713** total |
+| Timezone coverage | **235/235** expanded local and **80/80** hosted per zone |
+| Dependency audits | **0 findings** in the verified full and production Bun and transitive NuGet audits |
+| Public Angular artifacts | **40/40** exact path and SHA-256 matches |
+| Owner-confirmed production acceptance | **10/10** Revision A and **16/16** Revision B, including physical iPhone, VoiceOver and OS-level reduced motion within the agreed checklist |
+
+[Hosted CI](https://github.com/LMilenov/BetAware/actions/runs/51020295003) · [v1.9 release record](docs/v1.9-release.md)
 
 | v1.8 verification | Result |
 | --- | --- |
@@ -236,7 +253,7 @@ GitHub Actions builds and tests the Backend with isolated PostgreSQL and builds 
 | [v1.5.0 — Advanced Analytics](https://github.com/LMilenov/BetAware/releases/tag/v1.5.0) | Analytics reports, charts, exact data tables and deterministic Smart Insights. |
 | [v1.6.0 — Interactive Demo & Navigation Improvements](https://github.com/LMilenov/BetAware/releases/tag/v1.6.0) | Local fictional workspace and responsive navigation improvements. |
 
-The [v1.7.0 GitHub Release](https://github.com/LMilenov/BetAware/releases/tag/v1.7.0) is published. The v1.8 application is live and accepted in production. The v1.8 tag and GitHub Release await separate approval. [v1.8 release record](docs/v1.8-release.md)
+The [v1.7.0 GitHub Release](https://github.com/LMilenov/BetAware/releases/tag/v1.7.0) is published. [v1.8.0](https://github.com/LMilenov/BetAware/releases/tag/v1.8.0) remains the latest published stable release. The v1.9 Smart Insights deployment is live and owner-accepted. Its official tag and GitHub Release await separate authorization. [v1.9 release record](docs/v1.9-release.md)
 
 ## Known limitations
 
@@ -246,6 +263,8 @@ The [v1.7.0 GitHub Release](https://github.com/LMilenov/BetAware/releases/tag/v1
 - Very large transaction histories can be sensitive to the database query plan. The single-year Analytics chart can leave extra horizontal space. The deployment can experience cold starts. Angular Auto-Deploy has required a manual fallback on some releases. [Operational limitations](docs/production-runbook.md) · [Release evidence](docs/v1.3-alternatives-release.md#final-production-acceptance)
 
 ## Documentation
+
+- [v1.9 release record and proposed release notes](docs/v1.9-release.md) · [Smart Insights engineering and verification](docs/v1.9-smart-insights.md)
 
 - [v1.8 release record and proposed release notes](docs/v1.8-release.md) · [Visual refresh engineering and verification](docs/v1.8-visual-refresh.md)
 
