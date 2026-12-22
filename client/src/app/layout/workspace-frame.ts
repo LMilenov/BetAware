@@ -8,6 +8,7 @@ const links: readonly { label: string; path: string; icon: UiIconName }[] = [
   { label: 'Dashboard', path: '', icon: 'dashboard' },
   { label: 'Transactions', path: '/transactions', icon: 'transactions' },
   { label: 'Analytics', path: '/analytics', icon: 'analytics' },
+  { label: 'Smart Insights', path: '/smart-insights', icon: 'balance' },
   { label: 'Alternatives', path: '/alternatives', icon: 'alternatives' },
   { label: 'Investments', path: '/investments', icon: 'investments' },
   { label: 'Financial Goals', path: '/financial-goals', icon: 'other' },

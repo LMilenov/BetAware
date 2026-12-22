@@ -29,7 +29,7 @@ describe('AppLayout navigation', () => {
     TestBed.configureTestingModule({
       imports: [AppLayout],
       providers: [
-        provideRouter(['', 'analytics', 'transactions', 'alternatives', 'investments', 'financial-goals', 'what-if', 'account', 'login'].map(path => ({
+        provideRouter(['', 'analytics', 'smart-insights', 'transactions', 'alternatives', 'investments', 'financial-goals', 'what-if', 'account', 'login'].map(path => ({
           path, component: RoutedPage
         }))),
         { provide: Auth, useValue: { isLoggedIn: loggedIn, currentSession: loggedIn, logout: () => loggedIn.set(false) } },
@@ -64,7 +64,7 @@ describe('AppLayout navigation', () => {
     expect(opener().getAttribute('aria-label')).toBe('Open navigation');
     expect(opener().getAttribute('aria-expanded')).toBe('false');
     const labels = (selector: string) => [...root.querySelectorAll(selector)].map(e => e.textContent?.trim());
-    expect(labels('.sidebar nav a')).toEqual(['Dashboard', 'Transactions', 'Analytics', 'Alternatives', 'Investments', 'Financial Goals', 'What If']);
+    expect(labels('.sidebar nav a')).toEqual(['Dashboard', 'Transactions', 'Analytics', 'Smart Insights', 'Alternatives', 'Investments', 'Financial Goals', 'What If']);
     expect(labels('.sidebar nav a')).toEqual(labels('.mobile-drawer nav a'));
     expect(root.querySelector('.sidebar nav a[aria-current="page"]')?.textContent).toContain('Dashboard');
   });

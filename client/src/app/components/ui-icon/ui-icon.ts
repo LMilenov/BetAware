@@ -21,6 +21,7 @@ const paths = {
   down: 'M3 3v18h18M6 8l4 4 4-2 6 7m-5 0h5v-5',
   menu: 'M4 6h16M4 12h16M4 18h16',
   close: 'm6 6 12 12M18 6 6 18',
+  check: 'm5 12 4 4L19 6',
   logout: 'M10 4H4v16h6m-2-8h13m-4-4 4 4-4 4',
   arrow: 'M4 12h16m-6-6 6 6-6 6',
   back: 'M20 12H4m6-6-6 6 6 6',

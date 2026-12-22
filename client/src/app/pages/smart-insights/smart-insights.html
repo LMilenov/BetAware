@@ -1,0 +1,132 @@
+<ng-template #card let-item>
+  <article class="insight" [attr.data-category]="item.category" [attr.data-tone]="item.tone"
+    [class.projection]="item.id === 'hypothetical-reduction'">
+    <div class="card-heading">
+      <app-ui-icon class="tile" [name]="cardIcon(item)" />
+      <h3>{{ item.title }}</h3>
+    </div>
+    @if (item.id === 'goal-progress' && goal(); as featured) {
+      <p class="goal-name"><strong>{{ featured.name }}</strong><span class="status">{{ featured.status }}</span></p>
+      <p class="value">{{ featured.progressPercent }}%</p>
+      @if (goalProgress() !== null) {
+        <progress [attr.aria-label]="featured.name + ' goal progress'"
+          [attr.aria-valuetext]="featured.progressPercent + '%'" [value]="goalProgress()" max="100"></progress>
+      }
+      <dl class="goal-values">
+        <div><dt>Recorded</dt><dd>{{ featured.savedAmount | eurAmount }}</dd></div>
+        <div><dt>Target</dt><dd>{{ featured.targetAmount | eurAmount }}</dd></div>
+        @if (featured.remainingAmount != null) {
+          <div><dt>Remaining</dt><dd>{{ featured.remainingAmount | eurAmount }}</dd></div>
+        }
+      </dl>
+    } @else {
+      <p class="value">{{ item.value }}</p>
+      <p class="explanation">{{ explanation(item) }}</p>
+    }
+    <footer>
+      <p class="period"><app-ui-icon name="calendar" />
+        <span>{{ date(item.start) }}@if (item.start !== item.end) { – {{ date(item.end) }} }</span>
+      </p>
+      @if (item.goalId) { <button type="button" class="primary-action" (click)="modelGoal(item.goalId)">
+        <app-ui-icon name="calculator" /> Model this goal
+      </button> }
+      @else if (item.action === 'goals') {
+        <a [routerLink]="goalsLink">View Financial Goals <app-ui-icon name="arrow" /></a>
+      } @else if (item.action === 'what-if') {
+        <a [routerLink]="simulatorLink">Open What If <app-ui-icon name="arrow" /></a>
+      }
+    </footer>
+  </article>
+</ng-template>
+
+@if (compact()) {
+  <section class="summary compact" aria-labelledby="insights-summary">
+    <header class="heading-row">
+      <h2 id="insights-summary"><app-ui-icon class="tile" name="analytics" /> Smart Insights</h2>
+      <a [routerLink]="allLink">View all insights <app-ui-icon name="arrow" /></a>
+    </header>
+    <p class="scope">Completed-month insights and current status · Independent of the Dashboard period</p>
+    @if (current()?.status === 'error') {
+      <p class="notice" role="status">Smart Insights are temporarily unavailable.</p>
+      <button type="button" class="retry" (click)="retry()">Retry insights</button>
+    } @else if (current()?.status !== 'loaded') {
+      <p class="notice" role="status">Loading insights…</p>
+    } @else {
+      <div class="cards">
+        @for (item of cards(); track item.id) { <ng-container *ngTemplateOutlet="card; context: { $implicit: item }" /> }
+        @empty { <p class="notice">There is not enough recorded history for a Dashboard observation yet.</p> }
+      </div>
+    }
+  </section>
+} @else {
+  <main aria-labelledby="insights-title">
+    <header class="page-header">
+      <div>
+        <h1 id="insights-title"><app-ui-icon class="tile" name="analytics" /> Smart Insights</h1>
+        <p class="scope">Explore observations based on your records and recorded contributions.</p>
+      </div>
+      @if (report()) {
+        <div class="month-control">
+          <label for="insight-month">Completed calendar month</label>
+          <select id="insight-month" #monthSelect [value]="month()" (change)="choice.set(monthSelect.value)">
+            @for (option of months(); track option) { <option [value]="option">{{ monthLabel(option) }}</option> }
+          </select>
+        </div>
+      }
+    </header>
+    @if (current()?.status === 'error') {
+      <p class="notice" role="status">Smart Insights are temporarily unavailable.</p>
+      <button type="button" class="retry" (click)="retry()">Retry insights</button>
+    } @else if (report(); as summary) {
+      <div role="status">
+        @if (summary.partial) { <p class="notice">Some records are excluded or undated. Observations may be incomplete.</p> }
+        @if (!summary.hasHistory) { <p class="notice">No valid transaction history is available.</p> }
+      </div>
+      @for (group of categoryCards(); track group.category) {
+        <section class="category-section" [attr.data-category]="group.category">
+          <h2><app-ui-icon class="tile" [name]="categoryIcons[group.category]" /> {{ group.label }}</h2>
+          <div class="cards">
+            @for (item of group.cards; track item.id) {
+              <ng-container *ngTemplateOutlet="card; context: { $implicit: item }" />
+            } @empty {
+              <p class="notice">There is insufficient evidence for an observation in this category.</p>
+            }
+          </div>
+        </section>
+      }
+      @if (noGoals()) {
+        <p class="notice">No financial goals are recorded. <a [routerLink]="goalsLink">View Financial Goals <app-ui-icon name="arrow" /></a></p>
+      }
+      <section class="summary recap" aria-labelledby="monthly-recap">
+        <header class="heading-row">
+          <h2 id="monthly-recap"><app-ui-icon class="tile" name="calendar" /> Monthly Recap</h2>
+          <p class="recap-month">{{ monthLabel(month()) }}</p>
+        </header>
+        <dl class="metrics">
+          @for (metric of recapMetrics(); track metric.label) {
+            <div class="metric" [attr.data-category]="metric.tone" [class.unavailable]="metric.value === null">
+              <dt><app-ui-icon class="tile" [name]="metric.icon" /> {{ metric.label }}</dt>
+              <dd>{{ metric.value ?? metric.empty ?? 'No valid records' }}</dd>
+            </div>
+          }
+        </dl>
+        <div class="notice comparison">
+          <app-ui-icon class="tile" name="balance" />
+          <div>
+            @if (summary.change) {
+              <strong>Compared with the preceding completed month</strong>
+              <p>Recorded net loss {{ summary.change }}.</p>
+            } @else {
+              <strong>Monthly comparison</strong>
+              @if (!summary.recorded) { <p>Insufficient records to compare net losses for this month.</p> }
+              @else { <p>No month-over-month change is available for this selection.</p> }
+            }
+            @if (summary.net === '0.00 EUR') { <p>Valid records show zero net loss for the selected month.</p> }
+          </div>
+        </div>
+      </section>
+    } @else {
+      <p class="notice" role="status">Loading insights…</p>
+    }
+  </main>
+}

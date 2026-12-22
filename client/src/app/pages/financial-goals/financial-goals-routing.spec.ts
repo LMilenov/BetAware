@@ -45,11 +45,11 @@ describe('protected Financial Goals route', () => {
 
   it('shares Financial Goals within the guarded workspace routes', () => {
     expect(demoRoutes[0].children?.map(route => route.path)).toEqual([
-      '', 'analytics', 'transactions', 'alternatives', 'investments', 'financial-goals', 'what-if',
+      '', 'analytics', 'smart-insights', 'transactions', 'alternatives', 'investments', 'financial-goals', 'what-if',
     ]);
     const real = routes.find(route => route.path === '')!;
     expect(real.children?.map(route => route.path)).toEqual([
-      '', 'analytics', 'transactions', 'alternatives', 'investments', 'financial-goals', 'what-if', 'account',
+      '', 'analytics', 'smart-insights', 'transactions', 'alternatives', 'investments', 'financial-goals', 'what-if', 'account',
     ]);
     expect(real.children?.find(route => route.path === 'financial-goals')?.loadComponent).toBeTypeOf('function');
   });

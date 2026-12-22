@@ -1,3 +1,5 @@
+import { WORKSPACE_INSIGHTS } from '../insights/insights-data';
+import { demoInsights } from './demo-insights';
 import { HttpErrorResponse } from '@angular/common/http';
 import { type Provider, inject } from '@angular/core';
 import { defer, of, throwError } from 'rxjs';
@@ -55,6 +57,10 @@ function localGoals(session: DemoSession, zone: string | undefined, writes: bool
 
 export function provideDemoWorkspace(root: string): Provider[] {
   return [
+    { provide: WORKSPACE_INSIGHTS, useFactory: () => {
+      const session = inject(DemoSession);
+      return { get: (zone: string) => localOperation(session, snapshot => demoInsights(snapshot, zone)) };
+    } },
     { provide: DEMO_WORKSPACE, useFactory: () => {
       const session = inject(DemoSession);
       return { root, owner: session.snapshot, requestOwner: () => session.resume(),

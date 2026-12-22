@@ -1,3 +1,4 @@
+import { SmartInsightsPage } from '../smart-insights/smart-insights';
 import { DashboardGoals } from './dashboard-goals';
 import { DEMO_WORKSPACE, WORKSPACE_DASHBOARD, workspaceLink } from '../../workspace/workspace-data';
 
@@ -26,7 +27,7 @@ import { UiIcon, transactionCategoryIcon } from '../../components/ui-icon/ui-ico
 
 @Component({
   selector: 'app-dashboard',
-  imports: [DashboardGoals, UiIcon, DecimalPipe, EurAmountPipe, RouterLink],
+  imports: [SmartInsightsPage, DashboardGoals, UiIcon, DecimalPipe, EurAmountPipe, RouterLink],
   templateUrl: './dashboard.html',
   styleUrls: ['./dashboard.css', '../date-range-controls.css']
 })

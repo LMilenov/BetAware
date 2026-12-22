@@ -85,6 +85,9 @@ describe('Dashboard', () => {
     localStorage.removeItem(tokenKey);
     vi.useRealTimers();
     http.match(req => req.url.endsWith('/financial-goals/dashboard-summary'));
+    for (const request of http.match(req => req.url.endsWith('/smart-insights'))) {
+      if (!request.cancelled) request.flush(null, { status: 503, statusText: 'Synthetic' });
+    }
     http.verify();
   });
 
@@ -120,6 +123,9 @@ describe('Dashboard', () => {
     expectPeriod('2025-03-01').flush(data());
     fixture.destroy();
     http.match(req => req.url.endsWith('/financial-goals/dashboard-summary'));
+    for (const request of http.match(req => req.url.endsWith('/smart-insights'))) {
+      if (!request.cancelled) request.flush(null, { status: 503, statusText: 'Synthetic' });
+    }
     http.verify();
     TestBed.resetTestingModule();
     localStorage.setItem(tokenKey, token());

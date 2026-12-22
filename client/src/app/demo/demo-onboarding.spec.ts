@@ -335,7 +335,7 @@ describe('demo onboarding through production routes', () => {
     const requests = http.match(() => true);
     expect(requests.map(request => request.request.url).sort()).toEqual([
       `${environment.apiUrl}/Dashboard`, `${environment.apiUrl}/account/profile`,
-      `${environment.apiUrl}/financial-goals/dashboard-summary`,
+      `${environment.apiUrl}/financial-goals/dashboard-summary`, `${environment.apiUrl}/smart-insights`,
     ].sort());
     expect(requests.every(request => request.request.headers.get('Authorization') === `Bearer ${token}`)).toBe(true);
     for (const request of requests) request.flush({}, { status: 500, statusText: 'Fixture complete' });
